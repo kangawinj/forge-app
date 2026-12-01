@@ -6966,3 +6966,7 @@
 .proj-search input{width:100%;box-sizing:border-box;padding:6px 12px;font-size:13px;border:1px solid var(--border);border-radius:999px;background:#fff;}
 .proj-search input:focus{outline:2px solid var(--primary);outline-offset:-1px;}
 .proj-search-row{margin:10px 0 4px;}
+
+/* Projects by Status: Idea Image / Product Image columns */
+.pl-imgcell{padding:4px;}
+.pl-cell-img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--border);cursor:zoom-in;display:block;}

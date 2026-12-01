@@ -235,6 +235,8 @@ export function blankProject(){
     id: uid(),
     name: "",
     image: "",
+    ideaImage: "",             // the idea / reference picture of the product (Projects by Status > Idea Image)
+    productImage: "",          // a picture of the actual product (Projects by Status > Product Image)
     status: PROJECT_STATUSES[0],
     requestDate: new Date().toISOString().slice(0,10),
     startDate: "",
