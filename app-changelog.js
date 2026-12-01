@@ -930,6 +930,7 @@ export const CHANGELOG = [
   { version: "3.0.888", date: "2026-11-25", note: "Printed Sample Submission form: the samples and their product information are one table with one row per sample (all columns side by side, in a small type), printed on A4 landscape -- instead of a samples table followed by a separate block per product" },
   { version: "3.0.889", date: "2026-11-25", note: "Printed Sample Submission form: the two code columns (Code and Sample code) are now one -- Code (the Product List code)" },
   { version: "3.0.890", date: "2026-11-25", note: "Ingredient Details: each Sub Ingredient now shows its Price/kg after yield -- the ingredient's Price/kg divided by that row's % Yield (e.g. ฿250 at 90% yield = ฿277.78)" },
+  { version: "3.0.891", date: "2026-12-01", note: "Projects by Status: a search box above the table / grid (left of the Reviewed counter in List view) -- type words from the project name, customer, destination, owner, PD, factory, Initiated by, overview, status, priority or category; every word must match. It filters the List, the Grid, the counters and the Excel export, and Esc clears it" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

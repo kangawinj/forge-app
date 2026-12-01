@@ -6960,3 +6960,9 @@
 .ssdoc-wide td{word-break:break-word;}
 .ssdoc-wide th{font-size:7px;text-transform:none;letter-spacing:0;}
 .ssdoc-cell-img{width:24px;height:24px;object-fit:cover;border-radius:2px;display:block;margin:0 auto;}
+
+/* Projects by Status: search box */
+.proj-search{flex:1 1 240px;min-width:200px;max-width:420px;}
+.proj-search input{width:100%;box-sizing:border-box;padding:6px 12px;font-size:13px;border:1px solid var(--border);border-radius:999px;background:#fff;}
+.proj-search input:focus{outline:2px solid var(--primary);outline-offset:-1px;}
+.proj-search-row{margin:10px 0 4px;}

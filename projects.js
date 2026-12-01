@@ -727,7 +727,20 @@ function projColValueLabel(colKey, v){
   if(colKey === 'priority') return v ? (PROJECT_PRIORITIES.find(x => x.key === v)?.label || v) : 'Not set';
   return v || '(Blank)';
 }
+// The search box of Projects by Status (above the list / grid): what it filters on, in words
+let projStatusSearch = '';
+function projectMatchesStatusSearch(p){
+  const q = projStatusSearch.trim().toLowerCase();
+  if(!q) return true;
+  const hay = [p.name, p.customerName, p.destinationCountry, p.ownerSalesRep, p.factorySalesRep, p.responsiblePerson, p.factoryName, p.initiatedBy,
+    p.overview, p.status || PROJECT_STATUSES[0], PROJECT_PRIORITIES.find(x => x.key === p.priority)?.label, projectCategoryOf(p).label].filter(Boolean).join(' ').toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));   // every word typed must appear somewhere
+}
+function projSearchBoxHtml(){
+  return `<span class="proj-search"><input type="search" id="projStatusSearch" placeholder="Search projects (name, customer, owner, factory...)" value="${escapeHtml(projStatusSearch)}" autocomplete="off"></span>`;
+}
 function projectMatchesCategoryFilter(p){
+  if(!projectMatchesStatusSearch(p)) return false;
   for(const [k, set] of projColFilters){
     if(!set.has(PROJ_COL_VALUE[k](p))) return false;
   }
@@ -1746,6 +1759,23 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
       renderProjectsList();
     });
   });
+  // the search box: filters the list / grid as you type, and keeps the cursor in it across the redraw
+  const statusSearch = dashboardContainer.querySelector('#projStatusSearch');
+  if(statusSearch){
+    let searchTimer = null;
+    statusSearch.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        projStatusSearch = statusSearch.value;
+        renderProjectsList();
+        const again = document.getElementById('projStatusSearch');
+        if(again){ again.focus(); const n = again.value.length; try{ again.setSelectionRange(n, n); }catch(e){ /* not a text box */ } }
+      }, 180);
+    });
+    statusSearch.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && statusSearch.value){ e.preventDefault(); e.stopPropagation(); statusSearch.value = ''; statusSearch.dispatchEvent(new Event('input')); }
+    });
+  }
   wireProjHighlight(dashboardContainer);
   projApplyCursor();
   dashboardContainer.querySelectorAll('.pl-editable[data-edit-field]').forEach(cell => {
@@ -2204,6 +2234,7 @@ export function renderProjectsList(){
               + (projectsByStatusViewMode === 'list' ? '<span class="proj-edit-hint">Double-click a cell to edit it (your password is asked to confirm)</span>' : '');
           })()}
         </div>
+        ${projectsByStatusViewMode === 'grid' ? `<div class="proj-search-row">${projSearchBoxHtml()}</div>` : ''}
         ${projectsByStatusViewMode === 'list' ? `
           <div class="proj-mu-month-picker">
             <label for="projectsByStatusMonthInput">Monthly Update:</label>
@@ -2212,6 +2243,7 @@ export function renderProjectsList(){
             ${projectsByStatusMonthColumnCount > 0 ? `<button type="button" class="btn btn-sm proj-mu-month-step" data-role="proj-mu-month-step" data-step="1" title="Look forward one month (your own view only)" ${projectsByStatusMonth >= bangkokMonthStr() ? 'disabled' : ''}>${icon('chevron-right', 14)}</button>` : ''}
             ${isCurrentUserAdmin() && projectsByStatusMonthColumnCount < PROJ_MU_MAX_MONTH_COLUMNS ? `<button type="button" class="btn btn-sm" data-role="add-proj-mu-month-column">${icon('plus', 12)} Add month column</button>` : ''}
             ${isCurrentUserAdmin() && projectsByStatusHiddenMonths.size ? `<button type="button" class="btn btn-sm" data-role="show-hidden-proj-mu-months" title="Bring back the month columns that were removed">Show removed columns (${projectsByStatusHiddenMonths.size})</button>` : ''}
+            ${projSearchBoxHtml()}
             <span class="proj-list-tools" style="margin-left:auto;">
               <span class="proj-review-count" id="projReviewCount" title="Projects ticked in the Reviewed column">${escapeHtml(projReviewCountText())}</span>
               <span class="proj-zoom" title="Zoom the table: hold Ctrl and turn the mouse wheel over it">
