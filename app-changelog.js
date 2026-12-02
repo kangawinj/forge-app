@@ -934,6 +934,7 @@ export const CHANGELOG = [
   { version: "3.0.892", date: "2026-12-01", note: "Projects: two new pictures per project -- Idea Image and Product Image -- uploaded in the New Project and Edit forms, shown as columns in Projects by Status (List, after Priority; click a picture to enlarge it) and embedded in the Excel export" },
   { version: "3.0.893", date: "2026-12-02", note: "Projects: Idea Image and Product Image take up to 3 pictures each (pick several at once, remove one with its x) -- shown side by side in the Projects by Status columns (click one to enlarge it) and embedded in the Excel export" },
   { version: "3.0.894", date: "2026-12-02", note: "Projects by Status (List): pictures can be added or removed straight in the Idea Image / Product Image cells -- double-click the cell, press Enter on it, or use the + that shows when you point at it. A small window shows the pictures (up to 3, remove one with its x, + Add pictures), and Save asks for your password like other cell edits, with an Undo bar afterwards" },
+  { version: "3.0.895", date: "2026-12-02", note: "Removed the unused calendar subscription feed (the calendarFeed Cloud Function, its secret and its hosting rewrite) -- nothing in the app used it, and it was the only part of Forge that needed a paid (Blaze) plan" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
