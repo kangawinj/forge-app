@@ -529,6 +529,73 @@ function wireExtraImages(scope, state){
     paint();
   });
 }
+// Idea Image / Product Image cell of Projects by Status (List): double-click it (or press Enter on it, or use its + button) to add or
+// remove pictures right there -- up to 3. Like every other cell edit, the change is saved after the password is typed again, and an
+// Undo bar follows.
+function openProjImagePopup(p, key){
+  if(!p || p.isUnassignedBucket) return;
+  if(projectEditingId === p.id){ alert('This project is open for editing below -- save or cancel that first.'); return; }
+  const label = key === 'ideaImages' ? 'Idea Image' : 'Product Image';
+  const name = p.name || 'Untitled project';
+  const original = projImgs(p, key);
+  let staged = [...original];
+  document.getElementById('projImgPop')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'projImgPop';
+  overlay.className = 'proj-imgpop-overlay';
+  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  const paint = () => {
+    overlay.innerHTML = `
+      <div class="proj-imgpop">
+        <div class="proj-imgpop-title">${label} <span class="proj-imgpop-sub">${escapeHtml(name)}</span></div>
+        <div class="proj-extra-thumbs" style="min-height:62px;">${staged.length ? projExtraThumbsHtml(staged, true) : '<span class="proj-imgpop-empty">No pictures yet</span>'}</div>
+        <div class="proj-imgpop-actions">
+          <label class="btn btn-sm${staged.length >= PROJ_EXTRA_MAX ? ' disabled' : ''}" style="${staged.length >= PROJ_EXTRA_MAX ? 'opacity:.5;pointer-events:none;' : ''}">+ Add pictures
+            <input type="file" accept="image/*" multiple hidden>
+          </label>
+          <span class="proj-imgpop-count">${staged.length} / ${PROJ_EXTRA_MAX}</span>
+          <span style="flex:1;"></span>
+          <button type="button" class="btn btn-sm" data-role="imgpop-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" data-role="imgpop-save">Save</button>
+        </div>
+      </div>`;
+    overlay.querySelectorAll('.proj-extra-thumb-x').forEach(b => b.addEventListener('click', () => { staged.splice(+b.dataset.i, 1); paint(); }));
+    overlay.querySelector('input[type="file"]').addEventListener('change', async e => {
+      const files = [...e.target.files];
+      const room = PROJ_EXTRA_MAX - staged.length;
+      if(files.length > room) alert(`Only ${room} more picture${room === 1 ? '' : 's'} fit (up to ${PROJ_EXTRA_MAX}); the rest are skipped.`);
+      for(const file of files.slice(0, Math.max(0, room))){
+        try{ staged.push(await resizeImageFile(file, 400)); }
+        catch(err){ alert(err.message || 'Could not read that image file'); }
+      }
+      paint();
+    });
+    overlay.querySelector('[data-role="imgpop-cancel"]').addEventListener('click', close);
+    overlay.querySelector('[data-role="imgpop-save"]').addEventListener('click', () => {
+      const same = staged.length === original.length && staged.every((s, i) => s === original[i]);
+      close();
+      if(same) return;
+      const apply = () => {
+        p[key] = [...staged];
+        delete p[key.slice(0, -1)];   // the earlier single-picture field
+        scheduleProjectSave(p);
+        logActivityEvent('updated', 'project', name, []);
+        showProjUndoToast(`${label} of "${name}": ${original.length} → ${staged.length} picture${staged.length === 1 ? '' : 's'}`, () => {
+          p[key] = [...original];
+          scheduleProjectSave(p);
+          renderProjectsList();
+        });
+        renderProjectsList();
+      };
+      requestAuthConfirm('Confirm edit', `Save ${staged.length} picture${staged.length === 1 ? '' : 's'} as ${label} of "${name}"? Enter your password to save.`, apply);
+    });
+  };
+  overlay.addEventListener('mousedown', e => { if(e.target === overlay) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(overlay);
+  paint();
+}
 // a picture of the list, enlarged
 function openProjImageLightbox(src, caption){
   document.getElementById('logoLightbox')?.remove();
@@ -1847,6 +1914,11 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
   projApplyCursor();
   dashboardContainer.querySelectorAll('.pl-editable[data-edit-field]').forEach(cell => {
     cell.addEventListener('dblclick', () => startProjCellEdit(cell));
+  });
+  dashboardContainer.querySelectorAll('.pl-imgcell[data-img-key]').forEach(cell => {
+    const open = () => openProjImagePopup(projects.find(x => x.id === cell.dataset.projectId), cell.dataset.imgKey);
+    cell.addEventListener('dblclick', e => { if(!e.target.classList.contains('pl-cell-img')) open(); });
+    cell.querySelector('.pl-imgadd')?.addEventListener('click', e => { e.stopPropagation(); open(); });
   });
   dashboardContainer.querySelector('[data-role="proj-clear-col-filters"]')?.addEventListener('click', () => {
     projColFilters.clear();
@@ -4105,6 +4177,7 @@ function projApplyCursor(){
 function projCursorActivate(cell){
   if(cell.classList.contains('proj-mu-cell')){ openProjMuQuickEdit(cell.dataset.projectId, cell.dataset.month); return; }
   if(cell.matches('.pl-editable[data-edit-field]')){ startProjCellEdit(cell); return; }
+  if(cell.matches('.pl-imgcell[data-img-key]')){ openProjImagePopup(projects.find(x => x.id === cell.dataset.projectId), cell.dataset.imgKey); return; }
   if(cell.matches('[data-gallery-project-id]')){ cell.click(); return; }
   cell.querySelector('.pl-review-cb')?.click();
 }
@@ -4559,8 +4632,8 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
             <span class="pl-cell pl-center pl-review"><input type="checkbox" class="pl-review-cb" data-project-id="${escapeHtml(p.id)}" ${p.reviewed ? 'checked' : ''} title="${p.reviewed ? `Reviewed${p.reviewedBy ? ' by ' + escapeHtml(p.reviewedBy) : ''}${p.reviewedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.reviewedAt)) : ''} -- untick to undo` : 'Tick when this project\'s information has been checked and is complete'}"></span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="status" data-project-id="${escapeHtml(p.id)}">${statusPillHtml(p.status)}</span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="priority" data-project-id="${escapeHtml(p.id)}">${priorityPillHtml(p.priority)}</span>
-            <span class="pl-cell pl-center pl-imgcell">${projImgs(p, 'ideaImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Idea image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Idea Image')}">`).join('')}</span>
-            <span class="pl-cell pl-center pl-imgcell">${projImgs(p, 'productImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Product image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Product Image')}">`).join('')}</span>
+            <span class="pl-cell pl-center pl-imgcell" data-img-key="ideaImages" data-project-id="${escapeHtml(p.id)}">${projImgs(p, 'ideaImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Idea image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Idea Image')}">`).join('')}<button type="button" class="pl-imgadd" title="Add / remove pictures (or double-click the cell)">+</button></span>
+            <span class="pl-cell pl-center pl-imgcell" data-img-key="productImages" data-project-id="${escapeHtml(p.id)}">${projImgs(p, 'productImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Product image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Product Image')}">`).join('')}<button type="button" class="pl-imgadd" title="Add / remove pictures (or double-click the cell)">+</button></span>
             <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="initiatedBy" data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(initiatedByFullName(p.initiatedBy))}">${escapeHtml(p.initiatedBy || '')}</span>
             <span class="pl-cell pl-editable" data-edit-field="customerName" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.customerName || '')}</span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="destinationCountry" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.destinationCountry || '')}</span>
