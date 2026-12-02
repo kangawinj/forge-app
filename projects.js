@@ -278,7 +278,7 @@ async function importSubmission(){
   }
   newProjectOpen = true;
   newProjectImage = '';
-  newProjExtra = { ideaImage: '', productImage: '' };
+  newProjExtra = blankExtra();
   referenceImagesEditing = [];
   recipeAttachmentsEditing = [];
   newProjectFlavors = (data.flavors || []).map(f => ({ ...f, id: f.id || uid() }));
@@ -380,7 +380,7 @@ export function mountProjectsView(){
   document.getElementById('btnAddProject').addEventListener('click', () => {
     newProjectOpen = true;
     newProjectImage = '';
-    newProjExtra = { ideaImage: '', productImage: '' };
+    newProjExtra = blankExtra();
     // Reuses the same staged-edit variables an existing project's own
     // Requirements editor uses (referenceImagesEditing/
     // cookingGuidelinesEditing/recipeAttachmentsEditing) so the New Project
@@ -485,48 +485,48 @@ let projectExpandedIds = new Set();
 let editingProjectImage = ''; // staged photo as a data URL for whichever project is being edited
 let newProjectOpen = false; // whether the "+ New Project" entry panel is showing, below the button
 let newProjectImage = ''; // staged photo as a data URL for the not-yet-saved new-project draft
-// Two extra pictures per project -- Idea Image (the idea / reference picture) and Product Image (the actual product): a file box, a
-// preview and a Remove button each, used by both the New Project form and a project's own edit form. `state` is the staged
-// { ideaImage, productImage } of whichever form it belongs to.
-const PROJ_EXTRA_IMAGES = [['ideaImage', 'Idea Image'], ['productImage', 'Product Image']];
-let newProjExtra = { ideaImage: '', productImage: '' };
-let editingExtra = { ideaImage: '', productImage: '' };
+// Up to 3 extra pictures per project in each of two groups -- Idea Image (the idea / reference pictures) and Product Image (the actual
+// product): file box, previews with a remove (x) each, used by both the New Project form and a project's own edit form. `state` is the
+// staged { ideaImages: [], productImages: [] } of whichever form it belongs to.
+const PROJ_EXTRA_IMAGES = [['ideaImages', 'Idea Image'], ['productImages', 'Product Image']];
+const PROJ_EXTRA_MAX = 3;
+const blankExtra = () => ({ ideaImages: [], productImages: [] });
+// the pictures of a project's group (a project saved with the earlier single ideaImage / productImage field still shows it)
+const projImgs = (p, key) => Array.isArray(p?.[key]) ? p[key].filter(Boolean) : (p?.[key.slice(0, -1)] ? [p[key.slice(0, -1)]] : []);
+let newProjExtra = blankExtra();
+let editingExtra = blankExtra();
+function projExtraThumbsHtml(list, editable){
+  return list.map((src, i) => `<span class="proj-extra-thumb"><img src="${escapeHtml(src)}" alt="">${editable ? `<button type="button" class="proj-extra-thumb-x" data-i="${i}" title="Remove this picture">&times;</button>` : ''}</span>`).join('');
+}
 function projExtraImagesHtml(state, editable){
   return PROJ_EXTRA_IMAGES.map(([key, label]) => `
     <div class="field proj-extra-img" data-img-key="${key}" style="margin-bottom:0;">
-      <label>${label} (optional)</label>
-      ${editable ? '<input type="file" class="proj-extra-img-input" accept="image/*">' : ''}
-      <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
-        <img class="proj-extra-img-preview" src="${state[key] ? escapeHtml(state[key]) : ''}" style="${state[key] ? '' : 'display:none;'}width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);">
-        ${editable ? `<button type="button" class="btn btn-sm proj-extra-img-remove" style="${state[key] ? '' : 'display:none;'}">Remove</button>` : ''}
-      </div>
+      <label>${label} (optional, up to ${PROJ_EXTRA_MAX})</label>
+      ${editable ? '<input type="file" class="proj-extra-img-input" accept="image/*" multiple>' : ''}
+      <div class="proj-extra-thumbs">${projExtraThumbsHtml(state[key], editable)}</div>
     </div>`).join('');
 }
 function wireExtraImages(scope, state){
   scope.querySelectorAll('.proj-extra-img').forEach(box => {
     const key = box.dataset.imgKey;
     const input = box.querySelector('.proj-extra-img-input');
-    const preview = box.querySelector('.proj-extra-img-preview');
-    const remove = box.querySelector('.proj-extra-img-remove');
+    const thumbs = box.querySelector('.proj-extra-thumbs');
+    const paint = () => {
+      thumbs.innerHTML = projExtraThumbsHtml(state[key], !!input);
+      thumbs.querySelectorAll('.proj-extra-thumb-x').forEach(b => b.addEventListener('click', () => { state[key].splice(+b.dataset.i, 1); paint(); }));
+    };
     input?.addEventListener('change', async e => {
-      const file = e.target.files[0];
-      if(!file) return;
-      try{
-        state[key] = await resizeImageFile(file, 400);
-        preview.src = state[key];
-        preview.style.display = 'block';
-        if(remove) remove.style.display = 'inline-flex';
-      }catch(err){
-        alert(err.message || 'Could not read that image file');
+      const files = [...e.target.files];
+      input.value = '';
+      const room = PROJ_EXTRA_MAX - state[key].length;
+      if(files.length > room) alert(room > 0 ? `Only ${room} more picture${room === 1 ? '' : 's'} fit (up to ${PROJ_EXTRA_MAX}); the rest are skipped.` : `Up to ${PROJ_EXTRA_MAX} pictures -- remove one first.`);
+      for(const file of files.slice(0, Math.max(0, room))){
+        try{ state[key].push(await resizeImageFile(file, 400)); }
+        catch(err){ alert(err.message || 'Could not read that image file'); }
       }
+      paint();
     });
-    remove?.addEventListener('click', () => {
-      state[key] = '';
-      if(input) input.value = '';
-      preview.src = '';
-      preview.style.display = 'none';
-      remove.style.display = 'none';
-    });
+    paint();
   });
 }
 // a picture of the list, enlarged
@@ -1724,7 +1724,7 @@ function renderNewProjectPanel(){
   document.getElementById('btnCancelNewProject').addEventListener('click', () => {
     newProjectOpen = false;
     newProjectImage = '';
-    newProjExtra = { ideaImage: '', productImage: '' };
+    newProjExtra = blankExtra();
     cookingGuidelinesEditing = [blankCookingCondition()];
     referenceImagesEditing = [];
     recipeAttachmentsEditing = [];
@@ -1736,8 +1736,8 @@ function renderNewProjectPanel(){
     const p = blankProject();
     p.name = document.getElementById('newProjName').value.trim();
     p.image = newProjectImage;
-    p.ideaImage = newProjExtra.ideaImage;
-    p.productImage = newProjExtra.productImage;
+    p.ideaImages = [...newProjExtra.ideaImages];
+    p.productImages = [...newProjExtra.productImages];
     p.status = document.getElementById('newProjStatus').value;
     p.requestDate = document.getElementById('newProjRequestDate').value;
     p.startDate = document.getElementById('newProjStartDate').value;
@@ -1790,7 +1790,7 @@ function renderNewProjectPanel(){
     logActivityEvent('created', 'project', p.name || 'Untitled project');
     newProjectOpen = false;
     newProjectImage = '';
-    newProjExtra = { ideaImage: '', productImage: '' };
+    newProjExtra = blankExtra();
     cookingGuidelinesEditing = [blankCookingCondition()];
     referenceImagesEditing = [];
     recipeAttachmentsEditing = [];
@@ -2372,7 +2372,7 @@ export function renderProjectsList(){
           reviewed: !!p.reviewed,
           // photos attached to each month's update (images only), keyed by the column they belong to
           monthPhotos: Object.fromEntries([
-            ...[['Idea Image', p.ideaImage], ['Product Image', p.productImage]].map(([label, img]) => [PROJ_XL_COLS.findIndex(c => c.label === label), img && img.startsWith('data:image') ? [img] : []]),
+            ...[['Idea Image', projImgs(p, 'ideaImages')], ['Product Image', projImgs(p, 'productImages')]].map(([label, imgs]) => [PROJ_XL_COLS.findIndex(c => c.label === label), imgs.filter(i => typeof i === 'string' && i.startsWith('data:image'))]),
             ...months.map((m, i) => [PROJ_XL_COLS.length + i, (projectMonthUpdateInfo(p, m)?.photos || [])
             .filter(a => a && typeof a.dataUrl === 'string' && a.dataUrl.startsWith('data:image')).map(a => a.dataUrl)])]),
           cells: [
@@ -2835,7 +2835,7 @@ export function renderProjectsList(){
                       ${isEditing ? `<button type="button" class="btn btn-sm proj-image-remove" style="${p.image ? '' : 'display:none;'}">Remove photo</button>` : ''}
                     </div>
                   </div>
-                  ${projExtraImagesHtml(isEditing ? { ideaImage: p.ideaImage || '', productImage: p.productImage || '' } : { ideaImage: p.ideaImage || '', productImage: p.productImage || '' }, isEditing)}
+                  ${projExtraImagesHtml({ ideaImages: projImgs(p, 'ideaImages'), productImages: projImgs(p, 'productImages') }, isEditing)}
                   <div class="field" style="margin-bottom:0;">
                     <label>Status</label>
                     <select class="proj-select proj-status" ${isEditing ? '' : 'disabled'}>
@@ -3298,7 +3298,7 @@ export function renderProjectsList(){
 
     if(isEditing){
       editingProjectImage = p.image || '';
-      editingExtra = { ideaImage: p.ideaImage || '', productImage: p.productImage || '' };
+      editingExtra = { ideaImages: projImgs(p, 'ideaImages'), productImages: projImgs(p, 'productImages') };
       wireExtraImages(block, editingExtra);
       const projImageInput = block.querySelector('.proj-image-input');
       const projImagePreview = block.querySelector('.proj-image-preview');
@@ -3402,8 +3402,9 @@ export function renderProjectsList(){
       block.querySelector('[data-role="save-project"]').addEventListener('click', () => {
         p.name = block.querySelector('.proj-name').value.trim();
         p.image = editingProjectImage;
-        p.ideaImage = editingExtra.ideaImage;
-        p.productImage = editingExtra.productImage;
+        p.ideaImages = [...editingExtra.ideaImages];
+        p.productImages = [...editingExtra.productImages];
+        delete p.ideaImage; delete p.productImage;   // the earlier single-picture fields
         p.status = block.querySelector('.proj-status').value;
         p.requestDate = block.querySelector('.proj-request-date').value;
         p.startDate = block.querySelector('.proj-start-date').value;
@@ -3878,8 +3879,8 @@ export function attachProjectsListener(){
       if(!Array.isArray(p.products)) p.products = [];
       p.products.forEach(prod => { if(!Array.isArray(prod.log)) prod.log = []; });
       if(p.image === undefined) p.image = '';
-      if(p.ideaImage === undefined) p.ideaImage = '';
-      if(p.productImage === undefined) p.productImage = '';
+      p.ideaImages = projImgs(p, 'ideaImages');
+      p.productImages = projImgs(p, 'productImages');
       if(p.category === undefined) p.category = '';
       if(p.priority === undefined) p.priority = '';
       if(p.startDate === undefined) p.startDate = '';
@@ -3992,7 +3993,7 @@ function monthsBackFrom(monthStr, count){
 // Projects by Status (List) is laid out like the team's Excel tracker: No. / Initiated by / Customer / Target Market /
 // Owner / MHT Owner (PD) / Product Name / Date Received / Cooked / Factory / Overview, then the Monthly Update columns.
 const PROJ_XL_COLS = [
-  { label: 'No.', w: 46, sticky: 'no' }, { label: 'Product Name', w: 230, sticky: 'name', key: 'name' }, { label: 'Reviewed', w: 82, key: 'reviewed' }, { label: 'Status', w: 118, key: 'status' }, { label: 'Priority', w: 96, key: 'priority' }, { label: 'Idea Image', w: 92 }, { label: 'Product Image', w: 92 }, { label: 'Initiated by', w: 96, key: 'initiatedBy' },
+  { label: 'No.', w: 46, sticky: 'no' }, { label: 'Product Name', w: 230, sticky: 'name', key: 'name' }, { label: 'Reviewed', w: 82, key: 'reviewed' }, { label: 'Status', w: 118, key: 'status' }, { label: 'Priority', w: 96, key: 'priority' }, { label: 'Idea Image', w: 116 }, { label: 'Product Image', w: 116 }, { label: 'Initiated by', w: 96, key: 'initiatedBy' },
   { label: 'Customer', w: 130, key: 'customerName' }, { label: 'Target Market', w: 96, key: 'destinationCountry' }, { label: 'Category', w: 100, key: 'category' },
   { label: 'Owner', w: 96, key: 'ownerSalesRep' }, { label: 'PD-Owner', w: 100, key: 'responsiblePerson' },
   { label: 'Date Received', w: 100, key: 'requestDate' }, { label: 'Cooked', w: 72, key: 'cooked' }, { label: 'Factory', w: 100, key: 'factoryName' }, { label: 'Overview', w: 300 }
@@ -4558,8 +4559,8 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
             <span class="pl-cell pl-center pl-review"><input type="checkbox" class="pl-review-cb" data-project-id="${escapeHtml(p.id)}" ${p.reviewed ? 'checked' : ''} title="${p.reviewed ? `Reviewed${p.reviewedBy ? ' by ' + escapeHtml(p.reviewedBy) : ''}${p.reviewedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.reviewedAt)) : ''} -- untick to undo` : 'Tick when this project\'s information has been checked and is complete'}"></span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="status" data-project-id="${escapeHtml(p.id)}">${statusPillHtml(p.status)}</span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="priority" data-project-id="${escapeHtml(p.id)}">${priorityPillHtml(p.priority)}</span>
-            <span class="pl-cell pl-center pl-imgcell">${p.ideaImage ? `<img class="pl-cell-img" src="${escapeHtml(p.ideaImage)}" alt="Idea image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Idea Image')}">` : ''}</span>
-            <span class="pl-cell pl-center pl-imgcell">${p.productImage ? `<img class="pl-cell-img" src="${escapeHtml(p.productImage)}" alt="Product image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Product Image')}">` : ''}</span>
+            <span class="pl-cell pl-center pl-imgcell">${projImgs(p, 'ideaImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Idea image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Idea Image')}">`).join('')}</span>
+            <span class="pl-cell pl-center pl-imgcell">${projImgs(p, 'productImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Product image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Product Image')}">`).join('')}</span>
             <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="initiatedBy" data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(initiatedByFullName(p.initiatedBy))}">${escapeHtml(p.initiatedBy || '')}</span>
             <span class="pl-cell pl-editable" data-edit-field="customerName" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.customerName || '')}</span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="destinationCountry" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.destinationCountry || '')}</span>

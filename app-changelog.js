@@ -932,6 +932,7 @@ export const CHANGELOG = [
   { version: "3.0.890", date: "2026-11-25", note: "Ingredient Details: each Sub Ingredient now shows its Price/kg after yield -- the ingredient's Price/kg divided by that row's % Yield (e.g. ฿250 at 90% yield = ฿277.78)" },
   { version: "3.0.891", date: "2026-12-01", note: "Projects by Status: a search box above the table / grid (left of the Reviewed counter in List view) -- type words from the project name, customer, destination, owner, PD, factory, Initiated by, overview, status, priority or category; every word must match. It filters the List, the Grid, the counters and the Excel export, and Esc clears it" },
   { version: "3.0.892", date: "2026-12-01", note: "Projects: two new pictures per project -- Idea Image and Product Image -- uploaded in the New Project and Edit forms, shown as columns in Projects by Status (List, after Priority; click a picture to enlarge it) and embedded in the Excel export" },
+  { version: "3.0.893", date: "2026-12-02", note: "Projects: Idea Image and Product Image take up to 3 pictures each (pick several at once, remove one with its x) -- shown side by side in the Projects by Status columns (click one to enlarge it) and embedded in the Excel export" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
