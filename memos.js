@@ -248,8 +248,22 @@ function participantsHtml(){
   }).join('')}</div>
   <button type="button" class="btn btn-sm" data-role="memo-gadd">+ Add company</button>`;
 }
+// The memo form holds no login: tell the browser and password-manager extensions (1Password, LastPass, Bitwarden,
+// Dashlane, Proton Pass, Keeper...) not to offer or fill saved logins / emails into its boxes.
+function noAutofill(root){
+  root.querySelectorAll('input:not([type=file]):not([type=checkbox]), textarea').forEach(el => {
+    el.setAttribute('autocomplete', 'off');
+    el.setAttribute('data-1p-ignore', '');
+    el.setAttribute('data-lpignore', 'true');
+    el.setAttribute('data-bwignore', 'true');
+    el.setAttribute('data-form-type', 'other');
+    el.setAttribute('data-protonpass-ignore', 'true');
+    el.setAttribute('data-keeper-ignore', 'true');
+  });
+}
 function wireParticipants(card){
   const box = card.querySelector('#memoParticipants');
+  noAutofill(card);   // runs on every repaint of the participants too
   const repaint = focusSel => {
     box.innerHTML = participantsHtml();
     wireParticipants(card);

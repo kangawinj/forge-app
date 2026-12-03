@@ -958,6 +958,7 @@ export const CHANGELOG = [
   { version: "3.0.916", date: "2026-12-03", note: "Memo form: the tick-box list of the company's contacts is gone -- pick each person from the Name box's list (it brings their Title and position) or type them in" },
   { version: "3.0.917", date: "2026-12-03", note: "Memo form: no separate Title box -- the Name box shows the Title with the name (e.g. Mr. Sakda Chowphakhon (Pop)); the Position of a person from the Contact Directory is linked to it (filled in and kept up to date, not typed)" },
   { version: "3.0.918", date: "2026-12-03", note: "Memo form: the browser no longer offers its saved entries (e.g. your email) in the Company Name, Participants and Position boxes" },
+  { version: "3.0.919", date: "2026-12-03", note: "Memo form: password-manager extensions are told the form has no login, so they stop showing their key icon in Company Name / Address and filling in your email" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
