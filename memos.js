@@ -201,6 +201,7 @@ function splitPrefix(name){
   return { prefix, name: m[2].trim() };
 }
 const personText = p => [p.prefix, p.name].filter(Boolean).join(' ');
+const contactOfPerson = (contacts, p) => contacts.find(c => c.name.toLowerCase() === String(p.name || '').trim().toLowerCase());
 const withPrefix = p => p.prefix !== undefined ? { ...p } : { ...p, ...splitPrefix(p.name) };
 // a memo saved before the groups existed: its Participants text read back into groups (a numbered line = a person)
 function groupsFromText(text){
@@ -229,16 +230,17 @@ function participantsHtml(){
     return `
       <div class="memo-pgroup" data-gi="${gi}">
         <div class="memo-pgroup-head">
-          <input type="text" class="memo-pcompany" list="customerDatalist" placeholder="Company (pick from the Company Directory or type)" value="${escapeHtml(g.company)}">
+          <input type="text" class="memo-pcompany" list="customerDatalist" autocomplete="off" placeholder="Company (pick from the Company Directory or type)" value="${escapeHtml(g.company)}">
           <button type="button" class="btn btn-sm" data-role="memo-gdel" title="Remove this company and its people">Remove</button>
         </div>
         ${g.company && !contacts.length ? '<div class="memo-file-meta">No people of this company in the Contact Directory yet -- type them below</div>' : ''}
-        <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}</datalist>
+        <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(personText(c))}"></option>`).join('')}</datalist>
         <ol class="memo-people">${g.people.map((p, pi) => `
           <li data-pi="${pi}">
-            <select class="memo-pprefix" title="Title"><option value="">Title</option>${[...MEMO_PREFIXES, ...(p.prefix && !MEMO_PREFIXES.includes(p.prefix) ? [p.prefix] : [])].map(x => `<option value="${escapeHtml(x)}"${p.prefix === x ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select>
-            <input type="text" class="memo-pname" list="memoContacts-${gi}" placeholder="${contacts.length ? 'Name -- pick from the list or type' : 'Name'}" value="${escapeHtml(p.name)}">
-            <input type="text" class="memo-ppos" placeholder="Position" value="${escapeHtml(p.position)}">
+            <input type="text" class="memo-pname" list="memoContacts-${gi}" autocomplete="off" placeholder="${contacts.length ? 'Name -- pick from the list or type' : 'Name (e.g. Mr. ...)'}" value="${escapeHtml(personText(p))}">
+            ${(() => { const c = contactOfPerson(contacts, p); return c && c.position
+              ? `<input type="text" class="memo-ppos memo-ppos-linked" value="${escapeHtml(c.position)}" readonly title="Position from the Contact Directory">`
+              : `<input type="text" class="memo-ppos" autocomplete="off" placeholder="Position" value="${escapeHtml(p.position)}">`; })()}
             <button type="button" class="proj-extra-thumb-x memo-pdel" data-role="memo-pdel" title="Remove">&times;</button>
           </li>`).join('')}</ol>
         <button type="button" class="btn btn-sm" data-role="memo-padd">+ Add person</button>
@@ -276,15 +278,12 @@ function wireParticipants(card){
     }));
     gEl.querySelectorAll('.memo-people li').forEach(li => {
       const p = g.people[+li.dataset.pi];
-      const nameEl = li.querySelector('.memo-pname'), posEl = li.querySelector('.memo-ppos'), preEl = li.querySelector('.memo-pprefix');
-      preEl.addEventListener('change', () => { p.prefix = preEl.value; });
-      nameEl.addEventListener('input', () => { p.name = nameEl.value; });
-      nameEl.addEventListener('change', () => {   // a name picked from the company's contacts brings its Title and position
-        const c = contacts.find(x => x.name === nameEl.value.trim());
-        if(c){
-          if(!posEl.value.trim()){ posEl.value = c.position; p.position = c.position; }
-          if(c.prefix && !preEl.value){ p.prefix = c.prefix; preEl.value = c.prefix; }
-        }
+      const nameEl = li.querySelector('.memo-pname'), posEl = li.querySelector('.memo-ppos');
+      // one box for Title + name ("Mr. Sakda Chowphakhon (Pop)"); kept apart in the memo as prefix / name
+      nameEl.addEventListener('input', () => { Object.assign(p, splitPrefix(nameEl.value)); });
+      nameEl.addEventListener('change', () => {   // a person of the company's contacts brings their Title and position
+        const c = contactOfPerson(contacts, splitPrefix(nameEl.value));
+        if(c){ p.prefix = c.prefix || p.prefix; p.name = c.name; p.position = c.position || p.position; repaint(); }
       });
       posEl.addEventListener('input', () => { p.position = posEl.value; });
       li.querySelector('[data-role="memo-pdel"]').addEventListener('click', () => { g.people.splice(+li.dataset.pi, 1); repaint(); });
@@ -314,7 +313,11 @@ async function openMemoForm(m){
     editing.participantGroups = groupsFromText(editing.participants);
     if(!editing.participantGroups.length) editing.participantGroups = [{ company: '', people: [] }];
   }else editing.participantGroups = editing.participantGroups.map(g => ({ company: g.company || '', people: (g.people || []).map(withPrefix) }));
-  editing.participantGroups.forEach(g => { if(g.company && !g.people.length) g.people.push({ prefix: '', name: '', position: '' }); });   // a box ready to pick the first person
+  editing.participantGroups.forEach(g => {
+    const contacts = contactsOf(g.company);
+    g.people.forEach(p => { const c = contactOfPerson(contacts, p); if(c){ p.prefix = c.prefix || p.prefix; p.position = c.position || p.position; } });
+    if(g.company && !g.people.length) g.people.push({ prefix: '', name: '', position: '' });   // a box ready to pick the first person
+  });   // a box ready to pick the first person
   editingPhotos = [];
   removedPhotoIds = [];
   renderMemoForm(true);
@@ -334,7 +337,7 @@ function readForm(){
 function renderMemoForm(loadingPhotos){
   const card = document.getElementById('memoCard');
   if(!card || !editing) return;
-  const f = (label, field, type, ph) => `<div class="field"><label>${label}</label><input type="${type || 'text'}" data-memo-field="${field}" value="${escapeHtml(editing[field] || '')}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''} ${field === 'companyName' ? 'list="customerDatalist"' : ''}></div>`;
+  const f = (label, field, type, ph) => `<div class="field"><label>${label}</label><input type="${type || 'text'}" data-memo-field="${field}" autocomplete="off" value="${escapeHtml(editing[field] || '')}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''} ${field === 'companyName' ? 'list="customerDatalist"' : ''}></div>`;
   const area = (label, field, rows, ph) => `<div class="field"><label>${label}</label><textarea data-memo-field="${field}" rows="${rows}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''}>${escapeHtml(editing[field] || '')}</textarea></div>`;
   card.innerHTML = `
     <div class="memo-form-head">

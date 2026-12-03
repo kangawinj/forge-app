@@ -7045,3 +7045,4 @@
 .contact-add-actions{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;}
 .reflist-search-row input{padding:7px 14px;border:1px solid var(--border);border-radius:999px;font:inherit;font-size:13px;background:#fff;}
 .reflist-search-row.reflist-search-inline{flex:1;margin:0;min-width:200px;}
+.memo-ppos.memo-ppos-linked{background:var(--bg);color:var(--text-dim);cursor:default;}
