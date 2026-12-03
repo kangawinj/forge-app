@@ -649,7 +649,7 @@ export function renderRefListItems(){
       ? `<div class="reflist-leading">${companyLogoHtml}${companyFlagHtml}</div>`
       : '';
     return `
-    <div class="reflist-item" data-id="${escapeHtml(item.id)}">
+    <div class="reflist-item${isEditing ? ' reflist-item-editing' : ''}" data-id="${escapeHtml(item.id)}">
       ${companyLeadingHtml}
       ${isDestinations ? countryFlagBadgeHtml(item.name) : ''}
       <div class="reflist-item-main">
