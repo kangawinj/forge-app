@@ -4065,7 +4065,7 @@ function monthsBackFrom(monthStr, count){
 // Projects by Status (List) is laid out like the team's Excel tracker: No. / Initiated by / Customer / Target Market /
 // Owner / MHT Owner (PD) / Product Name / Date Received / Cooked / Factory / Overview, then the Monthly Update columns.
 const PROJ_XL_COLS = [
-  { label: 'No.', w: 46, sticky: 'no' }, { label: 'Product Name', w: 230, sticky: 'name', key: 'name' }, { label: 'Reviewed', w: 82, key: 'reviewed' }, { label: 'Status', w: 118, key: 'status' }, { label: 'Priority', w: 96, key: 'priority' }, { label: 'Idea Image', w: 116 }, { label: 'Product Image', w: 116 }, { label: 'Initiated by', w: 96, key: 'initiatedBy' },
+  { label: 'No.', w: 46, sticky: 'no' }, { label: 'Product Name', w: 230, sticky: 'name', key: 'name' }, { label: 'Reviewed', w: 82, key: 'reviewed' }, { label: 'Status', w: 118, key: 'status' }, { label: 'Priority', w: 96, key: 'priority' }, { label: 'Idea Image', w: 172 }, { label: 'Product Image', w: 172 }, { label: 'Initiated by', w: 96, key: 'initiatedBy' },
   { label: 'Customer', w: 130, key: 'customerName' }, { label: 'Target Market', w: 96, key: 'destinationCountry' }, { label: 'Category', w: 100, key: 'category' },
   { label: 'Owner', w: 96, key: 'ownerSalesRep' }, { label: 'PD-Owner', w: 100, key: 'responsiblePerson' },
   { label: 'Date Received', w: 100, key: 'requestDate' }, { label: 'Cooked', w: 72, key: 'cooked' }, { label: 'Factory', w: 100, key: 'factoryName' }, { label: 'Overview', w: 300 }
