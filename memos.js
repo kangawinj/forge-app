@@ -189,7 +189,7 @@ function contactsOf(company){
     .map(x => {
       // the full name when the Contact Directory has it (First Last (Nickname)), otherwise the name it is listed under
       const full = [x.firstName, x.lastName].filter(s => String(s || '').trim()).join(' ');
-      return { prefix: x.prefix || '', name: full ? full + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: x.jobTitle || '' };
+      return { prefix: x.prefix || '', name: full ? full + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: [x.jobTitle, x.department].map(s => String(s || '').trim()).filter(Boolean).join(', ') };   // position + department
     });
 }
 // the Title (Mr. / Ms. ...) is kept apart from the name; a name typed with its Title in front is split

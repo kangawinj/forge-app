@@ -960,6 +960,7 @@ export const CHANGELOG = [
   { version: "3.0.918", date: "2026-12-03", note: "Memo form: the browser no longer offers its saved entries (e.g. your email) in the Company Name, Participants and Position boxes" },
   { version: "3.0.919", date: "2026-12-03", note: "Memo form: password-manager extensions are told the form has no login, so they stop showing their key icon in Company Name / Address and filling in your email" },
   { version: "3.0.920", date: "2026-12-03", note: "Reference Lists: while editing an entry, the Save / Cancel / Duplicate / Delete buttons sit in its top-right corner" },
+  { version: "3.0.921", date: "2026-12-03", note: "Memo Participants: the linked Position now shows the person's position and department from the Contact Directory (e.g. Sales Export (US Market), Sales), in the form and in the Word file" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
