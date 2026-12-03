@@ -13,8 +13,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { buildMemoDocx, memoFileName, memoDateText } from './memos-docx.js';
 
-const memosCol = collection(db, 'memos');
-const memoPhotosCol = collection(db, 'memoPhotos');
+// made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
+const memosCol = () => collection(db, 'memos');
+const memoPhotosCol = () => collection(db, 'memoPhotos');
 let memos = [];
 let memosLoaded = false;
 export let unsubscribeMemos = null;
@@ -25,7 +26,7 @@ let memoSearch = '';
 const AUTHOR_KEY = 'forgeMemoAuthor';
 
 export function attachMemosListener(){
-  unsubscribeMemos = onSnapshot(memosCol, snap => {
+  unsubscribeMemos = onSnapshot(memosCol(), snap => {
     memos = snap.docs.map(d => d.data());
     memosLoaded = true;
     if(mainFeatureView === 'memos' && !editing) renderMemoList();
@@ -165,7 +166,7 @@ function renderMemoList(){
 }
 
 async function loadPhotos(memoId){
-  const snap = await getDocs(query(memoPhotosCol, where('memoId', '==', memoId)));
+  const snap = await getDocs(query(memoPhotosCol(), where('memoId', '==', memoId)));
   return snap.docs.map(d => d.data()).sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 
@@ -277,11 +278,11 @@ async function saveMemo(withFile, btn){
       createdBy: m.createdBy || currentUser?.email || '', createdAt: m.createdAt || Date.now(),
       updatedBy: currentUser?.email || '', updatedAt: Date.now()
     };
-    await setDoc(doc(memosCol, record.id), record);
-    for(const id of removedPhotoIds) await deleteDoc(doc(memoPhotosCol, id));
+    await setDoc(doc(memosCol(), record.id), record);
+    for(const id of removedPhotoIds) await deleteDoc(doc(memoPhotosCol(), id));
     for(let i = 0; i < editingPhotos.length; i++){
       const p = editingPhotos[i];
-      await setDoc(doc(memoPhotosCol, p.id), { id: p.id, memoId: record.id, dataUrl: p.dataUrl, caption: p.caption || '', order: i, createdBy: p.createdBy || currentUser?.email || '', createdAt: p.createdAt || Date.now() });
+      await setDoc(doc(memoPhotosCol(), p.id), { id: p.id, memoId: record.id, dataUrl: p.dataUrl, caption: p.caption || '', order: i, createdBy: p.createdBy || currentUser?.email || '', createdAt: p.createdAt || Date.now() });
     }
     removedPhotoIds = [];
     editingPhotos.forEach(p => { p.isNew = false; });
@@ -324,7 +325,7 @@ async function saveWordFile(m, photos, btn, dirReady){
     }
     const update = { ...m, fileName: name, fileFolder: dir ? dir.name : 'Downloads', fileSavedAt: Date.now(), fileSavedBy: currentUser?.email || '' };
     delete update.photos;
-    await setDoc(doc(memosCol, m.id), update);
+    await setDoc(doc(memosCol(), m.id), update);
     if(!editing) renderMemoList();
   }catch(err){
     console.error('Forge: memo Word file', err);
@@ -340,8 +341,8 @@ function deleteMemo(m){
   if(!confirm(`Delete the memo "${m.topic || 'Untitled memo'}" from Forge?\n\nThe Word file in the Memo folder is not touched.`)) return;
   requestAuthConfirm('Confirm Identity to Delete', 'Enter your password to delete this memo.', async () => {
     try{
-      for(const p of await loadPhotos(m.id)) await deleteDoc(doc(memoPhotosCol, p.id));
-      await deleteDoc(doc(memosCol, m.id));
+      for(const p of await loadPhotos(m.id)) await deleteDoc(doc(memoPhotosCol(), p.id));
+      await deleteDoc(doc(memosCol(), m.id));
       logActivityEvent('deleted', 'memo', m.topic || 'Untitled memo');
     }catch(err){
       alert('Could not delete: ' + (err.message || err));
