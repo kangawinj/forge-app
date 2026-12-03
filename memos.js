@@ -194,13 +194,18 @@ async function memoSyncNotice(){
   });
 }
 // look again now and then while the list is open, and when Forge comes back to the front (OneDrive brings the edit in later)
-function recheckWordFiles(){
-  if(mainFeatureView !== 'memos' || editing || document.hidden) return;
+// (every few seconds: it only reads the files' times on this computer -- Firestore is touched only when a file did change)
+let rechecking = false;
+async function recheckWordFiles(){
+  if(rechecking || mainFeatureView !== 'memos' || editing || document.hidden) return;
   const card = document.getElementById('memoCard');
-  if(card && card.querySelector('tr[data-memo-id]')) markWordEdits(card);
+  if(!card || !card.querySelector('tr[data-memo-id]')) return;
+  rechecking = true;
+  try{ await markWordEdits(card); }finally{ rechecking = false; }
 }
-setInterval(recheckWordFiles, 60000);
+setInterval(recheckWordFiles, 3000);
 window.addEventListener('focus', recheckWordFiles);
+document.addEventListener('visibilitychange', recheckWordFiles);
 async function fileExists(dir, name){
   try{ await dir.getFileHandle(name); return true; }catch(e){ return false; }
 }

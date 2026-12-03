@@ -979,6 +979,7 @@ export const CHANGELOG = [
   { version: "3.0.937", date: "2026-12-03", note: "Memo: the \"Edited in Word\" note now shows for everyone -- a Word edit found by any computer that can read the Memo folder is noted on the memo itself. On a computer without the Memo folder the note (and Edit) says how to bring the changes in" },
   { version: "3.0.938", date: "2026-12-03", note: "Memo Folder settings: one Memo folder row with one Change button -- it picks the folder on this computer and then asks for its OneDrive link only when none is set or it names a different folder (a small \"change link\" stays for the link alone)" },
   { version: "3.0.939", date: "2026-12-03", note: "Memo: memos now follow their Word files by themselves -- when a Word file is changed (by anyone, in Word) Forge reads it back into the memo (topic, date, company, participants, detail, photos) as soon as a computer with the Memo folder shows the Memo list, and everyone sees the new version. Checked again every minute and when Forge comes back to the front. A computer that cannot look into the Memo folder is asked to choose it / allow it" },
+  { version: "3.0.940", date: "2026-12-03", note: "Memo: the check for changed Word files runs every 3 seconds (was every minute) while the Memo list is open, and again when Forge comes back to the front -- a Word edit shows in Forge within seconds once OneDrive has synced the file" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
