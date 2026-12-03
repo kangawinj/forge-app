@@ -151,6 +151,7 @@ export function mountRefListsView(){
     else if(refListActiveTab === 'storageConditions') newInput.placeholder = 'e.g. Keep frozen at -18°C';
     else if(refListActiveTab === 'evaluationCriteria') newInput.placeholder = 'e.g. Appearance, Texture, Sweetness...';
     else newInput.placeholder = isDestinationsTab ? 'Search world countries...' : 'Add a new entry...';
+    newInput.style.display = refListActiveTab === 'salesReps' ? 'none' : '';   // contacts: named by their Nickname (see addNewEntry)
   };
   document.querySelectorAll('.reflist-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.key === refListActiveTab);
@@ -194,10 +195,16 @@ export function mountRefListsView(){
       }
       extra = { code };
     }else if(refListActiveTab === 'salesReps'){
+      // a contact is listed (and picked in Owner / PD / Memo fields) by its Nickname, or its full name when there is none
+      const nick = document.getElementById('contactNewNickname').value.trim();
+      const full = [document.getElementById('contactNewFirstName').value.trim(), document.getElementById('contactNewLastName').value.trim()].filter(Boolean).join(' ');
+      input.value = nick || full;
+      if(!input.value){ alert('Please fill in at least the Nickname or the First name.'); return; }
+      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ alert(`"${input.value}" is already in the Contact Directory -- use a different Nickname.`); return; }
       extra = {
         firstName: document.getElementById('contactNewFirstName').value.trim(),
         lastName: document.getElementById('contactNewLastName').value.trim(),
-        nickname: document.getElementById('contactNewNickname').value.trim(),
+        nickname: nick || full,
         contactType: document.getElementById('contactNewType').value.trim(),
         company: document.getElementById('contactNewCompany').value.trim(),
         country: document.getElementById('contactNewCountry').value.trim(),
@@ -358,6 +365,7 @@ function openLogoLightbox(src, caption){
   document.body.appendChild(box);
 }
 
+let contactNicknamesFilled = false;
 export function renderRefListItems(){
   const container = document.getElementById('refListItems');
   if(!container) return;
@@ -380,6 +388,12 @@ export function renderRefListItems(){
   const isCookingMethods = refListActiveTab === 'cookingMethods';
   const isEvaluationCriteria = refListActiveTab === 'evaluationCriteria';
   const allItems = [...(metaLists[refListActiveTab] || [])].sort((a,b) => metaItemName(a).localeCompare(metaItemName(b), undefined, { sensitivity: 'base', numeric: true }));
+  if(isContacts && !contactNicknamesFilled && metaLists.salesReps.some(c => !String(c.nickname || '').trim())){
+    contactNicknamesFilled = true;   // once per session: the listed name ("Bazz") becomes the Nickname of every contact that has none
+    const updated = metaLists.salesReps.map(c => String(c.nickname || '').trim() ? c : { ...c, nickname: metaItemName(c) });
+    metaLists = { ...metaLists, salesReps: updated };
+    setDoc(metaListsDoc, { salesReps: updated }, { merge: true });
+  }
   if(allItems.length === 0){
     container.innerHTML = `<div class="overview-empty">No ${META_LIST_LABELS[refListActiveTab].toLowerCase()} yet — add one above</div>`;
     return;
@@ -404,12 +418,15 @@ export function renderRefListItems(){
     // (email preferred, phone as a fallback) — Country and Department are
     // still there, just not worth cluttering this one-line summary with;
     // both are editable in the full grid below once you click Edit.
-    const contactSummaryHtml = isContacts && !isEditing
-      ? `<div class="reflist-contact-summary">${
-          [[item.firstName, item.lastName].filter(Boolean).join(' ') + (item.nickname ? ` (${item.nickname})` : ''), item.jobTitle, item.company, item.contactType, (item.email || item.phone)].filter(s => String(s || '').trim()).map(escapeHtml).join(' &nbsp;·&nbsp; ')
-          || '<span class="reflist-contact-summary-empty">No additional details yet — click Edit to add</span>'
-        }</div>`
-      : '';
+    const contactFull = [item.firstName, item.lastName].filter(s => String(s || '').trim()).join(' ');
+    const contactNick = String(item.nickname || '').trim() || metaItemName(item);
+    const contactSummaryHtml = isContacts && !isEditing ? `
+      <div class="contact-card">
+        <div class="contact-card-title"><span class="contact-card-name">${escapeHtml(contactFull || contactNick)}</span>${contactFull ? `<span class="contact-card-nick">${escapeHtml(contactNick)}</span>` : ''}${item.contactType ? `<span class="contact-card-type">${escapeHtml(item.contactType)}</span>` : ''}</div>
+        ${[item.jobTitle, item.department, item.company].some(Boolean) ? `<div class="contact-card-line">${[item.jobTitle, item.department].filter(Boolean).map(escapeHtml).join(' · ')}${(item.jobTitle || item.department) && item.company ? ' &nbsp;—&nbsp; ' : ''}${item.company ? `<b>${escapeHtml(item.company)}</b>` : ''}</div>` : ''}
+        ${[item.email, item.phone, item.country].some(Boolean) ? `<div class="contact-card-line contact-card-dim">${[item.email ? `<a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a>` : '', item.phone ? escapeHtml(item.phone) : '', item.country ? escapeHtml(item.country) : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>` : ''}
+        ${!contactFull && ![item.jobTitle, item.department, item.company, item.email, item.phone].some(Boolean) ? '<div class="reflist-contact-summary-empty contact-card-dim">No details yet — click Edit to add</div>' : ''}
+      </div>` : '';
     const contactEditGridHtml = isContacts && isEditing ? `
       <div class="reflist-contact-grid">
         <input type="text" class="reflist-contact-firstname-input" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
@@ -501,7 +518,7 @@ export function renderRefListItems(){
       ${companyLeadingHtml}
       ${isDestinations ? countryFlagBadgeHtml(item.name) : ''}
       <div class="reflist-item-main">
-        <input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly'}>
+        <input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly'}${isContacts ? ' style="display:none;"' : ''}>
         ${isCustomers ? `<input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly'}>` : ''}
         ${isCustomers && isEditing ? `<input type="text" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
         ${isCustomers && isEditing ? `
@@ -616,7 +633,13 @@ export function renderRefListItems(){
   const saveEdit = row => {
     const id = row.dataset.id;
     const item = metaLists[refListActiveTab].find(x => x.id === id);
-    const newVal = row.querySelector('.reflist-item-name-input').value.trim();
+    let newVal = row.querySelector('.reflist-item-name-input').value.trim();
+    if(isContacts){
+      const nick = row.querySelector('.reflist-contact-nickname-input').value.trim();
+      const full = [row.querySelector('.reflist-contact-firstname-input').value.trim(), row.querySelector('.reflist-contact-lastname-input').value.trim()].filter(Boolean).join(' ');
+      newVal = nick || full || newVal;
+      row.querySelector('.reflist-contact-nickname-input').value = nick || newVal;
+    }
     const newCountry = isCustomers ? row.querySelector('.reflist-item-country-input').value.trim() : undefined;
     const newAbbr = isCustomers ? row.querySelector('.reflist-item-abbr-input').value.trim() : undefined;
     if(isCustomers && newAbbr && metaLists.customers.some(c => c.id !== id && (c.abbr || '').toLowerCase() === newAbbr.toLowerCase())){
