@@ -7079,3 +7079,8 @@
 .memo-table{table-layout:fixed;width:100%;}
 .memo-table td.memo-topic a{line-height:1.45;}
 .memo-form-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.memo-photo{position:relative;}
+.memo-photo-no{position:absolute;top:4px;left:4px;z-index:1;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;}
+.mp-inline-photo{text-align:center;margin:4px 0;}
+.mp-inline-photo img{max-width:100%;max-height:120mm;}
+.mp-inline-cap{font-style:italic;font-size:14pt;}

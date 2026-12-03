@@ -397,11 +397,11 @@ async function bringInWordFile(file){
       const kept = [];
       for(const wp of got.photos){
         const same = editingPhotos.find(p => p.dataUrl === wp.dataUrl && !kept.includes(p));
-        if(same){ if(wp.caption) same.caption = wp.caption; kept.push(same); continue; }
+        if(same){ if(wp.caption) same.caption = wp.caption; if(wp.cx) { same.cx = wp.cx; same.cy = wp.cy; } kept.push(same); continue; }
         let dataUrl = wp.dataUrl;
         try{ const blob = await (await fetch(wp.dataUrl)).blob(); dataUrl = await resizeImageFile(new File([blob], 'word-picture', { type: blob.type }), 1280); }
         catch(e){ /* keep it as it is */ }
-        kept.push({ id: uid(), dataUrl, caption: wp.caption || '', isNew: true });
+        kept.push({ id: uid(), dataUrl, caption: wp.caption || '', cx: wp.cx || 0, cy: wp.cy || 0, isNew: true });
         added++;
       }
       editingPhotos.filter(p => !kept.includes(p)).forEach(p => { removed++; if(!p.isNew) removedPhotoIds.push(p.id); });
@@ -409,7 +409,7 @@ async function bringInWordFile(file){
     }
     wordLoadedAt = file.lastModified;
     renderMemoForm(false);
-    alert(`The Word file is in the form${added || removed ? ` (photos: ${added} added from Word${removed ? `, ${removed} no longer in the file taken off` : ''})` : ''}.\n\nCheck it, then click Save. A picture placed inside the text in Word is listed with the photos at the end.`);
+    alert(`The Word file is in the form${added || removed ? ` (photos: ${added} added from Word${removed ? `, ${removed} no longer in the file taken off` : ''})` : ''}.\n\nCheck it, then click Save. A picture inside the text shows in the Detail as [Photo 1], [Photo 2]... where it was.`);
   }catch(e){
     console.error('Forge: reading the memo Word file', e);
     alert('Could not read the Word file: ' + (e.message || e));
@@ -471,14 +471,15 @@ function renderMemoForm(loadingPhotos){
         </div>
       </div>
       <div style="grid-column:span 4;" class="field"><label>Participants</label><div id="memoParticipants">${participantsHtml()}</div></div>
-      <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold', 'In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, and <b>**words**</b> are bold.')}
+      <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold', 'In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, <b>**words**</b> are bold, and <b>[Photo 1]</b> on its own line places photo 1 there.')}
       </div>
     </div>
     <div class="field" style="margin-top:6px;">
-      <label>Photos (optional) -- two per row at the end of the Word file</label>
+      <label>Photos (optional) -- two per row at the end of the Word file, or put <b>[Photo 1]</b> on a line of its own in the Detail to place photo 1 there</label>
       <label class="btn btn-sm">+ Add photos<input type="file" accept="image/*" multiple hidden data-role="memo-photo-input"></label>
       <div class="memo-photos">${loadingPhotos && memos.some(x => x.id === editing.id) ? '<span class="memo-file-meta">Loading photos...</span>' : editingPhotos.map(p => `
         <div class="memo-photo">
+          <span class="memo-photo-no">Photo ${editingPhotos.indexOf(p) + 1}</span>
           <img src="${escapeHtml(p.dataUrl)}" alt="">
           <button type="button" class="proj-extra-thumb-x" data-role="memo-photo-remove" data-photo-id="${escapeHtml(p.id)}" title="Remove this photo">&times;</button>
           <input type="text" class="memo-photo-caption" data-photo-id="${escapeHtml(p.id)}" value="${escapeHtml(p.caption || '')}" placeholder="Caption">
@@ -527,7 +528,14 @@ function renderMemoForm(loadingPhotos){
     readForm();
     const p = editingPhotos.find(x => x.id === b.dataset.photoId);
     if(p && !p.isNew) removedPhotoIds.push(p.id);
+    const k = editingPhotos.indexOf(p) + 1;
     editingPhotos = editingPhotos.filter(x => x.id !== b.dataset.photoId);
+    if(k > 0) editing.detail = String(editing.detail || '').split('\n').flatMap(l => {
+      const m = /^(\s*)\[photo\s*(\d+)\]\s*$/i.exec(l);
+      if(!m) return [l];
+      const n = +m[2];
+      return n === k ? [] : [`${m[1]}[Photo ${n > k ? n - 1 : n}]`];
+    }).join('\n');
     renderMemoForm(false);
   }));
   card.querySelector('[data-role="memo-cancel"]').addEventListener('click', () => { editing = null; renderMemoList(); });
@@ -566,7 +574,7 @@ async function saveMemo(withFile, btn){
     for(const id of removedPhotoIds) await deleteDoc(doc(memoPhotosCol(), id));
     for(let i = 0; i < editingPhotos.length; i++){
       const p = editingPhotos[i];
-      await setDoc(doc(memoPhotosCol(), p.id), { id: p.id, memoId: record.id, dataUrl: p.dataUrl, caption: p.caption || '', order: i, createdBy: p.createdBy || currentUser?.email || '', createdAt: p.createdAt || Date.now() });
+      await setDoc(doc(memoPhotosCol(), p.id), { id: p.id, memoId: record.id, dataUrl: p.dataUrl, caption: p.caption || '', cx: p.cx || 0, cy: p.cy || 0, order: i, createdBy: p.createdBy || currentUser?.email || '', createdAt: p.createdAt || Date.now() });
     }
     removedPhotoIds = [];
     editingPhotos.forEach(p => { p.isNew = false; });

@@ -53,6 +53,11 @@ function runs(text, { size = 32, bold = false, underline = false, italic = false
 const para = (text, opt = {}, pPr = '') => `<w:p><w:pPr>${pPr}<w:rPr>${FONT}<w:sz w:val="${opt.size || 32}"/><w:szCs w:val="${opt.size || 32}"/></w:rPr></w:pPr>${text === '' ? '' : runs(text, opt)}</w:p>`;
 
 // the Detail text as Word paragraphs; numbered lists get their own numbering instances (returned so they can be added)
+// "[Photo 2]" on a line of its own in the Detail = photo 2 of the memo placed right there (in the Word file and the preview)
+export const PHOTO_LINE = /^\[photo\s*(\d+)\]$/i;
+export function inlinePhotoNumbers(detail){
+  return new Set(String(detail || '').split('\n').map(l => PHOTO_LINE.exec(l.trim())).filter(Boolean).map(m => +m[1]));
+}
 function detailXml(detail, nextNumId){
   const out = [], nums = [];
   let listNum = null;
@@ -63,6 +68,7 @@ function detailXml(detail, nextNumId){
     let m;
     if(!(m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))) listNum = null;
     if(trimmed === ''){ out.push(para('')); return; }
+    if((m = PHOTO_LINE.exec(trimmed))){ out.push(`@@MEMOPHOTO_${m[1]}@@`); return; }   // filled in with the picture later
     if((m = /^#{1,3}\s+(.*)$/.exec(trimmed))){ out.push(para(m[1], { bold: true, underline: true }, '<w:spacing w:before="120"/>')); return; }
     if((m = /^[-*•]\s+(.*)$/.exec(trimmed))){
       out.push(para(m[1], {}, `<w:numPr><w:ilvl w:val="${indent}"/><w:numId w:val="12"/></w:numPr>`));   // numId 12 = the form's bullet list
@@ -149,23 +155,49 @@ export async function buildMemoDocx(memo, photos){
     zip.file('word/numbering.xml', numbering);
   }
 
-  // photos, two per row in a borderless table, each with its caption under it
+  // photos: those named in the Detail ("[Photo 2]") sit there, the others two per row in a borderless table at the end
+  const all = photos || [];
+  const inlineNos = inlinePhotoNumbers(memo.detail);
+  const usableAt = n => { const p = all[n - 1]; return p && /^data:image\/(jpeg|jpg|png);base64,/.test(p.dataUrl || '') ? p : null; };
+  const registered = new Map();
+  const register = async n => {
+    if(registered.has(n)) return registered.get(n);
+    const p = usableAt(n);
+    if(!p){ registered.set(n, null); return null; }
+    const ext = /^data:image\/png/.test(p.dataUrl) ? 'png' : 'jpeg';
+    const rid = `rIdMemoPhoto${n}`;
+    zip.file(`word/media/memo_photo_${n}.${ext}`, p.dataUrl.split(',')[1], { base64: true });
+    rels = rels.replace('</Relationships>', `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/memo_photo_${n}.${ext}"/></Relationships>`);
+    if(!new RegExp(`Extension="${ext}"`, 'i').test(types)) types = types.replace('<Default ', `<Default Extension="${ext}" ContentType="image/${ext}"/><Default `);
+    const r = { p, rid, ...(await imageSize(p.dataUrl)) };
+    registered.set(n, r);
+    return r;
+  };
+  // in the text: the size it had in Word when known, otherwise up to about 14 x 10 cm
+  let detXml = det.xml;
+  for(const n of inlineNos){
+    const r = await register(n);
+    const token = `@@MEMOPHOTO_${n}@@`;
+    let xmlPic;
+    if(r){
+      let cx = r.p.cx, cy = r.p.cy;
+      if(!(cx > 0 && cy > 0)){ const k = Math.min(5.5 * 914400 / r.w, 4 * 914400 / r.h); cx = r.w * k; cy = r.h * k; }
+      const fit = Math.min(1, 6.0 * 914400 / cx);
+      xmlPic = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${drawingXml(r.rid, n, Math.round(cx * fit), Math.round(cy * fit))}</w:p>`
+        + (r.p.caption ? para(r.p.caption, { size: 28, italic: true }, '<w:jc w:val="center"/>') : '');
+    }else xmlPic = para(`[Photo ${n}]`);
+    detXml = detXml.split(token).join(xmlPic);
+  }
   let photoXml = '';
-  const usable = (photos || []).filter(p => p && /^data:image\/(jpeg|jpg|png);base64,/.test(p.dataUrl || ''));
-  if(usable.length){
+  const endNos = all.map((_, i) => i + 1).filter(n => !inlineNos.has(n) && usableAt(n));
+  if(endNos.length){
     const MAX_W = 2.95 * 914400, MAX_H = 2.6 * 914400;   // EMU: about 7.5 x 6.6 cm per photo
     const cellsXml = [];
-    for(let i = 0; i < usable.length; i++){
-      const p = usable[i];
-      const ext = /^data:image\/png/.test(p.dataUrl) ? 'png' : 'jpeg';
-      const n = i + 1, rid = `rIdMemoPhoto${n}`;
-      zip.file(`word/media/memo_photo_${n}.${ext}`, p.dataUrl.split(',')[1], { base64: true });
-      rels = rels.replace('</Relationships>', `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/memo_photo_${n}.${ext}"/></Relationships>`);
-      if(!new RegExp(`Extension="${ext}"`, 'i').test(types)) types = types.replace('<Default ', `<Default Extension="${ext}" ContentType="image/${ext}"/><Default `);
-      const { w, h } = await imageSize(p.dataUrl);
-      const k = Math.min(MAX_W / w, MAX_H / h);
-      const cx = Math.round(w * k), cy = Math.round(h * k);
-      cellsXml.push(`<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${drawingXml(rid, n, cx, cy)}</w:p>${para(p.caption ? `${n}. ${p.caption}` : `${n}.`, { size: 28, italic: true }, '<w:jc w:val="center"/>')}</w:tc>`);
+    for(const n of endNos){
+      const r = await register(n);
+      const k = Math.min(MAX_W / r.w, MAX_H / r.h);
+      const cx = Math.round(r.w * k), cy = Math.round(r.h * k);
+      cellsXml.push(`<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${drawingXml(r.rid, n, cx, cy)}</w:p>${para(r.p.caption ? `${n}. ${r.p.caption}` : `${n}.`, { size: 28, italic: true }, '<w:jc w:val="center"/>')}</w:tc>`);
     }
     if(cellsXml.length % 2) cellsXml.push(`<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>${para('')}</w:tc>`);
     const none = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/>';
@@ -177,7 +209,7 @@ export async function buildMemoDocx(memo, photos){
   }
 
   // what came after the table (one empty paragraph) becomes the Detail text and the photos
-  doc = doc.replace(/(<\/w:tbl>)([\s\S]*?)(<w:sectPr)/, (all, endTbl, between, sect) => `${endTbl}${det.xml || para('')}${photoXml}${sect}`);
+  doc = doc.replace(/(<\/w:tbl>)([\s\S]*?)(<w:sectPr)/, (all, endTbl, between, sect) => `${endTbl}${detXml || para('')}${photoXml}${sect}`);
   zip.file('word/document.xml', doc);
   zip.file('word/_rels/document.xml.rels', rels);
   zip.file('[Content_Types].xml', types);
@@ -199,7 +231,7 @@ async function formLogo(){
   }catch(e){ previewLogo = ''; }
   return previewLogo;
 }
-function detailHtml(detail){
+function detailHtml(detail, photos){
   const out = [];
   let counters = null;
   String(detail || '').replace(/\r/g, '').split('\n').forEach(raw => {
@@ -210,6 +242,14 @@ function detailHtml(detail){
     let m;
     if(!(m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))) counters = null;
     if(trimmed === ''){ out.push('<div class="mp-line">&nbsp;</div>'); return; }
+    if((m = PHOTO_LINE.exec(trimmed))){
+      const p = (photos || [])[+m[1] - 1];
+      if(p && /^data:image\//.test(p.dataUrl || '')){
+        const w = p.cx > 0 ? Math.min(160, p.cx / 36000) : 0;   // EMU -> mm, as wide as it was in Word
+        out.push(`<div class="mp-inline-photo"><img src="${p.dataUrl}" alt="" style="${w ? `width:${w.toFixed(1)}mm;` : ''}">${p.caption ? `<div class="mp-inline-cap">${esc(p.caption)}</div>` : ''}</div>`);
+      }else out.push(`<div class="mp-line">${esc(trimmed)}</div>`);
+      return;
+    }
     if((m = /^#{1,3}\s+(.*)$/.exec(trimmed))){ out.push(`<div class="mp-line mp-head">${boldHtml(m[1])}</div>`); return; }
     if((m = /^[-*•]\s+(.*)$/.exec(trimmed))){ out.push(`<div class="mp-line mp-li" style="${pad}"><span class="mp-mark">${['•', '◦', '▪'][indent]}</span>${boldHtml(m[1])}</div>`); return; }
     if((m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))){
@@ -230,7 +270,8 @@ export async function memoPreviewHtml(memo, photos){
   const partHtml = groups.length
     ? groups.map(g => `${g.company ? `<div><b><u>${esc(g.company)}</u></b></div>` : ''}${(g.people || []).map((p, i) => `<div>${i + 1}. ${esc([p.prefix, p.name].filter(Boolean).join(' '))}${p.position ? ' – ' + esc(p.position) : ''}</div>`).join('')}`).join('')
     : lines(memo.participants).map(l => `<div>${esc(l)}</div>`).join('');
-  const usable = (photos || []).filter(p => p && /^data:image\//.test(p.dataUrl || ''));
+  const inlineNos = inlinePhotoNumbers(memo.detail);
+  const endPhotos = (photos || []).map((p, i) => ({ p, n: i + 1 })).filter(({ p, n }) => p && /^data:image\//.test(p.dataUrl || '') && !inlineNos.has(n));
   const logo = await formLogo();
   return `
     <div class="mp-doc" data-logo="${logo}">
@@ -243,9 +284,9 @@ export async function memoPreviewHtml(memo, photos){
           <tr><td class="mp-label">Participants:</td><td>${partHtml}</td></tr>
           <tr><td class="mp-label">Detail</td><td></td></tr>
         </table>
-        ${detailHtml(memo.detail)}
-        ${usable.length ? `<div class="mp-line mp-head" style="margin-top:14px;">Photos</div>` : ''}
-        ${Array.from({ length: Math.ceil(usable.length / 2) }, (_, r) => `<div class="mp-photos">${usable.slice(r * 2, r * 2 + 2).map((p, k) => { const i = r * 2 + k; return `<figure><img src="${p.dataUrl}" alt=""><figcaption>${i + 1}.${p.caption ? ' ' + esc(p.caption) : ''}</figcaption></figure>`; }).join('')}</div>`).join('')}
+        ${detailHtml(memo.detail, photos)}
+        ${endPhotos.length ? `<div class="mp-line mp-head" style="margin-top:14px;">Photos</div>` : ''}
+        ${Array.from({ length: Math.ceil(endPhotos.length / 2) }, (_, r) => `<div class="mp-photos">${endPhotos.slice(r * 2, r * 2 + 2).map(({ p, n }) => `<figure><img src="${p.dataUrl}" alt=""><figcaption>${n}.${p.caption ? ' ' + esc(p.caption) : ''}</figcaption></figure>`).join('')}</div>`).join('')}
       </div>
     </div>`;
 }
@@ -349,6 +390,7 @@ export async function readMemoDocx(fileOrBlob){
   }
   const body = wq(doc, 'body')[0];
   const out = {};
+  const blipNo = new Map();   // picture element -> photo number
   const blocks = Array.from(body.childNodes).filter(n => n.nodeType === 1 && n.namespaceURI === W && (n.localName === 'tbl' || n.localName === 'p'));
   const formTbl = blocks.find(b => b.localName === 'tbl');
   if(formTbl){
@@ -378,8 +420,47 @@ export async function readMemoDocx(fileOrBlob){
       }
     });
   }
+  // pictures: the images the document's text points to (not the header logo), each once, in reading order
+  const rels = zip.file('word/_rels/document.xml.rels') ? parse(await zip.file('word/_rels/document.xml.rels').async('string')) : null;
+  const relTarget = new Map(rels ? Array.from(rels.getElementsByTagName('Relationship')).map(r => [r.getAttribute('Id'), r.getAttribute('Target')]) : []);
+  const A = 'http://schemas.openxmlformats.org/drawingml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
+  out.photos = [];
+  const seen = new Map();   // image file -> photo number
+  const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+  for(const blip of Array.from(body.getElementsByTagNameNS(A, 'blip'))){
+    if(formTbl && formTbl.contains(blip)) continue;
+    const rid = blip.getAttributeNS(R, 'embed') || blip.getAttribute('r:embed');
+    const target = rid && relTarget.get(rid);
+    if(!target) continue;
+    if(seen.has(target)){ blipNo.set(blip, seen.get(target)); continue; }
+    const path = target.startsWith('/') ? target.slice(1) : 'word/' + target.replace(/^\.\//, '');
+    const ext = (path.split('.').pop() || '').toLowerCase();
+    const f = MIME[ext] && zip.file(path);
+    if(!f) continue;   // EMF / WMF drawings and missing files are left out
+    seen.set(target, out.photos.length + 1);
+    blipNo.set(blip, out.photos.length + 1);
+    let caption = '';
+    const cell = blip.closest ? blip.closest('tc') : null;
+    if(cell){
+      const own = blip.closest('p');
+      const after = wq(cell, 'p').filter(p => p !== own && (own.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)).map(p => paraInfo(p).plain).find(Boolean);
+      if(after) caption = after.replace(/^\d+[.)]\s*/, '').trim();
+    }
+    let fr = blip.parentNode;
+    while(fr && fr.nodeType === 1 && !(fr.namespaceURI === WP && (fr.localName === 'inline' || fr.localName === 'anchor'))) fr = fr.parentNode;
+    const extent = fr && fr.nodeType === 1 ? Array.from(fr.childNodes).find(c => c.localName === 'extent') : null;
+    out.photos.push({ dataUrl: `data:${MIME[ext]};base64,` + await f.async('base64'), caption, cx: extent ? +extent.getAttribute('cx') || 0 : 0, cy: extent ? +extent.getAttribute('cy') || 0 : 0 });
+  }
   // the Detail: everything after the form table, up to the "Photos" heading / photo table
   const lines = [];
+  let lastPic = 0;
+  const isCaptionPara = p => {
+    const jc = wq(p, 'jc')[0];
+    if(!jc || wattr(jc, 'val') !== 'center') return false;
+    const rs = wq(p, 'r').filter(r => wq(r, 't').some(t => t.textContent.trim()));
+    return rs.length > 0 && rs.every(r => { const i = wq(r, 'i')[0]; return i && !/^(0|false)$/.test(wattr(i, 'val') || ''); });
+  };
   let started = false;
   const running = new Map();   // numId -> [level 0, 1, 2 counters]: a Word list keeps counting through the document
   for(const b of blocks){
@@ -387,7 +468,16 @@ export async function readMemoDocx(fileOrBlob){
     if(b.localName === 'tbl') break;
     const x = paraInfo(b);
     if(/^Photos$/i.test(x.plain) && x.allBold) break;
-    if(!x.plain && b.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip').length) continue;   // a picture-only line: the picture goes to the photos
+    const picNos = Array.from(b.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip')).map(bl => blipNo.get(bl)).filter(Boolean);
+    if(picNos.length){   // a picture in the text: "[Photo n]" where it is (after the line's own text, if any)
+      if(x.plain) lines.push(x.marked);
+      picNos.forEach(n => lines.push(`[Photo ${n}]`));
+      lastPic = x.plain ? 0 : picNos[picNos.length - 1];
+      continue;
+    }
+    // the centred italic line right under a picture is its caption (as Forge writes it), not Detail text
+    if(lastPic && x.plain && isCaptionPara(b)){ out.photos[lastPic - 1].caption = x.plain; lastPic = 0; continue; }
+    lastPic = 0;
     const pad = '  '.repeat(x.ilvl);
     if(x.numId && bulletNum.has(x.numId)){ lines.push(`${pad}- ${x.marked}`); continue; }
     if(x.numId){
@@ -402,34 +492,10 @@ export async function readMemoDocx(fileOrBlob){
     if(x.allBold && x.allUnder){ lines.push(`# ${x.plain}`); continue; }
     lines.push(x.marked);
   }
-  // pictures: the images the document's text points to (not the header logo), each once, in reading order
-  const rels = zip.file('word/_rels/document.xml.rels') ? parse(await zip.file('word/_rels/document.xml.rels').async('string')) : null;
-  const relTarget = new Map(rels ? Array.from(rels.getElementsByTagName('Relationship')).map(r => [r.getAttribute('Id'), r.getAttribute('Target')]) : []);
-  const A = 'http://schemas.openxmlformats.org/drawingml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
-  out.photos = [];
-  const seen = new Set();
-  for(const blip of Array.from(body.getElementsByTagNameNS(A, 'blip'))){
-    if(formTbl && formTbl.contains(blip)) continue;
-    const rid = blip.getAttributeNS(R, 'embed') || blip.getAttribute('r:embed');
-    const target = rid && relTarget.get(rid);
-    if(!target || seen.has(target)) continue;
-    const path = target.startsWith('/') ? target.slice(1) : 'word/' + target.replace(/^\.\//, '');
-    const ext = (path.split('.').pop() || '').toLowerCase();
-    const f = MIME[ext] && zip.file(path);
-    if(!f) continue;   // EMF / WMF drawings and missing files are left out
-    seen.add(target);
-    let caption = '';
-    const cell = blip.closest ? blip.closest('tc') : null;
-    if(cell){
-      const own = blip.closest('p');
-      const after = wq(cell, 'p').filter(p => p !== own && (own.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)).map(p => paraInfo(p).plain).find(Boolean);
-      if(after) caption = after.replace(/^\d+[.)]\s*/, '').trim();
-    }
-    out.photos.push({ dataUrl: `data:${MIME[ext]};base64,` + await f.async('base64'), caption });
-  }
   while(lines.length && lines[lines.length - 1] === '') lines.pop();
   while(lines.length && lines[0] === '') lines.shift();
+  const inText = inlinePhotoNumbers(lines.join('\n'));
+  out.photos.forEach((p, i) => { if(!inText.has(i + 1)){ p.cx = 0; p.cy = 0; } });   // the size only matters for a picture in the text
   if(started) out.detail = lines.join('\n');
   return out;
 }
