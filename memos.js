@@ -366,7 +366,7 @@ function renderMemoForm(loadingPhotos){
   const card = document.getElementById('memoCard');
   if(!card || !editing) return;
   const f = (label, field, type, ph) => `<div class="field"><label>${label}</label><input type="${type || 'text'}" data-memo-field="${field}" autocomplete="off" value="${escapeHtml(editing[field] || '')}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''} ${field === 'companyName' ? 'list="customerDatalist"' : ''}></div>`;
-  const area = (label, field, rows, ph) => `<div class="field"><label>${label}</label><textarea data-memo-field="${field}" rows="${rows}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''}>${escapeHtml(editing[field] || '')}</textarea></div>`;
+  const area = (label, field, rows, ph, hint) => `<div class="field"><label>${label}</label>${hint ? `<div class="field-hint" style="margin:0 0 6px;">${hint}</div>` : ''}<textarea data-memo-field="${field}" rows="${rows}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''}>${escapeHtml(editing[field] || '')}</textarea></div>`;
   card.innerHTML = `
     <div class="memo-form-head">
       <div class="memo-form-head"><div class="memo-form-title">${memos.some(x => x.id === editing.id) ? 'Edit Memo' : 'New Memo'}</div><button type="button" class="btn btn-sm" data-role="memo-preview" title="See the memo as it will look in the Word file">${icon('eye', 14)} Preview</button></div>
@@ -384,8 +384,7 @@ function renderMemoForm(loadingPhotos){
         </div>
       </div>
       <div style="grid-column:span 4;" class="field"><label>Participants</label><div id="memoParticipants">${participantsHtml()}</div></div>
-      <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold')}
-        <div class="field-hint">In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, and <b>**words**</b> are bold.</div>
+      <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold', 'In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, and <b>**words**</b> are bold.')}
       </div>
     </div>
     <div class="field" style="margin-top:6px;">

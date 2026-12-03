@@ -963,6 +963,7 @@ export const CHANGELOG = [
   { version: "3.0.921", date: "2026-12-03", note: "Memo Participants: the linked Position now shows the person's position and department from the Contact Directory (e.g. Sales Export (US Market), Sales), in the form and in the Word file" },
   { version: "3.0.922", date: "2026-12-03", note: "Memo form: new Preview button (top right) -- shows the memo as it stands, laid out like the Word file (logo, Meeting Memo bar, Topic / Date / Company / Participants, Detail and photos), before saving. Close or press Esc to go back" },
   { version: "3.0.923", date: "2026-12-03", note: "Memo list: the Word button is gone -- each memo shows only Edit; the Word file is made with Save + Word file in the form" },
+  { version: "3.0.924", date: "2026-12-03", note: "Memo form: the formatting tip for Detail (# heading, - bullet, 1. numbered, **bold**) now sits above the Detail box" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
