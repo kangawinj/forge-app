@@ -135,7 +135,6 @@ function renderMemoList(){
               <td class="memo-file">${m.fileName ? `${escapeHtml(m.fileName)}<div class="memo-file-meta">${m.fileFolder ? 'in ' + escapeHtml(m.fileFolder) + ' · ' : ''}${m.fileSavedAt ? escapeHtml(formatActivityDateTime(m.fileSavedAt)) : ''}${m.fileSavedBy ? ' · ' + escapeHtml(m.fileSavedBy) : ''}</div>` : '<span class="memo-file-meta">Not saved as a file yet</span>'}</td>
               <td style="white-space:nowrap;">
                 <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
-                <button class="btn btn-sm" data-role="memo-word" title="Create the Word file again from what is saved">${icon('download', 14)} Word</button>
               </td>
             </tr>`).join('')}</tbody>
         </table>
@@ -161,7 +160,6 @@ function renderMemoList(){
   card.querySelectorAll('tr[data-memo-id]').forEach(tr => {
     const m = memos.find(x => x.id === tr.dataset.memoId);
     tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
-    tr.querySelector('[data-role="memo-word"]').addEventListener('click', e => saveWordFile(m, null, e.currentTarget));
   });
 }
 
