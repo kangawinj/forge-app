@@ -6,7 +6,8 @@
 // photos are kept apart so a memo with several pictures never reaches Firestore's 1 MB per document limit.
 import {
   escapeHtml, icon, db, currentUser, uid, logActivityEvent, showCloudError, resizeImageFile, mainFeatureView,
-  playContentTransition, requestAuthConfirm, canDeleteRecord, deleteNotAllowedMessage, formatActivityDateTime, bangkokTodayStr
+  playContentTransition, requestAuthConfirm, canDeleteRecord, deleteNotAllowedMessage, formatActivityDateTime, bangkokTodayStr,
+  metaLists, metaItemName
 } from './app.js';
 import {
   collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs
@@ -166,6 +167,21 @@ function renderMemoList(){
   });
 }
 
+// the locations of a company in Reference Lists > Company Directory: [{ label, address }]
+function companyLocations(name){
+  const c = metaLists.customers.find(x => metaItemName(x) === String(name || '').trim());
+  if(!c) return [];
+  return (c.locations || []).map((loc, i) => {
+    const address = ((c.locationAddresses || [])[i] || '').trim();
+    return { label: [loc, address].filter(Boolean).join(' — '), address: address || loc };
+  }).filter(l => l.label);
+}
+function locationOptionsHtml(name, current){
+  const locs = companyLocations(name);
+  return `<option value="">— Choose a location of ${escapeHtml(name || 'the company')} (${locs.length}) —</option>`
+    + locs.map((l, i) => `<option value="${i}"${l.address === current ? ' selected' : ''}>${escapeHtml(l.label)}</option>`).join('');
+}
+
 async function loadPhotos(memoId){
   const snap = await getDocs(query(memoPhotosCol(), where('memoId', '==', memoId)));
   return snap.docs.map(d => d.data()).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -207,7 +223,12 @@ function renderMemoForm(loadingPhotos){
       ${f('Date', 'date', 'date')}
       ${f('By (name for the file, e.g. BAZZ)', 'author', 'text', 'e.g. BAZZ')}
       <div style="grid-column:span 2;">${f('Company Name', 'companyName', 'text', 'e.g. Prosper Foods Industry, Ltd.')}</div>
-      <div style="grid-column:span 2;">${area('Address', 'companyAddress', 2, 'Company address')}</div>
+      <div style="grid-column:span 2;">
+        <div class="field"><label>Address</label>
+          <select class="memo-loc-select" data-role="memo-loc" style="${companyLocations(editing.companyName).length > 1 ? '' : 'display:none;'}">${locationOptionsHtml(editing.companyName, editing.companyAddress)}</select>
+          <textarea data-memo-field="companyAddress" rows="2" placeholder="Company address (filled from the Company Directory when the company has one)">${escapeHtml(editing.companyAddress || '')}</textarea>
+        </div>
+      </div>
       <div style="grid-column:span 4;">${area('Participants (one per line)', 'participants', 6, 'Company name\n1. Mr. ... - Position\n2. Ms. ... - Position')}</div>
       <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold')}
         <div class="field-hint">In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, and <b>**words**</b> are bold.</div>
@@ -236,6 +257,22 @@ function renderMemoForm(loadingPhotos){
     const fn = card.querySelector('.memo-form-file b');
     if(fn) fn.textContent = memoFileName(editing);
   }));
+  // Company Name from the Company Directory: one location fills the Address; several show a list to pick from
+  const locSel = card.querySelector('[data-role="memo-loc"]');
+  const addrBox = card.querySelector('[data-memo-field="companyAddress"]');
+  card.querySelector('[data-memo-field="companyName"]').addEventListener('change', e => {
+    const locs = companyLocations(e.target.value);
+    locSel.innerHTML = locationOptionsHtml(e.target.value, '');
+    locSel.style.display = locs.length > 1 ? '' : 'none';
+    if(locs.length === 1){ addrBox.value = locs[0].address; editing.companyAddress = locs[0].address; }
+    else if(locs.length > 1){ locSel.focus(); }
+  });
+  locSel.addEventListener('change', () => {
+    const l = companyLocations(editing.companyName)[+locSel.value];
+    if(!l) return;
+    addrBox.value = l.address;
+    editing.companyAddress = l.address;
+  });
   card.querySelector('[data-role="memo-photo-input"]').addEventListener('change', async e => {
     readForm();
     for(const file of [...e.target.files]){

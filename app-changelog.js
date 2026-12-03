@@ -939,6 +939,7 @@ export const CHANGELOG = [
   { version: "3.0.897", date: "2026-12-03", note: "New Memo page (top menu): + New Memo opens a form laid out like the team's Meeting Memo (Topic, Date, Company Name / Address, Participants, Detail -- with headings, bullets and numbered lists -- and photos with captions). Memos are kept in Forge (list, search, edit, delete) and Save + Word file writes a .docx in the Meeting Memo form, named like the existing ones (20261119_Meeting Memo_BAZZ_Topic.docx); in Chrome / Edge it goes straight into the folder you pick once (e.g. 03_Documents\\Memo, synced by OneDrive), in other browsers it downloads" },
   { version: "3.0.898", date: "2026-12-03", note: "Fixed Forge staying on the Loading screen after v3.0.897 -- the new Memo page asked for the database before the app had set it up, which stopped the whole app from starting" },
   { version: "3.0.899", date: "2026-12-03", note: "Memo page: once a Memo folder is chosen the button reads Change Memo folder, and the note explains that the folder is remembered on this computer (choose Allow on every visit when the browser asks)" },
+  { version: "3.0.900", date: "2026-12-03", note: "Memo form: picking the Company Name from the Company Directory fills the Address with its location; a company with several locations shows a list to choose the location from (the Address can still be typed over)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

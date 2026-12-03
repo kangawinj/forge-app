@@ -7006,3 +7006,4 @@
 .memo-photo-caption{width:100%;box-sizing:border-box;margin-top:4px;padding:4px 7px;font-size:12px;border:1px solid var(--border);border-radius:6px;}
 .memo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;}
 .memo-actions .memo-folder-note{margin:0 0 0 6px;}
+.memo-loc-select{width:100%;box-sizing:border-box;margin-bottom:6px;padding:6px 8px;font-size:13px;border:1px solid var(--primary);border-radius:8px;background:#fff;}
