@@ -90,18 +90,31 @@ async function wordFileInfo(m, ask){
     if(perm !== 'granted' && ask) perm = await dir.requestPermission({ mode: 'readwrite' });
     if(perm !== 'granted') return null;
     const file = await (await dir.getFileHandle(m.fileName)).getFile();
-    return { file, edited: file.lastModified > (m.fileSavedAt || 0) + WORD_EDIT_MARGIN };
+    return { file, edited: file.lastModified > syncedAt(m) + WORD_EDIT_MARGIN };
   }catch(e){ return null; }
 }
+const syncedAt = m => Math.max(m.fileSavedAt || 0, m.wordSyncedAt || 0);
+// a Word edit seen on any computer is noted on the memo (wordEditedAt), so everyone's list shows it -- not only the computers
+// that can read the Memo folder themselves
+const sharedWordEdit = m => (m && m.wordEditedAt > syncedAt(m) + WORD_EDIT_MARGIN) ? m.wordEditedAt : 0;
 const fmtTime = ms => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 // list: a note under the file of each memo whose Word file was edited after Forge saved it
+const wordEditNote = (at, readable) => `<div class="memo-word-edited">Edited in Word · ${escapeHtml(fmtTime(at))} -- ${readable
+  ? 'click Edit to bring the changes into Forge'
+  : 'click Edit, then Load from Word, to bring the changes into Forge'}</div>`;
 async function markWordEdits(card){
   for(const tr of card.querySelectorAll('tr[data-memo-id]')){
     const m = memos.find(x => x.id === tr.dataset.memoId);
     const info = await wordFileInfo(m, false);
-    if(!info || !info.edited || !tr.isConnected) continue;
+    if(!tr.isConnected) continue;
     const cell = tr.querySelector('.memo-topic');   // the note sits under the topic
-    if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', `<div class="memo-word-edited">Edited in Word · ${escapeHtml(fmtTime(info.file.lastModified))} -- click Edit to bring the changes into Forge</div>`);
+    const at = info && info.edited ? info.file.lastModified : sharedWordEdit(m);
+    if(at && cell){ cell.querySelector('.memo-word-edited')?.remove(); cell.insertAdjacentHTML('beforeend', wordEditNote(at, !!info)); }
+    // tell the others
+    if(info && info.edited && (m.wordEditedAt || 0) < info.file.lastModified){
+      m.wordEditedAt = info.file.lastModified;
+      setDoc(doc(memosCol(), m.id), { wordEditedAt: info.file.lastModified }, { merge: true }).catch(e => console.warn('Forge: noting the Word edit', e));
+    }
   }
 }
 async function fileExists(dir, name){
@@ -231,7 +244,7 @@ function renderMemoList(){
           <tbody>${list.map(m => `
             <tr data-memo-id="${escapeHtml(m.id)}">
               <td style="white-space:nowrap;">${escapeHtml(memoDateText(m.date))}</td>
-              <td class="memo-topic"><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a></td>
+              <td class="memo-topic"><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a>${sharedWordEdit(m) ? wordEditNote(sharedWordEdit(m), false) : ''}</td>
               <td>${escapeHtml(m.companyName || '')}</td>
               <td>${escapeHtml(m.author || '')}</td>
               <td class="memo-row-actions">
@@ -463,6 +476,11 @@ async function openMemoForm(m){
     if(info && info.edited && editing && editing.id === m.id
       && confirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants, detail and photos. Nothing is saved until you click Save.)`)){
       await bringInWordFile(info.file);
+    }else if(!info && sharedWordEdit(m) && editing && editing.id === m.id){
+      alert(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(sharedWordEdit(m))}, after Forge last saved it.\n\n`
+        + (canPickFolder()
+          ? 'To bring those changes in, click Load from Word (top right) and choose the Memo folder that OneDrive syncs on this computer (where OneDrive keeps it). Forge remembers it after that.'
+          : 'To bring those changes in, open Forge in Chrome or Edge on a computer that has the Memo folder (OneDrive).'));
     }
   }
 }
@@ -501,6 +519,10 @@ async function bringInWordFile(file){
 }
 async function loadFromWordClick(){
   readForm();
+  // no Memo folder chosen on this computer yet: ask for it now (still part of the click)
+  if(canPickFolder() && !(await loadMemoDir())){
+    try{ await pickMemoDir(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); return; }
+  }
   const info = await wordFileInfo(editing, true);
   if(!info){ alert(`Forge could not open "${editing.fileName}" in the Memo folder${canPickFolder() ? '' : ' (this needs Chrome or Edge)'}.`); return; }
   if(!confirm(`Bring "${editing.fileName}" (saved ${fmtTime(info.file.lastModified)}) into this form?\n\nWhat is in the form now is replaced by the Word file: topic, date, company, participants, detail and photos. Nothing is saved until you click Save.`)) return;
@@ -651,6 +673,7 @@ async function saveMemo(withFile, btn){
       participantGroups: cleanGroups(m.participantGroups), participants: participantsText(cleanGroups(m.participantGroups)), detail: m.detail || '',
       photoCount: editingPhotos.length,
       fileName: m.fileName || '', fileFolder: m.fileFolder || '', fileSavedAt: m.fileSavedAt || 0, fileSavedBy: m.fileSavedBy || '',
+      wordSyncedAt: Math.max(m.wordSyncedAt || 0, wordLoadedAt || 0), wordEditedAt: m.wordEditedAt || 0,
       createdBy: m.createdBy || currentUser?.email || '', createdAt: m.createdAt || Date.now(),
       updatedBy: currentUser?.email || '', updatedAt: Date.now()
     };
