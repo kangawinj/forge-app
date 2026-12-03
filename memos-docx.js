@@ -69,7 +69,7 @@ function detailXml(detail, nextNumId){
       return;
     }
     if((m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))){
-      if(listNum === null){ listNum = nextNumId + nums.length; nums.push(listNum); }
+      if(listNum === null){ listNum = nextNumId + nums.length; nums.push({ id: listNum, start: Math.max(1, +m[1] || 1) }); }
       out.push(para(m[2], {}, `<w:numPr><w:ilvl w:val="${indent}"/><w:numId w:val="${listNum}"/></w:numPr>`));
       return;
     }
@@ -144,7 +144,7 @@ export async function buildMemoDocx(memo, photos){
   // Detail paragraphs (numbered lists get numbering instances 100, 101, ... based on the form's decimal list)
   const det = detailXml(memo.detail, 100);
   if(det.nums.length && numbering){
-    const add = det.nums.map(id => `<w:num w:numId="${id}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join('');
+    const add = det.nums.map(n => `<w:num w:numId="${n.id}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="${n.start}"/></w:lvlOverride></w:num>`).join('');
     numbering = numbering.replace('</w:numbering>', add + '</w:numbering>');
     zip.file('word/numbering.xml', numbering);
   }
@@ -214,6 +214,7 @@ function detailHtml(detail){
     if((m = /^[-*•]\s+(.*)$/.exec(trimmed))){ out.push(`<div class="mp-line mp-li" style="${pad}"><span class="mp-mark">${['•', '◦', '▪'][indent]}</span>${boldHtml(m[1])}</div>`); return; }
     if((m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))){
       if(!counters) counters = [0, 0, 0];
+      if(counters[indent] === 0) counters[indent] = Math.max(1, +m[1] || 1) - 1;   // a list starts from the number typed on its first line
       counters[indent]++;
       for(let i = indent + 1; i < 3; i++) counters[i] = 0;
       out.push(`<div class="mp-line mp-li" style="${pad}"><span class="mp-mark">${counters[indent]}.</span>${boldHtml(m[2])}</div>`);
@@ -246,4 +247,128 @@ export async function memoPreviewHtml(memo, photos){
       ${usable.length ? `<div class="mp-line mp-head" style="margin-top:14px;">Photos</div>
         <div class="mp-photos">${usable.map((p, i) => `<figure><img src="${p.dataUrl}" alt=""><figcaption>${i + 1}.${p.caption ? ' ' + esc(p.caption) : ''}</figcaption></figure>`).join('')}</div>` : ''}
     </div>`;
+}
+
+// ---------- Reading a memo back from its Word file (after it was edited in Word) ----------
+// Returns the parts it can find: { topic, date, companyName, companyAddress, participantGroups, detail }.
+// Photos are not read back (they stay as they are in Forge).
+const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const wq = (el, tag) => Array.from(el.getElementsByTagNameNS(W, tag));
+const wattr = (el, name) => el ? (el.getAttributeNS(W, name) ?? el.getAttribute('w:' + name)) : null;
+const kids = (el, tag) => Array.from(el.childNodes).filter(n => n.nodeType === 1 && n.namespaceURI === W && n.localName === tag);
+const onOff = el => !!el && !['0', 'false', 'none'].includes(String(wattr(el, 'val') ?? 'true'));
+function paraInfo(p){
+  const runs = wq(p, 'r').filter(r => !r.closest || !r.closest('del'));
+  const parts = runs.map(r => {
+    const rPr = kids(r, 'rPr')[0];
+    let text = '';
+    Array.from(r.childNodes).forEach(n => {
+      if(n.namespaceURI !== W) return;
+      if(n.localName === 't') text += n.textContent;
+      else if(n.localName === 'tab') text += ' ';
+      else if(n.localName === 'br') text += ' ';
+    });
+    return { text, bold: onOff(rPr && kids(rPr, 'b')[0]), underline: onOff(rPr && kids(rPr, 'u')[0]) };
+  }).filter(x => x.text !== '');
+  const plain = parts.map(x => x.text).join('');
+  const visible = parts.filter(x => x.text.trim());
+  const allBold = visible.length > 0 && visible.every(x => x.bold);
+  const allUnder = visible.length > 0 && visible.every(x => x.underline);
+  // **bold** marks for bold parts inside an otherwise plain line
+  let marked = '';
+  if(allBold) marked = plain.trim() ? `**${plain.trim()}**` : plain;
+  else{
+    const merged = [];
+    parts.forEach(x => { const last = merged[merged.length - 1]; if(last && last.bold === x.bold) last.text += x.text; else merged.push({ ...x }); });
+    marked = merged.map(x => x.bold && x.text.trim() ? x.text.replace(/^(\s*)(.*?)(\s*)$/, '$1**$2**$3') : x.text).join('');
+  }
+  const pPr = kids(p, 'pPr')[0];
+  const numPr = pPr && kids(pPr, 'numPr')[0];
+  const numId = numPr ? wattr(kids(numPr, 'numId')[0], 'val') : null;
+  const ilvl = numPr ? +(wattr(kids(numPr, 'ilvl')[0], 'val') || 0) : 0;
+  return { plain: plain.trim(), marked: marked.trim(), allBold, allUnder, numId: numId && numId !== '0' ? numId : null, ilvl: Math.min(2, ilvl) };
+}
+export async function readMemoDocx(fileOrBlob){
+  const JSZip = await loadJSZip();
+  const zip = await JSZip.loadAsync(await fileOrBlob.arrayBuffer());
+  const parse = s => new DOMParser().parseFromString(s, 'application/xml');
+  const doc = parse(await zip.file('word/document.xml').async('string'));
+  // which numbering is a bullet list and which a numbered one
+  const bulletNum = new Set();
+  const numStart = new Map();
+  if(zip.file('word/numbering.xml')){
+    const nd = parse(await zip.file('word/numbering.xml').async('string'));
+    const absBullet = new Map();
+    const absStart = new Map();
+    wq(nd, 'abstractNum').forEach(a => {
+      const lv0 = wq(a, 'lvl').find(l => (wattr(l, 'ilvl') || '0') === '0');
+      absBullet.set(wattr(a, 'abstractNumId'), !!lv0 && wattr(wq(lv0, 'numFmt')[0], 'val') === 'bullet');
+      absStart.set(wattr(a, 'abstractNumId'), lv0 && wq(lv0, 'start')[0] ? +wattr(wq(lv0, 'start')[0], 'val') || 1 : 1);
+    });
+    wq(nd, 'num').forEach(n => {
+      const abs = wattr(wq(n, 'abstractNumId')[0], 'val');
+      if(absBullet.get(abs)) bulletNum.add(wattr(n, 'numId'));
+      const ov = wq(n, 'lvlOverride').find(o => (wattr(o, 'ilvl') || '0') === '0');
+      const so = ov && wq(ov, 'startOverride')[0];
+      numStart.set(wattr(n, 'numId'), so ? +wattr(so, 'val') || 1 : (absStart.get(abs) || 1));
+    });
+  }
+  const body = wq(doc, 'body')[0];
+  const out = {};
+  const blocks = Array.from(body.childNodes).filter(n => n.nodeType === 1 && n.namespaceURI === W && (n.localName === 'tbl' || n.localName === 'p'));
+  const formTbl = blocks.find(b => b.localName === 'tbl');
+  if(formTbl){
+    kids(formTbl, 'tr').forEach(tr => {
+      const cells = kids(tr, 'tc');
+      if(cells.length < 2) return;
+      const label = wq(cells[0], 'p').map(p => paraInfo(p).plain).join(' ').trim();
+      const paras = wq(cells[1], 'p').map(paraInfo).filter(x => x.plain);
+      if(/^Topic/i.test(label)) out.topic = paras.map(x => x.plain).join(' ');
+      else if(/^Date/i.test(label)){
+        const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(paras.map(x => x.plain).join(' '));
+        if(m) out.date = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      }else if(/^Company/i.test(label)){
+        out.companyName = paras[0] ? paras[0].plain : '';
+        out.companyAddress = paras.slice(1).map(x => x.plain).join('\n');
+      }else if(/^Participants/i.test(label)){
+        const groups = [];
+        paras.forEach(x => {
+          const m = /^\d+[.)]\s*(.*)$/.exec(x.plain);
+          if(m || x.numId){
+            if(!groups.length) groups.push({ company: '', people: [] });
+            const [name, ...rest] = (m ? m[1] : x.plain).split(/\s+[–-]\s+/);
+            groups[groups.length - 1].people.push({ name: name.trim(), position: rest.join(' - ').trim() });
+          }else groups.push({ company: x.plain, people: [] });
+        });
+        out.participantGroups = groups;
+      }
+    });
+  }
+  // the Detail: everything after the form table, up to the "Photos" heading / photo table
+  const lines = [];
+  let started = false;
+  const running = new Map();   // numId -> [level 0, 1, 2 counters]: a Word list keeps counting through the document
+  for(const b of blocks){
+    if(!started){ if(b === formTbl) started = true; continue; }
+    if(b.localName === 'tbl') break;
+    const x = paraInfo(b);
+    if(/^Photos$/i.test(x.plain) && x.allBold) break;
+    const pad = '  '.repeat(x.ilvl);
+    if(x.numId && bulletNum.has(x.numId)){ lines.push(`${pad}- ${x.marked}`); continue; }
+    if(x.numId){
+      let counters = running.get(x.numId);
+      if(!counters){ counters = [(numStart.get(x.numId) || 1) - 1, 0, 0]; running.set(x.numId, counters); }
+      counters[x.ilvl]++;
+      for(let i = x.ilvl + 1; i < 3; i++) counters[i] = 0;
+      lines.push(`${pad}${counters[x.ilvl]}. ${x.marked}`);
+      continue;
+    }
+    if(!x.plain){ lines.push(''); continue; }
+    if(x.allBold && x.allUnder){ lines.push(`# ${x.plain}`); continue; }
+    lines.push(x.marked);
+  }
+  while(lines.length && lines[lines.length - 1] === '') lines.pop();
+  while(lines.length && lines[0] === '') lines.shift();
+  if(started) out.detail = lines.join('\n');
+  return out;
 }

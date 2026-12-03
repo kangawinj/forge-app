@@ -12,7 +12,7 @@ import {
 import {
   collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml } from './memos-docx.js';
+import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, readMemoDocx } from './memos-docx.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
@@ -75,6 +75,33 @@ async function memoDirReady(){
   if(perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' });
   if(perm !== 'granted') throw new Error('Permission to write into the Memo folder was not given');
   return h;
+}
+// The memo's Word file in the Memo folder and whether it was changed (in Word) after Forge last wrote it.
+// ask = may show the browser's permission prompt (only straight from a click).
+const WORD_EDIT_MARGIN = 10000;   // ms -- the file's own save time vs. the time Forge recorded
+let wordLoadedAt = 0;             // the Word file's time whose changes were loaded into the form being edited
+async function wordFileInfo(m, ask){
+  if(!m || !m.fileName || !canPickFolder()) return null;
+  try{
+    const dir = await loadMemoDir();
+    if(!dir) return null;
+    let perm = await dir.queryPermission({ mode: 'readwrite' });
+    if(perm !== 'granted' && ask) perm = await dir.requestPermission({ mode: 'readwrite' });
+    if(perm !== 'granted') return null;
+    const file = await (await dir.getFileHandle(m.fileName)).getFile();
+    return { file, edited: file.lastModified > (m.fileSavedAt || 0) + WORD_EDIT_MARGIN };
+  }catch(e){ return null; }
+}
+const fmtTime = ms => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+// list: a note under the file of each memo whose Word file was edited after Forge saved it
+async function markWordEdits(card){
+  for(const tr of card.querySelectorAll('tr[data-memo-id]')){
+    const m = memos.find(x => x.id === tr.dataset.memoId);
+    const info = await wordFileInfo(m, false);
+    if(!info || !info.edited || !tr.isConnected) continue;
+    const cell = tr.querySelector('.memo-file');
+    if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', `<div class="memo-word-edited">Edited in Word · ${escapeHtml(fmtTime(info.file.lastModified))} -- click Edit to bring the changes into Forge</div>`);
+  }
 }
 async function fileExists(dir, name){
   try{ await dir.getFileHandle(name); return true; }catch(e){ return false; }
@@ -161,6 +188,7 @@ function renderMemoList(){
     const m = memos.find(x => x.id === tr.dataset.memoId);
     tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
   });
+  markWordEdits(card);
 }
 
 // the locations of a company in Reference Lists > Company Directory: [{ label, address }]
@@ -317,6 +345,8 @@ async function loadPhotos(memoId){
 }
 
 async function openMemoForm(m){
+  const wordCheck = m ? wordFileInfo(m, true) : null;   // started at once, while the click still lets the browser ask for the folder
+  wordLoadedAt = 0;
   editing = m ? { ...m } : {
     id: uid(), topic: '', date: bangkokTodayStr(), author: (() => { try{ return localStorage.getItem(AUTHOR_KEY) || ''; }catch(e){ return ''; } })(),
     companyName: '', companyAddress: '', participants: '', detail: '', fileName: '', createdBy: currentUser?.email || '', createdAt: Date.now()
@@ -337,6 +367,23 @@ async function openMemoForm(m){
     try{ editingPhotos = (await loadPhotos(m.id)).map(p => ({ ...p, isNew: false })); }
     catch(e){ console.error('Forge: memo photos', e); }
     renderMemoForm(false);
+    const info = await wordCheck;
+    if(info && info.edited && editing && editing.id === m.id
+      && confirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants and detail. Photos stay as they are in Forge. Nothing is saved until you click Save.)`)){
+      try{
+        const got = await readMemoDocx(info.file);
+        ['topic', 'date', 'companyName', 'companyAddress', 'detail'].forEach(k => { if(got[k] !== undefined) editing[k] = got[k]; });
+        if(got.participantGroups && got.participantGroups.length){
+          editing.participantGroups = got.participantGroups.map(g => ({ company: g.company, people: g.people.map(p => ({ ...splitPrefix(p.name), position: p.position })) }));
+        }
+        wordLoadedAt = info.file.lastModified;
+        renderMemoForm(false);
+        alert('The changes from the Word file are in the form. Check them, then click Save (Save in Forge only keeps your Word file as it is).');
+      }catch(e){
+        console.error('Forge: reading the memo Word file', e);
+        alert('Could not read the Word file: ' + (e.message || e));
+      }
+    }
   }
 }
 
@@ -505,6 +552,11 @@ async function saveWordFile(m, photos, btn, dirReady){
     const pics = photos || await loadPhotos(m.id);
     const blob = await buildMemoDocx(m, pics);
     const name = memoFileName(m);
+    if(dir && m.fileName === name && await fileExists(dir, name)){
+      const onDisk = await (await dir.getFileHandle(name)).getFile();
+      if(onDisk.lastModified > (m.fileSavedAt || 0) + WORD_EDIT_MARGIN && onDisk.lastModified > wordLoadedAt
+        && !confirm(`"${name}" was changed in Word on ${fmtTime(onDisk.lastModified)} and those changes are not in Forge.\n\nReplace the Word file with what is in Forge (the changes made in Word will be lost)?\n\nTo keep them: Cancel, then open the memo with Edit and bring the Word changes in first.`)){ if(btn) btn.disabled = false; return; }
+    }
     if(dir){
       // a different memo's file with the same name is not overwritten without asking
       if(name !== m.fileName && await fileExists(dir, name) && !confirm(`"${name}" is already in the ${dir.name} folder. Replace it?`)){ if(btn) btn.disabled = false; return; }

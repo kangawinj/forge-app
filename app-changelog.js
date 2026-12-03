@@ -964,6 +964,8 @@ export const CHANGELOG = [
   { version: "3.0.922", date: "2026-12-03", note: "Memo form: new Preview button (top right) -- shows the memo as it stands, laid out like the Word file (logo, Meeting Memo bar, Topic / Date / Company / Participants, Detail and photos), before saving. Close or press Esc to go back" },
   { version: "3.0.923", date: "2026-12-03", note: "Memo list: the Word button is gone -- each memo shows only Edit; the Word file is made with Save + Word file in the form" },
   { version: "3.0.924", date: "2026-12-03", note: "Memo form: the formatting tip for Detail (# heading, - bullet, 1. numbered, **bold**) now sits above the Detail box" },
+  { version: "3.0.925", date: "2026-12-03", note: "Memo: when a memo's Word file is edited in Word after Forge saved it, the list shows \"Edited in Word\"; clicking Edit offers to bring those changes (topic, date, company, participants, detail) into the form, and Save + Word file asks before replacing a file that has changes made in Word" },
+  { version: "3.0.926", date: "2026-12-03", note: "Memo Word file and Preview: a numbered list starts from the number typed on its first line -- \"2. Poke Bowl\" after a few bullet lines now stays 2. in Word instead of starting again at 1." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
