@@ -12,6 +12,7 @@ import { exportRefListsToExcel } from './reflists-excel.js';
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
 let refListEditingId = null;
+let refListNewContactPhoto = '';   // photo picked in the "+ Add" contact form, saved to contactPhotos once the contact exists
 // Company Directory's optional logo/photo — staged as a data URL, same
 // staging-until-saved pattern as newProjectImage/editingProjectImage on the
 // Projects side. refListNewCustomerImage holds the not-yet-added draft's
@@ -108,6 +109,11 @@ export function mountRefListsView(){
         <button class="btn btn-primary btn-sm" id="btnRefListAdd">+ Add</button>
       </div>
       <div class="reflist-contact-grid" id="refListContactFields" style="display:none;">
+        <div class="contact-photo-edit" style="grid-column:1/-1;margin:0;">
+          <span class="contact-avatar contact-avatar-big" id="contactNewPhotoPreview">Photo</span>
+          <label class="btn btn-sm">Upload photo<input type="file" accept="image/*" id="contactNewPhotoInput" hidden></label>
+          <button type="button" class="btn btn-sm" id="contactNewPhotoRemove" style="display:none;">Remove photo</button>
+        </div>
         <select id="contactNewPrefix" title="Title"><option value="">Title (Mr./Ms.)</option>${CONTACT_PREFIXES.map(p => `<option value="${p}">${p}</option>`).join('')}</select>
         <input type="text" id="contactNewFirstName" placeholder="First name">
         <input type="text" id="contactNewLastName" placeholder="Last name">
@@ -216,7 +222,12 @@ export function mountRefListsView(){
         phone: document.getElementById('contactNewPhone').value.trim()
       };
     }
-    addMetaListValue(refListActiveTab, input.value, extra);
+    const newId = addMetaListValue(refListActiveTab, input.value, extra);
+    if(newId && refListActiveTab === 'salesReps' && refListNewContactPhoto){
+      setDoc(doc(db, 'contactPhotos', newId), { image: refListNewContactPhoto, updatedAt: new Date().toISOString(), updatedBy: currentUser?.email || '' })
+        .catch(err => alert('The contact was added, but its photo could not be saved: ' + (err.message || err)));
+    }
+    setNewContactPhoto('');
     input.value = '';
     countryInput.value = '';
     document.getElementById('refListNewAbbrInput').value = '';
@@ -334,6 +345,14 @@ export function mountRefListsView(){
   document.getElementById('refListNewCountryInput').addEventListener('keydown', e => {
     if(e.key === 'Enter'){ e.preventDefault(); addNewEntry(); }
   });
+  document.getElementById('contactNewPhotoInput').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    try{ setNewContactPhoto(await squarePhotoFile(file, 160)); }
+    catch(err){ alert(err.message || 'Could not read that image file'); }
+    e.target.value = '';
+  });
+  document.getElementById('contactNewPhotoRemove').addEventListener('click', () => setNewContactPhoto(''));
   document.querySelectorAll('#refListContactFields input').forEach(el => {
     el.addEventListener('keydown', e => {
       if(e.key === 'Enter'){ e.preventDefault(); addNewEntry(); }
@@ -395,6 +414,14 @@ function paintContactAvatar(el){
   el.title = src ? 'Click to see the photo large' : '';
 }
 // center-cropped square, so every face sits the same in the round frame
+function setNewContactPhoto(src){
+  refListNewContactPhoto = src || '';
+  const box = document.getElementById('contactNewPhotoPreview');
+  if(!box) return;
+  box.classList.toggle('has-photo', !!src);
+  box.innerHTML = src ? `<img src="${src}" alt="">` : 'Photo';
+  document.getElementById('contactNewPhotoRemove').style.display = src ? '' : 'none';
+}
 function squarePhotoFile(file, size){
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -991,7 +1018,8 @@ function addMetaListValue(key, value, extra = {}){
   if(!v || metaLists[key].some(item => metaItemName(item) === v)) return;
   const now = Date.now();
   const who = currentUser?.email || '';
-  const updated = [...metaLists[key], { id: uid(), name: v, ...extra, createdBy: who, createdAt: now, updatedBy: who, updatedAt: now }]
+  const newId = uid();
+  const updated = [...metaLists[key], { id: newId, name: v, ...extra, createdBy: who, createdAt: now, updatedBy: who, updatedAt: now }]
     .sort((a,b) => metaItemName(a).localeCompare(metaItemName(b)));
   metaLists = { ...metaLists, [key]: updated };
   // Writes only the one list that actually changed (merge:true, and only
@@ -1002,6 +1030,7 @@ function addMetaListValue(key, value, extra = {}){
   // that no matter how stale the rest of the in-memory copy is.
   setDoc(metaListsDoc, { [key]: updated }, { merge: true });
   logActivityEvent('created', META_LIST_LABELS[key] || key, v);
+  return newId;
 }
 /* Renaming in place (rather than delete + re-add) is what lets "edited by /
    when" mean something distinct from "added by / when". Returns false

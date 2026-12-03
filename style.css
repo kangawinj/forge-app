@@ -7040,3 +7040,5 @@
 .contact-avatar-big{width:72px;height:72px;font-size:22px;}
 .contact-photo-edit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px;}
 .contact-photo-edit label.btn{cursor:pointer;margin:0;}
+#contactNewPhotoPreview{font-size:12px;font-weight:600;color:var(--text-dim);background:#fff;border-style:dashed;cursor:default;}
+#contactNewPhotoPreview.has-photo{border-style:solid;}
