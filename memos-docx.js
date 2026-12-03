@@ -122,7 +122,7 @@ export async function buildMemoDocx(memo, photos){
   // participants: each company bold + underlined, then its people numbered (like the memos written by hand)
   const groups = Array.isArray(memo.participantGroups) ? memo.participantGroups : [];
   const partLines = groups.length
-    ? groups.flatMap(g => [...(g.company ? [{ text: g.company, bold: true, underline: true }] : []), ...(g.people || []).map((p, i) => `${i + 1}. ${p.name}${p.position ? ' – ' + p.position : ''}`)])
+    ? groups.flatMap(g => [...(g.company ? [{ text: g.company, bold: true, underline: true }] : []), ...(g.people || []).map((p, i) => `${i + 1}. ${[p.prefix, p.name].filter(Boolean).join(' ')}${p.position ? ' – ' + p.position : ''}`)])
     : lines(memo.participants);
   doc = fillRow(doc, /^Participants/, partLines, 28);
   // a "Detail:" row under Participants, as on the memos written by hand

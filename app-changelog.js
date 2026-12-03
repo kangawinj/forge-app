@@ -944,6 +944,7 @@ export const CHANGELOG = [
   { version: "3.0.902", date: "2026-12-03", note: "Reference Lists > Contact Directory: new First name, Last name and Nickname fields for each person (when adding and editing), shown in the person's summary line and in the Excel export. Memo Participants use the full name -- First Last (Nickname) -- when a person has one" },
   { version: "3.0.903", date: "2026-12-03", note: "Contact Directory: each person is shown as a card -- full name in bold with the Nickname beside it, contact type, then position / department and company, then email (click to write), phone and country -- without the separate name line on top. The Nickname is now the name a contact is listed and picked by; every existing contact without one gets its current name as its Nickname" },
   { version: "3.0.904", date: "2026-12-03", note: "Contact Directory: new Title field (Mr. / Ms. / Mrs. / Dr.) before the First name, shown in front of the full name on the card, in the Excel export and in Memo Participants (e.g. Mr. Kangawin Jitrachai (BAZZ))" },
+  { version: "3.0.905", date: "2026-12-03", note: "Memo form: each participant has a Title box (Mr. / Ms. / Mrs. / Dr.) in front of the name -- filled from the Contact Directory when a person is ticked or picked, and shown in the participant list and the Word file (e.g. 1. Mr. Kangawin Jitrachai (BAZZ) – Manager)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

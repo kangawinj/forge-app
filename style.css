@@ -7032,3 +7032,4 @@
 .contact-card-dim{color:var(--text-dim);font-size:12px;}
 .contact-card-dim a{color:var(--text-dim);}
 .reflist-contact-grid select{padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;font:inherit;font-size:14px;}
+.memo-pprefix{flex:none;width:78px;padding:5px 6px;font-size:13px;border:1px solid var(--border);border-radius:8px;background:#fff;}

@@ -191,9 +191,19 @@ function contactsOf(company){
     .map(x => {
       // the full name when the Contact Directory has it (First Last (Nickname)), otherwise the name it is listed under
       const full = [x.firstName, x.lastName].filter(s => String(s || '').trim()).join(' ');
-      return { name: full ? [x.prefix, full].filter(Boolean).join(' ') + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: x.jobTitle || '' };
+      return { prefix: x.prefix || '', name: full ? full + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: x.jobTitle || '' };
     });
 }
+// the Title (Mr. / Ms. ...) is kept apart from the name; a name typed with its Title in front is split
+const MEMO_PREFIXES = ['Mr.', 'Ms.', 'Mrs.', 'Dr.'];
+function splitPrefix(name){
+  const m = /^(Mr|Ms|Mrs|Dr)\.?\s+(.*)$/i.exec(String(name || '').trim());
+  if(!m) return { prefix: '', name: String(name || '').trim() };
+  const prefix = MEMO_PREFIXES.find(x => x.toLowerCase() === m[1].toLowerCase() + '.');
+  return { prefix, name: m[2].trim() };
+}
+const personText = p => [p.prefix, p.name].filter(Boolean).join(' ');
+const withPrefix = p => p.prefix !== undefined ? { ...p } : { ...p, ...splitPrefix(p.name) };
 // a memo saved before the groups existed: its Participants text read back into groups (a numbered line = a person)
 function groupsFromText(text){
   const groups = [];
@@ -202,16 +212,16 @@ function groupsFromText(text){
     if(m){
       if(!groups.length) groups.push({ company: '', people: [] });
       const [name, ...rest] = m[1].split(/\s+[–-]\s+/);
-      groups[groups.length - 1].people.push({ name: name.trim(), position: rest.join(' - ').trim() });
+      groups[groups.length - 1].people.push({ ...splitPrefix(name), position: rest.join(' - ').trim() });
     }else groups.push({ company: line, people: [] });
   });
   return groups;
 }
 export function participantsText(groups){
-  return (groups || []).map(g => [g.company, ...g.people.map((p, i) => `${i + 1}. ${p.name}${p.position ? ' – ' + p.position : ''}`)].filter(Boolean).join('\n')).join('\n');
+  return (groups || []).map(g => [g.company, ...g.people.map((p, i) => `${i + 1}. ${personText(p)}${p.position ? ' – ' + p.position : ''}`)].filter(Boolean).join('\n')).join('\n');
 }
 function cleanGroups(groups){
-  return (groups || []).map(g => ({ company: String(g.company || '').trim(), people: (g.people || []).map(p => ({ name: String(p.name || '').trim(), position: String(p.position || '').trim() })).filter(p => p.name) }))
+  return (groups || []).map(g => ({ company: String(g.company || '').trim(), people: (g.people || []).map(p => ({ prefix: String(p.prefix || '').trim(), name: String(p.name || '').trim(), position: String(p.position || '').trim() })).filter(p => p.name) }))
     .filter(g => g.company || g.people.length);
 }
 function participantsHtml(){
@@ -224,12 +234,13 @@ function participantsHtml(){
           <input type="text" class="memo-pcompany" list="customerDatalist" placeholder="Company (pick from the Company Directory or type)" value="${escapeHtml(g.company)}">
           <button type="button" class="btn btn-sm" data-role="memo-gdel" title="Remove this company and its people">Remove</button>
         </div>
-        ${contacts.length ? `<div class="memo-pcontacts">${contacts.map((c, ci) => `<label class="memo-pcontact"><input type="checkbox" data-ci="${ci}"${g.people.some(p => p.name === c.name) ? ' checked' : ''}> ${escapeHtml(c.name)}${c.position ? ` <span>– ${escapeHtml(c.position)}</span>` : ''}</label>`).join('')}</div>`
+        ${contacts.length ? `<div class="memo-pcontacts">${contacts.map((c, ci) => `<label class="memo-pcontact"><input type="checkbox" data-ci="${ci}"${g.people.some(p => p.name === c.name) ? ' checked' : ''}> ${escapeHtml(personText(c))}${c.position ? ` <span>– ${escapeHtml(c.position)}</span>` : ''}</label>`).join('')}</div>`
           : (g.company ? '<div class="memo-file-meta">No people of this company in the Contact Directory yet -- add them below</div>' : '')}
         <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}</datalist>
         <ol class="memo-people">${g.people.map((p, pi) => `
           <li data-pi="${pi}">
-            <input type="text" class="memo-pname" list="memoContacts-${gi}" placeholder="Name (e.g. Mr. ...)" value="${escapeHtml(p.name)}">
+            <select class="memo-pprefix" title="Title"><option value="">Title</option>${[...MEMO_PREFIXES, ...(p.prefix && !MEMO_PREFIXES.includes(p.prefix) ? [p.prefix] : [])].map(x => `<option value="${escapeHtml(x)}"${p.prefix === x ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select>
+            <input type="text" class="memo-pname" list="memoContacts-${gi}" placeholder="Name" value="${escapeHtml(p.name)}">
             <input type="text" class="memo-ppos" placeholder="Position" value="${escapeHtml(p.position)}">
             <button type="button" class="proj-extra-thumb-x memo-pdel" data-role="memo-pdel" title="Remove">&times;</button>
           </li>`).join('')}</ol>
@@ -258,23 +269,27 @@ function wireParticipants(card){
     const contacts = contactsOf(g.company);
     gEl.querySelectorAll('.memo-pcontact input').forEach(cb => cb.addEventListener('change', () => {
       const c = contacts[+cb.dataset.ci];
-      if(cb.checked){ if(!g.people.some(p => p.name === c.name)) g.people.push({ name: c.name, position: c.position }); }
+      if(cb.checked){ if(!g.people.some(p => p.name === c.name)) g.people.push({ prefix: c.prefix, name: c.name, position: c.position }); }
       else g.people = g.people.filter(p => p.name !== c.name);
       repaint();
     }));
     gEl.querySelectorAll('.memo-people li').forEach(li => {
       const p = g.people[+li.dataset.pi];
-      const nameEl = li.querySelector('.memo-pname'), posEl = li.querySelector('.memo-ppos');
+      const nameEl = li.querySelector('.memo-pname'), posEl = li.querySelector('.memo-ppos'), preEl = li.querySelector('.memo-pprefix');
+      preEl.addEventListener('change', () => { p.prefix = preEl.value; });
       nameEl.addEventListener('input', () => { p.name = nameEl.value; });
-      nameEl.addEventListener('change', () => {   // a name picked from the company's contacts brings its position
+      nameEl.addEventListener('change', () => {   // a name picked from the company's contacts brings its Title and position
         const c = contacts.find(x => x.name === nameEl.value.trim());
-        if(c && !posEl.value.trim()){ posEl.value = c.position; p.position = c.position; }
+        if(c){
+          if(!posEl.value.trim()){ posEl.value = c.position; p.position = c.position; }
+          if(c.prefix && !preEl.value){ p.prefix = c.prefix; preEl.value = c.prefix; }
+        }
       });
       posEl.addEventListener('input', () => { p.position = posEl.value; });
       li.querySelector('[data-role="memo-pdel"]').addEventListener('click', () => { g.people.splice(+li.dataset.pi, 1); repaint(); });
     });
     gEl.querySelector('[data-role="memo-padd"]').addEventListener('click', () => {
-      g.people.push({ name: '', position: '' });
+      g.people.push({ prefix: '', name: '', position: '' });
       repaint(`.memo-pgroup[data-gi="${gEl.dataset.gi}"] li:last-child .memo-pname`);
     });
   });
@@ -297,7 +312,7 @@ async function openMemoForm(m){
   if(!Array.isArray(editing.participantGroups) || !editing.participantGroups.length){
     editing.participantGroups = groupsFromText(editing.participants);
     if(!editing.participantGroups.length) editing.participantGroups = [{ company: '', people: [] }];
-  }else editing.participantGroups = editing.participantGroups.map(g => ({ company: g.company || '', people: (g.people || []).map(p => ({ ...p })) }));
+  }else editing.participantGroups = editing.participantGroups.map(g => ({ company: g.company || '', people: (g.people || []).map(withPrefix) }));
   editingPhotos = [];
   removedPhotoIds = [];
   renderMemoForm(true);
