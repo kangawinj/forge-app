@@ -7085,3 +7085,7 @@
 .mp-inline-photo img{max-width:100%;max-height:120mm;}
 .mp-inline-cap{font-style:italic;font-size:14pt;}
 .memo-tool-btn{display:inline-flex;align-items:center;gap:4px;}
+.memo-folder-panel{border:1px solid var(--border, #e5e7eb);border-radius:10px;padding:4px 12px;margin:0 0 12px;background:var(--surface-2, #f8fafc);}
+.memo-folder-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-size:13px;}
+.memo-folder-row + .memo-folder-row{border-top:1px solid var(--border, #e5e7eb);}
+.memo-folder-row .memo-folder-note{margin:2px 0 0;}

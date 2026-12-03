@@ -975,6 +975,7 @@ export const CHANGELOG = [
   { version: "3.0.933", date: "2026-12-03", note: "Memo: bringing a memo back from its Word file now brings its pictures too (as the memo's photos, with captions from the photo table), and the edit form has a Load from Word button to do it at any time" },
   { version: "3.0.934", date: "2026-12-03", note: "Memo: pictures stay where they are in the text -- a line \"[Photo 2]\" in the Detail places photo 2 there in the Word file and the Preview (other photos stay at the end). Load from Word turns each picture inside the text into such a line, at the size it had in Word. Photos are numbered in the form" },
   { version: "3.0.935", date: "2026-12-03", note: "Memo: Open folder (the Memo folder on OneDrive in a new tab) and Folder link buttons next to the search, and a Word button on each memo that opens its Word file in Word for editing (via OneDrive -- the change syncs back to the Memo folder). The folder link is pasted once from the browser's address bar" },
+  { version: "3.0.936", date: "2026-12-03", note: "Memo: the two folder buttons (Folder link, Change Memo folder) and the folder note are now one Folder settings button that opens a small panel showing both -- the folder on this computer the Word files are saved into, and the same folder on OneDrive used by Open folder and the Word buttons" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

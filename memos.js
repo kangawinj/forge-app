@@ -24,6 +24,7 @@ let editing = null;          // the memo being written / edited (a copy), or nul
 let editingPhotos = [];      // [{ id, dataUrl, caption, isNew }]
 let removedPhotoIds = [];
 let memoSearch = '';
+let folderPanelOpen = false;   // the "Folder settings" panel on the list
 const AUTHOR_KEY = 'forgeMemoAuthor';
 
 export function attachMemosListener(){
@@ -210,10 +211,18 @@ function renderMemoList(){
       <button class="btn btn-primary btn-sm" data-role="memo-new">+ New Memo</button>
       <input type="search" class="memo-search" id="memoSearch" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
-      <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-link" title="Set the link of the Memo folder on OneDrive / SharePoint">${icon('link', 14)} Folder link</button>
-      ${canPickFolder() ? '<button type="button" class="btn btn-sm" data-role="memo-folder">Choose Memo folder</button>' : ''}
+      <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
     </div>
-    <div class="memo-folder-note" id="memoFolderNote"></div>
+    ${folderPanelOpen ? `<div class="memo-folder-panel">
+      <div class="memo-folder-row">
+        <div><b>Save Word files into</b> (this computer)<div class="memo-folder-note" id="memoFolderNote"></div></div>
+        ${canPickFolder() ? '<button type="button" class="btn btn-sm" data-role="memo-folder">Change</button>' : ''}
+      </div>
+      <div class="memo-folder-row">
+        <div><b>The same folder on OneDrive</b> (for Open folder and the Word buttons)<div class="memo-folder-note" id="memoWebNote"></div></div>
+        <button type="button" class="btn btn-sm" data-role="memo-web-link">Change</button>
+      </div>
+    </div>` : ''}
     ${!memosLoaded ? '<div class="overview-empty">Loading memos...</div>' : (list.length ? `
       <div style="overflow-x:auto;">
         <table class="compare-table memo-table">
@@ -235,10 +244,16 @@ function renderMemoList(){
       </div>` : `<div class="overview-empty">${q ? 'No memos match the search' : 'No memos yet -- click "+ New Memo" to write the first one'}</div>`)}
   `;
   folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
-  loadMemoDir().then(h => { const b = card.querySelector('[data-role="memo-folder"]'); if(b && h) b.textContent = 'Change Memo folder'; });
+  loadMemoDir().then(h => { const b = card.querySelector('[data-role="memo-folder"]'); if(b && !h) b.textContent = 'Choose'; });
+  memoWebFolder().then(v => {
+    const n = document.getElementById('memoWebNote');
+    const f = parseWebFolder(v);
+    if(n) n.innerHTML = f ? `Linked: <b>${escapeHtml(f.path.split('/').pop())}</b> on ${escapeHtml(f.origin.replace(/^https:\/\//, ''))}` : 'Not linked yet -- click Change and paste the folder\'s address from OneDrive in the browser';
+  });
   card.querySelector('[data-role="memo-new"]').addEventListener('click', () => openMemoForm(null));
   card.querySelector('[data-role="memo-web-open"]').addEventListener('click', () => openWebFolder());
-  card.querySelector('[data-role="memo-web-link"]').addEventListener('click', () => askWebFolder());
+  card.querySelector('[data-role="memo-folder-settings"]').addEventListener('click', () => { folderPanelOpen = !folderPanelOpen; renderMemoList(); });
+  card.querySelector('[data-role="memo-web-link"]')?.addEventListener('click', async () => { if(await askWebFolder() !== null) renderMemoList(); });
   card.querySelector('[data-role="memo-folder"]')?.addEventListener('click', async () => {
     try{ await pickMemoDir(); renderMemoList(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
   });
