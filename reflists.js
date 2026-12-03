@@ -102,14 +102,18 @@ export function mountRefListsView(){
         </div>
       </div>
       <div class="reflist-add-row" id="refListAddRow">
-        <input type="text" id="refListNewInput" placeholder="Add a new entry...">
         <input type="text" id="refListNewCountryInput" list="destinationDatalist" placeholder="Country (optional)" style="display:none;max-width:180px;">
         <input type="text" id="refListNewAbbrInput" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" style="display:none;max-width:170px;">
         <input type="file" id="refListNewImageInput" accept="image/*" style="display:none;max-width:160px;">
         <img id="refListNewImagePreview" src="" alt="" style="display:none;width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--border);">
         <button type="button" class="btn btn-sm" id="refListNewImageRemove" style="display:none;">Remove</button>
-        <span class="reflist-code-preview" id="refListCodePreview" style="display:none;">Code: <b id="refListCodePreviewValue">—</b></span>
         <button class="btn btn-primary btn-sm" id="btnRefListAdd">+ Add</button>
+      </div>
+      <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
+        <input type="text" id="refListNewInput" placeholder="Add a new entry...">
+        <span class="reflist-code-preview" id="refListCodePreview" style="display:none;">Code: <b id="refListCodePreviewValue">—</b></span>
+        <button type="button" class="btn btn-primary btn-sm" id="simpleNewSave">Save</button>
+        <button type="button" class="btn btn-sm" id="simpleNewCancel">Cancel</button>
       </div>
       <div class="reflist-contact-grid" id="refListContactFields" style="display:none;">
         <div class="contact-photo-edit" style="grid-column:1/-1;margin:0;">
@@ -150,7 +154,7 @@ export function mountRefListsView(){
     document.getElementById('refListSearchRow').style.display = (refListActiveTab === 'codeGuide' || refListActiveTab === 'foodAllergens' || refListActiveTab === 'projectPriority') ? 'none' : '';
     // Company / Contact Directory: the search box sits in front of the "+ Add" button; elsewhere it keeps its own row above the list
     const searchRow = document.getElementById('refListSearchRow');
-    const searchHost = refListActiveTab === 'customers' ? document.getElementById('refListCompanyAddRow') : (refListActiveTab === 'salesReps' ? document.getElementById('refListAddRow') : null);
+    const searchHost = refListActiveTab === 'customers' ? document.getElementById('refListCompanyAddRow') : document.getElementById('refListAddRow');
     if(searchHost) searchHost.prepend(searchRow);   // search first, "+ Add" after it
     else document.getElementById('refListItems').before(searchRow);
     searchRow.classList.toggle('reflist-search-inline', !!searchHost);
@@ -162,7 +166,8 @@ export function mountRefListsView(){
     document.getElementById('refListNewImageRemove').style.display = (isCustomersTab && refListNewCustomerImage) ? '' : 'none';
     document.getElementById('refListCodePreview').style.display = refListActiveTab === 'productTypes' ? '' : 'none';
     document.getElementById('refListContactFields').style.display = refListActiveTab === 'salesReps' && contactAddOpen ? '' : 'none';
-    document.getElementById('btnRefListAdd').style.display = refListActiveTab === 'salesReps' && contactAddOpen ? 'none' : '';
+    document.getElementById('refListSimpleFields').style.display = refListActiveTab !== 'salesReps' && contactAddOpen ? '' : 'none';
+    document.getElementById('btnRefListAdd').style.display = contactAddOpen ? 'none' : '';
     const isDestinationsTab = refListActiveTab === 'destinationCountries';
     const newInput = document.getElementById('refListNewInput');
     if(isDestinationsTab) newInput.setAttribute('list', 'worldCountriesDatalist');
@@ -174,7 +179,6 @@ export function mountRefListsView(){
     else if(refListActiveTab === 'storageConditions') newInput.placeholder = 'e.g. Keep frozen at -18°C';
     else if(refListActiveTab === 'evaluationCriteria') newInput.placeholder = 'e.g. Appearance, Texture, Sweetness...';
     else newInput.placeholder = isDestinationsTab ? 'Search world countries...' : 'Add a new entry...';
-    newInput.style.display = refListActiveTab === 'salesReps' ? 'none' : '';   // contacts: named by their Nickname (see addNewEntry)
   };
   document.querySelectorAll('.reflist-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.key === refListActiveTab);
@@ -183,6 +187,8 @@ export function mountRefListsView(){
       btn.classList.add('active');
       refListActiveTab = btn.dataset.key;
       refListEditingId = null;
+      contactAddOpen = false;
+      companyAddOpen = false;
       refListSearch = '';
       document.getElementById('refListSearchInput').value = '';
       updateAddRowFields();
@@ -254,19 +260,24 @@ export function mountRefListsView(){
     document.getElementById('refListNewImageRemove').style.display = 'none';
     document.getElementById('refListCodePreviewValue').textContent = '—';
     document.querySelectorAll('#refListContactFields input, #refListContactFields select').forEach(el => { el.value = ''; });
-    if(refListActiveTab === 'salesReps') setContactAddOpen(false);
+    setContactAddOpen(false);
     renderRefListItems();
   };
+  // every list tab: "+ Add" unfolds the form (the Contact Directory's full form, or the one-line entry box), Save adds, Cancel clears and folds
   const setContactAddOpen = open => {
     contactAddOpen = open;
-    document.getElementById('refListContactFields').style.display = refListActiveTab === 'salesReps' && open ? '' : 'none';
-    document.getElementById('btnRefListAdd').style.display = refListActiveTab === 'salesReps' && open ? 'none' : '';
-    if(open) document.getElementById('contactNewFirstName').focus();
+    const isContactsTab = refListActiveTab === 'salesReps';
+    document.getElementById('refListContactFields').style.display = isContactsTab && open ? '' : 'none';
+    document.getElementById('refListSimpleFields').style.display = !isContactsTab && open ? '' : 'none';
+    document.getElementById('btnRefListAdd').style.display = open ? 'none' : '';
+    if(open) document.getElementById(isContactsTab ? 'contactNewFirstName' : 'refListNewInput').focus();
   };
-  // Contact Directory: "+ Add" unfolds the form, Save adds the person, Cancel clears and folds it again
-  document.getElementById('btnRefListAdd').addEventListener('click', () => {
-    if(refListActiveTab === 'salesReps') setContactAddOpen(true);
-    else addNewEntry();
+  document.getElementById('btnRefListAdd').addEventListener('click', () => setContactAddOpen(true));
+  document.getElementById('simpleNewSave').addEventListener('click', addNewEntry);
+  document.getElementById('simpleNewCancel').addEventListener('click', () => {
+    document.getElementById('refListNewInput').value = '';
+    document.getElementById('refListCodePreviewValue').textContent = '—';
+    setContactAddOpen(false);
   });
   document.getElementById('contactNewSave').addEventListener('click', addNewEntry);
   document.getElementById('contactNewCancel').addEventListener('click', () => {
