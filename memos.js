@@ -160,7 +160,8 @@ function renderMemoList(){
               <td>${escapeHtml(m.companyName || '')}</td>
               <td>${escapeHtml(m.author || '')}</td>
               <td class="memo-file">${m.fileName ? `${escapeHtml(m.fileName)}<div class="memo-file-meta">${m.fileFolder ? 'in ' + escapeHtml(m.fileFolder) + ' · ' : ''}${m.fileSavedAt ? escapeHtml(formatActivityDateTime(m.fileSavedAt)) : ''}${m.fileSavedBy ? ' · ' + escapeHtml(m.fileSavedBy) : ''}</div>` : '<span class="memo-file-meta">Not saved as a file yet</span>'}</td>
-              <td style="white-space:nowrap;">
+              <td class="memo-row-actions">
+                <button class="btn btn-sm" data-role="memo-preview-row" title="See the memo as it is saved, laid out like the Word file">${icon('eye', 14)} Preview</button>
                 <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
               </td>
             </tr>`).join('')}</tbody>
@@ -187,6 +188,13 @@ function renderMemoList(){
   card.querySelectorAll('tr[data-memo-id]').forEach(tr => {
     const m = memos.find(x => x.id === tr.dataset.memoId);
     tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
+    tr.querySelector('[data-role="memo-preview-row"]').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try{ showMemoPreview(m, await loadPhotos(m.id), 'Preview of the saved memo'); }
+      catch(err){ alert('Could not show the preview: ' + (err.message || err)); }
+      finally{ btn.disabled = false; }
+    });
   });
   markWordEdits(card);
 }
@@ -391,10 +399,13 @@ async function openMemoForm(m){
 async function openMemoPreview(){
   readForm();
   const groups = cleanGroups(editing.participantGroups);
-  const html = await memoPreviewHtml({ ...editing, participantGroups: groups, participants: participantsText(groups) }, editingPhotos);
+  showMemoPreview({ ...editing, participantGroups: groups, participants: participantsText(groups) }, editingPhotos, 'Preview -- not saved yet; the Word file is made when you save');
+}
+async function showMemoPreview(memo, photos, note){
+  const html = await memoPreviewHtml(memo, photos);
   const ov = document.createElement('div');
   ov.className = 'memo-preview-overlay';
-  ov.innerHTML = `<div class="memo-preview-bar"><span>Preview -- not saved yet; the Word file is made when you save</span><button type="button" class="btn btn-sm" data-role="close">${icon('x', 14)} Close</button></div>${html}`;
+  ov.innerHTML = `<div class="memo-preview-bar"><span>${escapeHtml(note)}</span><button type="button" class="btn btn-sm" data-role="close">${icon('x', 14)} Close</button></div>${html}`;
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if(e.key === 'Escape') close(); };
   ov.querySelector('[data-role="close"]').addEventListener('click', close);
