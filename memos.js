@@ -99,7 +99,7 @@ async function markWordEdits(card){
     const m = memos.find(x => x.id === tr.dataset.memoId);
     const info = await wordFileInfo(m, false);
     if(!info || !info.edited || !tr.isConnected) continue;
-    const cell = tr.querySelector('.memo-file');
+    const cell = tr.querySelector('.memo-topic');   // the note sits under the topic
     if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', `<div class="memo-word-edited">Edited in Word · ${escapeHtml(fmtTime(info.file.lastModified))} -- click Edit to bring the changes into Forge</div>`);
   }
 }
@@ -152,14 +152,13 @@ function renderMemoList(){
     ${!memosLoaded ? '<div class="overview-empty">Loading memos...</div>' : (list.length ? `
       <div style="overflow-x:auto;">
         <table class="compare-table memo-table">
-          <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th>Word file</th><th></th></tr></thead>
+          <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th></th></tr></thead>
           <tbody>${list.map(m => `
             <tr data-memo-id="${escapeHtml(m.id)}">
               <td style="white-space:nowrap;">${escapeHtml(memoDateText(m.date))}</td>
-              <td><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a></td>
+              <td class="memo-topic"><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a></td>
               <td>${escapeHtml(m.companyName || '')}</td>
               <td>${escapeHtml(m.author || '')}</td>
-              <td class="memo-file">${m.fileName ? `${escapeHtml(m.fileName)}<div class="memo-file-meta">${m.fileFolder ? 'in ' + escapeHtml(m.fileFolder) + ' · ' : ''}${m.fileSavedAt ? escapeHtml(formatActivityDateTime(m.fileSavedAt)) : ''}${m.fileSavedBy ? ' · ' + escapeHtml(m.fileSavedBy) : ''}</div>` : '<span class="memo-file-meta">Not saved as a file yet</span>'}</td>
               <td class="memo-row-actions">
                 <button class="btn btn-sm" data-role="memo-preview-row" title="See the memo as it is saved, laid out like the Word file">${icon('eye', 14)} Preview</button>
                 <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
