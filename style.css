@@ -7042,3 +7042,4 @@
 .contact-photo-edit label.btn{cursor:pointer;margin:0;}
 #contactNewPhotoPreview{font-size:12px;font-weight:600;color:var(--text-dim);background:#fff;border-style:dashed;cursor:default;}
 #contactNewPhotoPreview.has-photo{border-style:solid;}
+.contact-add-actions{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;}

@@ -948,6 +948,7 @@ export const CHANGELOG = [
   { version: "3.0.906", date: "2026-12-03", note: "Contact Directory: each person has a round photo at the far left of the card (their initials until a photo is added) -- click Edit, then Upload photo / Remove photo; the photo is cropped square and saved right away. Click a photo to see it large" },
   { version: "3.0.907", date: "2026-12-03", note: "Contact Directory: the photo (and the initials box) is now a square frame instead of a circle" },
   { version: "3.0.908", date: "2026-12-03", note: "Contact Directory: a photo can be added straight in the \"+ Add\" form (Upload photo / Remove photo) -- it is saved with the new contact" },
+  { version: "3.0.909", date: "2026-12-03", note: "Contact Directory: the new-contact form is folded away until you click \"+ Add\"; fill it in, then click Save to add the person (Cancel clears and folds it)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
