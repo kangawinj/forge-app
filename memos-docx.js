@@ -233,20 +233,53 @@ export async function memoPreviewHtml(memo, photos){
   const usable = (photos || []).filter(p => p && /^data:image\//.test(p.dataUrl || ''));
   const logo = await formLogo();
   return `
-    <div class="mp-page">
-      ${logo ? `<div class="mp-logo"><img src="${logo}" alt=""></div>` : ''}
-      <table class="mp-table">
-        <tr><td colspan="2" class="mp-title">Meeting Memo</td></tr>
-        <tr><td class="mp-label">Topic:</td><td>${lines(memo.topic).map(esc).join('<br>')}</td></tr>
-        <tr><td class="mp-label">Date:</td><td>${esc(memoDateText(memo.date))}</td></tr>
-        <tr><td class="mp-label">Company Name,<br>Address,:</td><td>${[...lines(memo.companyName), ...lines(memo.companyAddress)].map(esc).join('<br>')}</td></tr>
-        <tr><td class="mp-label">Participants:</td><td>${partHtml}</td></tr>
-        <tr><td class="mp-label">Detail</td><td></td></tr>
-      </table>
-      <div class="mp-detail">${detailHtml(memo.detail)}</div>
-      ${usable.length ? `<div class="mp-line mp-head" style="margin-top:14px;">Photos</div>
-        <div class="mp-photos">${usable.map((p, i) => `<figure><img src="${p.dataUrl}" alt=""><figcaption>${i + 1}.${p.caption ? ' ' + esc(p.caption) : ''}</figcaption></figure>`).join('')}</div>` : ''}
+    <div class="mp-doc" data-logo="${logo}">
+      <div class="mp-flow">
+        <table class="mp-table">
+          <tr><td colspan="2" class="mp-title">Meeting Memo</td></tr>
+          <tr><td class="mp-label">Topic:</td><td>${lines(memo.topic).map(esc).join('<br>')}</td></tr>
+          <tr><td class="mp-label">Date:</td><td>${esc(memoDateText(memo.date))}</td></tr>
+          <tr><td class="mp-label">Company Name,<br>Address,:</td><td>${[...lines(memo.companyName), ...lines(memo.companyAddress)].map(esc).join('<br>')}</td></tr>
+          <tr><td class="mp-label">Participants:</td><td>${partHtml}</td></tr>
+          <tr><td class="mp-label">Detail</td><td></td></tr>
+        </table>
+        ${detailHtml(memo.detail)}
+        ${usable.length ? `<div class="mp-line mp-head" style="margin-top:14px;">Photos</div>` : ''}
+        ${Array.from({ length: Math.ceil(usable.length / 2) }, (_, r) => `<div class="mp-photos">${usable.slice(r * 2, r * 2 + 2).map((p, k) => { const i = r * 2 + k; return `<figure><img src="${p.dataUrl}" alt=""><figcaption>${i + 1}.${p.caption ? ' ' + esc(p.caption) : ''}</figcaption></figure>`; }).join('')}</div>`).join('')}
+      </div>
     </div>`;
+}
+// Splits the preview into Letter-size pages (the Word form's paper), each with the logo on top and "1 of 3" at the bottom right
+// like the form's footer. Call once the preview is on screen (it measures the lines). Page breaks are close to Word's, not exact.
+export async function paginateMemoPreview(docEl){
+  const flow = docEl.querySelector('.mp-flow');
+  if(!flow) return;
+  await Promise.all(Array.from(flow.querySelectorAll('img')).map(img => img.decode ? img.decode().catch(() => {}) : null));
+  try{ await document.fonts.ready; }catch(e){ /* fonts API missing */ }
+  const blocks = Array.from(flow.children);
+  flow.remove();
+  const logo = docEl.dataset.logo || '';
+  const pages = [];
+  const newPage = () => {
+    const p = document.createElement('div');
+    p.className = 'mp-page';
+    p.innerHTML = `${logo ? `<div class="mp-header"><img src="${logo}" alt=""></div>` : ''}<div class="mp-body"></div><div class="mp-footer"></div>`;
+    docEl.appendChild(p);
+    pages.push(p);
+    return p.querySelector('.mp-body');
+  };
+  let body = newPage();
+  for(const b of blocks){
+    body.appendChild(b);
+    if(body.scrollHeight > body.clientHeight + 1 && body.children.length > 1){
+      body.removeChild(b);
+      // a blank line is not carried to the top of the next page
+      if(b.classList.contains('mp-line') && !b.textContent.trim()) continue;
+      body = newPage();
+      body.appendChild(b);
+    }
+  }
+  pages.forEach((p, i) => { p.querySelector('.mp-footer').textContent = `${i + 1} of ${pages.length}`; });
 }
 
 // ---------- Reading a memo back from its Word file (after it was edited in Word) ----------

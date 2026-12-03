@@ -12,7 +12,7 @@ import {
 import {
   collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, readMemoDocx } from './memos-docx.js';
+import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, paginateMemoPreview, readMemoDocx } from './memos-docx.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
@@ -412,6 +412,7 @@ async function showMemoPreview(memo, photos, note){
   ov.addEventListener('click', e => { if(e.target === ov) close(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(ov);
+  await paginateMemoPreview(ov.querySelector('.mp-doc'));
 }
 
 function readForm(){

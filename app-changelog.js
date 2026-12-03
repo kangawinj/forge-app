@@ -968,6 +968,7 @@ export const CHANGELOG = [
   { version: "3.0.926", date: "2026-12-03", note: "Memo Word file and Preview: a numbered list starts from the number typed on its first line -- \"2. Poke Bowl\" after a few bullet lines now stays 2. in Word instead of starting again at 1." },
   { version: "3.0.927", date: "2026-12-03", note: "Memo list: a Preview button for each memo (see the saved memo laid out like the Word file without opening it), with Edit under it at the right of the row" },
   { version: "3.0.928", date: "2026-12-03", note: "Memo Preview: a tighter page header -- smaller umios logo close to the top with a thin line under it, and the Meeting Memo table right below" },
+  { version: "3.0.929", date: "2026-12-03", note: "Memo Preview: shown as separate pages (Letter size, like the Word form) with the page number at the bottom right of each page (1 of 2, 2 of 2) -- page breaks are close to Word's" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
