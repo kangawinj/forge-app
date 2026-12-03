@@ -377,22 +377,50 @@ async function openMemoForm(m){
     renderMemoForm(false);
     const info = await wordCheck;
     if(info && info.edited && editing && editing.id === m.id
-      && confirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants and detail. Photos stay as they are in Forge. Nothing is saved until you click Save.)`)){
-      try{
-        const got = await readMemoDocx(info.file);
-        ['topic', 'date', 'companyName', 'companyAddress', 'detail'].forEach(k => { if(got[k] !== undefined) editing[k] = got[k]; });
-        if(got.participantGroups && got.participantGroups.length){
-          editing.participantGroups = got.participantGroups.map(g => ({ company: g.company, people: g.people.map(p => ({ ...splitPrefix(p.name), position: p.position })) }));
-        }
-        wordLoadedAt = info.file.lastModified;
-        renderMemoForm(false);
-        alert('The changes from the Word file are in the form. Check them, then click Save (Save in Forge only keeps your Word file as it is).');
-      }catch(e){
-        console.error('Forge: reading the memo Word file', e);
-        alert('Could not read the Word file: ' + (e.message || e));
-      }
+      && confirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants, detail and photos. Nothing is saved until you click Save.)`)){
+      await bringInWordFile(info.file);
     }
   }
+}
+// the Word file's topic, date, company, participants, detail and pictures into the form (saved only with Save)
+async function bringInWordFile(file){
+  try{
+    const got = await readMemoDocx(file);
+    ['topic', 'date', 'companyName', 'companyAddress', 'detail'].forEach(k => { if(got[k] !== undefined) editing[k] = got[k]; });
+    if(got.participantGroups && got.participantGroups.length){
+      editing.participantGroups = got.participantGroups.map(g => ({ company: g.company, people: g.people.map(p => ({ ...splitPrefix(p.name), position: p.position })) }));
+    }
+    let added = 0, removed = 0;
+    if(Array.isArray(got.photos)){
+      // the pictures in the Word file become the memo's photos: ones Forge already has stay (caption updated), new ones are
+      // made smaller like an upload, and Forge photos no longer in the file are taken off
+      const kept = [];
+      for(const wp of got.photos){
+        const same = editingPhotos.find(p => p.dataUrl === wp.dataUrl && !kept.includes(p));
+        if(same){ if(wp.caption) same.caption = wp.caption; kept.push(same); continue; }
+        let dataUrl = wp.dataUrl;
+        try{ const blob = await (await fetch(wp.dataUrl)).blob(); dataUrl = await resizeImageFile(new File([blob], 'word-picture', { type: blob.type }), 1280); }
+        catch(e){ /* keep it as it is */ }
+        kept.push({ id: uid(), dataUrl, caption: wp.caption || '', isNew: true });
+        added++;
+      }
+      editingPhotos.filter(p => !kept.includes(p)).forEach(p => { removed++; if(!p.isNew) removedPhotoIds.push(p.id); });
+      editingPhotos = kept;
+    }
+    wordLoadedAt = file.lastModified;
+    renderMemoForm(false);
+    alert(`The Word file is in the form${added || removed ? ` (photos: ${added} added from Word${removed ? `, ${removed} no longer in the file taken off` : ''})` : ''}.\n\nCheck it, then click Save. A picture placed inside the text in Word is listed with the photos at the end.`);
+  }catch(e){
+    console.error('Forge: reading the memo Word file', e);
+    alert('Could not read the Word file: ' + (e.message || e));
+  }
+}
+async function loadFromWordClick(){
+  readForm();
+  const info = await wordFileInfo(editing, true);
+  if(!info){ alert(`Forge could not open "${editing.fileName}" in the Memo folder${canPickFolder() ? '' : ' (this needs Chrome or Edge)'}.`); return; }
+  if(!confirm(`Bring "${editing.fileName}" (saved ${fmtTime(info.file.lastModified)}) into this form?\n\nWhat is in the form now is replaced by the Word file: topic, date, company, participants, detail and photos. Nothing is saved until you click Save.`)) return;
+  await bringInWordFile(info.file);
 }
 
 // the memo as it stands in the form (nothing saved), laid out like the Word file in a full-screen view
@@ -428,7 +456,7 @@ function renderMemoForm(loadingPhotos){
   const area = (label, field, rows, ph, hint) => `<div class="field"><label>${label}</label>${hint ? `<div class="field-hint" style="margin:0 0 6px;">${hint}</div>` : ''}<textarea data-memo-field="${field}" rows="${rows}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''}>${escapeHtml(editing[field] || '')}</textarea></div>`;
   card.innerHTML = `
     <div class="memo-form-head">
-      <div class="memo-form-head"><div class="memo-form-title">${memos.some(x => x.id === editing.id) ? 'Edit Memo' : 'New Memo'}</div><button type="button" class="btn btn-sm" data-role="memo-preview" title="See the memo as it will look in the Word file">${icon('eye', 14)} Preview</button></div>
+      <div class="memo-form-head"><div class="memo-form-title">${memos.some(x => x.id === editing.id) ? 'Edit Memo' : 'New Memo'}</div><div class="memo-form-tools">${editing.fileName && canPickFolder() ? `<button type="button" class="btn btn-sm" data-role="memo-load-word" title="Bring the Word file's text and pictures into this form (after editing it in Word)">${icon('download', 14)} Load from Word</button>` : ''}<button type="button" class="btn btn-sm" data-role="memo-preview" title="See the memo as it will look in the Word file">${icon('eye', 14)} Preview</button></div></div>
       <div class="memo-form-file">Word file: <b>${escapeHtml(memoFileName(editing))}</b></div>
     </div>
     <div class="memo-grid">
@@ -504,6 +532,7 @@ function renderMemoForm(loadingPhotos){
   }));
   card.querySelector('[data-role="memo-cancel"]').addEventListener('click', () => { editing = null; renderMemoList(); });
   card.querySelector('[data-role="memo-preview"]').addEventListener('click', openMemoPreview);
+  card.querySelector('[data-role="memo-load-word"]')?.addEventListener('click', loadFromWordClick);
   // Delete sits in the Edit form only (the list shows just Edit and Word)
   card.querySelector('[data-role="memo-delete"]')?.addEventListener('click', () => deleteMemo(memos.find(x => x.id === editing.id), () => { editing = null; renderMemoList(); }));
   card.querySelector('[data-role="memo-save-only"]').addEventListener('click', e => saveMemo(false, e.currentTarget));

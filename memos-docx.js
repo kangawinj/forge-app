@@ -283,8 +283,9 @@ export async function paginateMemoPreview(docEl){
 }
 
 // ---------- Reading a memo back from its Word file (after it was edited in Word) ----------
-// Returns the parts it can find: { topic, date, companyName, companyAddress, participantGroups, detail }.
-// Photos are not read back (they stay as they are in Forge).
+// Returns the parts it can find: { topic, date, companyName, companyAddress, participantGroups, detail, photos }.
+// photos: every picture in the file outside the form table (in the text or in the photo table), in order, with its caption
+// when it sits in the photo table ("2. caption" under it).
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const wq = (el, tag) => Array.from(el.getElementsByTagNameNS(W, tag));
 const wattr = (el, name) => el ? (el.getAttributeNS(W, name) ?? el.getAttribute('w:' + name)) : null;
@@ -386,6 +387,7 @@ export async function readMemoDocx(fileOrBlob){
     if(b.localName === 'tbl') break;
     const x = paraInfo(b);
     if(/^Photos$/i.test(x.plain) && x.allBold) break;
+    if(!x.plain && b.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip').length) continue;   // a picture-only line: the picture goes to the photos
     const pad = '  '.repeat(x.ilvl);
     if(x.numId && bulletNum.has(x.numId)){ lines.push(`${pad}- ${x.marked}`); continue; }
     if(x.numId){
@@ -399,6 +401,32 @@ export async function readMemoDocx(fileOrBlob){
     if(!x.plain){ lines.push(''); continue; }
     if(x.allBold && x.allUnder){ lines.push(`# ${x.plain}`); continue; }
     lines.push(x.marked);
+  }
+  // pictures: the images the document's text points to (not the header logo), each once, in reading order
+  const rels = zip.file('word/_rels/document.xml.rels') ? parse(await zip.file('word/_rels/document.xml.rels').async('string')) : null;
+  const relTarget = new Map(rels ? Array.from(rels.getElementsByTagName('Relationship')).map(r => [r.getAttribute('Id'), r.getAttribute('Target')]) : []);
+  const A = 'http://schemas.openxmlformats.org/drawingml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
+  out.photos = [];
+  const seen = new Set();
+  for(const blip of Array.from(body.getElementsByTagNameNS(A, 'blip'))){
+    if(formTbl && formTbl.contains(blip)) continue;
+    const rid = blip.getAttributeNS(R, 'embed') || blip.getAttribute('r:embed');
+    const target = rid && relTarget.get(rid);
+    if(!target || seen.has(target)) continue;
+    const path = target.startsWith('/') ? target.slice(1) : 'word/' + target.replace(/^\.\//, '');
+    const ext = (path.split('.').pop() || '').toLowerCase();
+    const f = MIME[ext] && zip.file(path);
+    if(!f) continue;   // EMF / WMF drawings and missing files are left out
+    seen.add(target);
+    let caption = '';
+    const cell = blip.closest ? blip.closest('tc') : null;
+    if(cell){
+      const own = blip.closest('p');
+      const after = wq(cell, 'p').filter(p => p !== own && (own.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)).map(p => paraInfo(p).plain).find(Boolean);
+      if(after) caption = after.replace(/^\d+[.)]\s*/, '').trim();
+    }
+    out.photos.push({ dataUrl: `data:${MIME[ext]};base64,` + await f.async('base64'), caption });
   }
   while(lines.length && lines[lines.length - 1] === '') lines.pop();
   while(lines.length && lines[0] === '') lines.shift();

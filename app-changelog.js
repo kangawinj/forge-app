@@ -972,6 +972,7 @@ export const CHANGELOG = [
   { version: "3.0.930", date: "2026-12-03", note: "Memo list: the Word file column is gone (Date, Topic, Company, By, then Preview / Edit); the \"Edited in Word\" note now shows under the topic" },
   { version: "3.0.931", date: "2026-12-03", note: "Memo list: the Topic column takes most of the width so long topics read on fewer lines; Date, Company, By and the buttons are kept narrow" },
   { version: "3.0.932", date: "2026-12-03", note: "Memo list: the Company column is narrower, leaving more room for the Topic" },
+  { version: "3.0.933", date: "2026-12-03", note: "Memo: bringing a memo back from its Word file now brings its pictures too (as the memo's photos, with captions from the photo table), and the edit form has a Load from Word button to do it at any time" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

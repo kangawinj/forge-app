@@ -7078,3 +7078,4 @@
 .memo-row-actions .btn{display:flex;align-items:center;gap:4px;margin:0 0 6px auto;}
 .memo-table{table-layout:fixed;width:100%;}
 .memo-table td.memo-topic a{line-height:1.45;}
+.memo-form-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
