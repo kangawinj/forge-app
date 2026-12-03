@@ -949,6 +949,7 @@ export const CHANGELOG = [
   { version: "3.0.907", date: "2026-12-03", note: "Contact Directory: the photo (and the initials box) is now a square frame instead of a circle" },
   { version: "3.0.908", date: "2026-12-03", note: "Contact Directory: a photo can be added straight in the \"+ Add\" form (Upload photo / Remove photo) -- it is saved with the new contact" },
   { version: "3.0.909", date: "2026-12-03", note: "Contact Directory: the new-contact form is folded away until you click \"+ Add\"; fill it in, then click Save to add the person (Cancel clears and folds it)" },
+  { version: "3.0.910", date: "2026-12-03", note: "Company Directory: the new-company form is folded away until you click \"+ Add\", like the Contact Directory -- Save adds the company, Cancel clears and folds it" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

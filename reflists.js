@@ -12,7 +12,8 @@ import { exportRefListsToExcel } from './reflists-excel.js';
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
 let refListEditingId = null;
-let contactAddOpen = false;   // Contact Directory: the new-contact form stays folded until "+ Add" is clicked
+let contactAddOpen = false;
+let companyAddOpen = false;   // Company Directory: the same, its form folded until "+ Add"   // Contact Directory: the new-contact form stays folded until "+ Add" is clicked
 let refListNewContactPhoto = '';   // photo picked in the "+ Add" contact form, saved to contactPhotos once the contact exists
 // Company Directory's optional logo/photo — staged as a data URL, same
 // staging-until-saved pattern as newProjectImage/editingProjectImage on the
@@ -73,6 +74,7 @@ export function mountRefListsView(){
       <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
         <button type="button" class="btn btn-sm" id="btnExportRefListsExcel">${icon('download', 14)} Export Excel</button>
       </div>
+      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm" id="btnCompanyAddOpen">+ Add</button></div>
       <div class="reflist-company-form" id="refListCompanyForm" style="display:none;">
         <div class="rcf-head"><span class="rcf-title">New company</span><span class="rcf-sub">Only the name is required -- fill in the rest if you have it.</span></div>
         <div class="rcf-body">
@@ -95,8 +97,8 @@ export function mountRefListsView(){
           <button type="button" class="btn btn-sm add-row-btn" id="rcfAddLoc">+ Add location</button>
         </div>
         <div class="rcf-actions">
-          <button type="button" class="btn btn-sm" id="rcfClear">Clear</button>
-          <button type="button" class="btn btn-primary btn-sm" id="rcfSubmit">+ Add company</button>
+          <button type="button" class="btn btn-sm" id="rcfClear">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="rcfSubmit">Save</button>
         </div>
       </div>
       <div class="reflist-add-row" id="refListAddRow">
@@ -142,7 +144,8 @@ export function mountRefListsView(){
     // Trial Code Format is a static reference page, not an editable list —
     // there's nothing to add, so the whole add-row hides for that tab.
     document.getElementById('refListAddRow').style.display = (refListActiveTab === 'codeGuide' || refListActiveTab === 'foodAllergens' || refListActiveTab === 'projectPriority' || refListActiveTab === 'customers') ? 'none' : '';
-    document.getElementById('refListCompanyForm').style.display = refListActiveTab === 'customers' ? '' : 'none';
+    document.getElementById('refListCompanyForm').style.display = refListActiveTab === 'customers' && companyAddOpen ? '' : 'none';
+    document.getElementById('refListCompanyAddRow').style.display = refListActiveTab === 'customers' && !companyAddOpen ? '' : 'none';
     document.getElementById('refListSearchRow').style.display = (refListActiveTab === 'codeGuide' || refListActiveTab === 'foodAllergens' || refListActiveTab === 'projectPriority') ? 'none' : '';
     document.getElementById('refListNewCountryInput').style.display = refListActiveTab === 'customers' ? '' : 'none';
     document.getElementById('refListNewAbbrInput').style.display = refListActiveTab === 'customers' ? '' : 'none';
@@ -305,7 +308,15 @@ export function mountRefListsView(){
     const c = e.target.value.trim();
     document.getElementById('rcfFlag').innerHTML = c && metaLists.destinationCountries.some(x => metaItemName(x) === c) ? countryFlagBadgeHtml(c) : '';
   });
-  document.getElementById('rcfClear').addEventListener('click', rcfReset);
+  // Company Directory: "+ Add" unfolds the form, Save adds the company, Cancel clears and folds it again
+  const setCompanyAddOpen = open => {
+    companyAddOpen = open;
+    document.getElementById('refListCompanyForm').style.display = open ? '' : 'none';
+    document.getElementById('refListCompanyAddRow').style.display = open ? 'none' : '';
+    if(open) document.getElementById('rcfName').focus();
+  };
+  document.getElementById('btnCompanyAddOpen').addEventListener('click', () => setCompanyAddOpen(true));
+  document.getElementById('rcfClear').addEventListener('click', () => { rcfReset(); setCompanyAddOpen(false); });
   document.getElementById('rcfSubmit').addEventListener('click', () => {
     const name = document.getElementById('rcfName').value.trim();
     if(!name){ alert('Please enter the company name.'); document.getElementById('rcfName').focus(); return; }
@@ -325,6 +336,7 @@ export function mountRefListsView(){
       .filter(p => p.name);
     addMetaListValue('customers', name, { country, image: rcfLogo, abbr, locations: pairs.map(p => p.name), locationAddresses: pairs.map(p => p.addr) });
     rcfReset();
+    setCompanyAddOpen(false);
     renderRefListItems();
   });
   document.getElementById('btnExportRefListsExcel').addEventListener('click', () => exportRefListsToExcel(metaLists));
