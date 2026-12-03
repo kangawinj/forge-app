@@ -232,13 +232,12 @@ function participantsHtml(){
           <input type="text" class="memo-pcompany" list="customerDatalist" placeholder="Company (pick from the Company Directory or type)" value="${escapeHtml(g.company)}">
           <button type="button" class="btn btn-sm" data-role="memo-gdel" title="Remove this company and its people">Remove</button>
         </div>
-        ${contacts.length ? `<div class="memo-pcontacts">${contacts.map((c, ci) => `<label class="memo-pcontact"><input type="checkbox" data-ci="${ci}"${g.people.some(p => p.name === c.name) ? ' checked' : ''}> ${escapeHtml(personText(c))}${c.position ? ` <span>– ${escapeHtml(c.position)}</span>` : ''}</label>`).join('')}</div>`
-          : (g.company ? '<div class="memo-file-meta">No people of this company in the Contact Directory yet -- add them below</div>' : '')}
+        ${g.company && !contacts.length ? '<div class="memo-file-meta">No people of this company in the Contact Directory yet -- type them below</div>' : ''}
         <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}</datalist>
         <ol class="memo-people">${g.people.map((p, pi) => `
           <li data-pi="${pi}">
             <select class="memo-pprefix" title="Title"><option value="">Title</option>${[...MEMO_PREFIXES, ...(p.prefix && !MEMO_PREFIXES.includes(p.prefix) ? [p.prefix] : [])].map(x => `<option value="${escapeHtml(x)}"${p.prefix === x ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select>
-            <input type="text" class="memo-pname" list="memoContacts-${gi}" placeholder="Name" value="${escapeHtml(p.name)}">
+            <input type="text" class="memo-pname" list="memoContacts-${gi}" placeholder="${contacts.length ? 'Name -- pick from the list or type' : 'Name'}" value="${escapeHtml(p.name)}">
             <input type="text" class="memo-ppos" placeholder="Position" value="${escapeHtml(p.position)}">
             <button type="button" class="proj-extra-thumb-x memo-pdel" data-role="memo-pdel" title="Remove">&times;</button>
           </li>`).join('')}</ol>
@@ -258,7 +257,11 @@ function wireParticipants(card){
     const g = editing.participantGroups[+gEl.dataset.gi];
     const comp = gEl.querySelector('.memo-pcompany');
     comp.addEventListener('input', () => { g.company = comp.value; });
-    comp.addEventListener('change', () => { g.company = comp.value.trim(); repaint(); });
+    comp.addEventListener('change', () => {   // a company picked brings one empty person row to pick from its contacts
+      g.company = comp.value.trim();
+      if(g.company && !g.people.length) g.people.push({ prefix: '', name: '', position: '' });
+      repaint(`.memo-pgroup[data-gi="${gEl.dataset.gi}"] li:last-child .memo-pname`);
+    });
     gEl.querySelector('[data-role="memo-gdel"]').addEventListener('click', () => {
       editing.participantGroups.splice(+gEl.dataset.gi, 1);
       if(!editing.participantGroups.length) editing.participantGroups.push({ company: '', people: [] });
@@ -311,6 +314,7 @@ async function openMemoForm(m){
     editing.participantGroups = groupsFromText(editing.participants);
     if(!editing.participantGroups.length) editing.participantGroups = [{ company: '', people: [] }];
   }else editing.participantGroups = editing.participantGroups.map(g => ({ company: g.company || '', people: (g.people || []).map(withPrefix) }));
+  editing.participantGroups.forEach(g => { if(g.company && !g.people.length) g.people.push({ prefix: '', name: '', position: '' }); });   // a box ready to pick the first person
   editingPhotos = [];
   removedPhotoIds = [];
   renderMemoForm(true);

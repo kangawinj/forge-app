@@ -955,6 +955,7 @@ export const CHANGELOG = [
   { version: "3.0.913", date: "2026-12-03", note: "Reference Lists: every list tab (Destination Countries, Product Types, Units, Cooking Method, Storage Condition, Evaluation Criteria) now works like the Company and Contact Directory -- search box with \"+ Add\" after it; \"+ Add\" unfolds the entry box with Save and Cancel" },
   { version: "3.0.914", date: "2026-12-03", note: "Reference Lists: each entry shows only the Edit button; Save, Cancel, Duplicate and Delete appear once you click Edit" },
   { version: "3.0.915", date: "2026-12-03", note: "Memo and Sample Submissions: the Delete button only appears after clicking Edit (Memo: inside the edit form; the list keeps Edit and Word). Print, Packing List, Sample Invoice and Word stay available without editing" },
+  { version: "3.0.916", date: "2026-12-03", note: "Memo form: the tick-box list of the company's contacts is gone -- pick each person from the Name box's list (it brings their Title and position) or type them in" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
