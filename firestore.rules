@@ -106,6 +106,9 @@ service cloud.firestore {
       allow read, create, update: if isAllowedUser();
       allow delete: if canDeleteOwn();
     }
+    match /contactPhotos/{contactId} {
+      allow read, create, update, delete: if isAllowedUser();
+    }
     match /memoPhotos/{photoId} {
       allow read, create, update, delete: if isAllowedUser();
     }

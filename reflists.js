@@ -1,10 +1,10 @@
 import {
   escapeHtml, icon, resizeImageFile, requestAuthConfirm, playContentTransition,
   formatActivityDateTime, trialStringListHtml, currentUser, uid, mainFeatureView,
-  countryFlagBadgeHtml, metaListsDoc, logActivityEvent
+  countryFlagBadgeHtml, metaListsDoc, logActivityEvent, db
 } from './app.js';
 import {
-  onSnapshot, setDoc
+  onSnapshot, setDoc, collection, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { renderTrialCodeGuide, renderFoodAllergensChart, renderProjectPriorityGuide, FOOD_ALLERGEN_COLUMNS } from './reflists-charts.js';
 import { exportRefListsToExcel } from './reflists-excel.js';
@@ -369,6 +369,51 @@ function openLogoLightbox(src, caption){
 }
 
 let contactNicknamesFilled = false;
+// Contact photos: one small square JPEG per contact in its own contactPhotos/{contactId} doc (kept out of the
+// metaLists doc so the 1 MB document limit is never reached), watched live while the Reference Lists are open.
+let contactPhotos = new Map();
+let unsubContactPhotos = null;
+function watchContactPhotos(){
+  if(unsubContactPhotos) return;
+  unsubContactPhotos = onSnapshot(collection(db, 'contactPhotos'), snap => {
+    contactPhotos = new Map(snap.docs.map(d => [d.id, d.data().image || '']));
+    document.querySelectorAll('.contact-avatar[data-cid]').forEach(el => paintContactAvatar(el));
+  }, err => console.warn('contactPhotos listener:', err));
+}
+function contactInitials(item){
+  const words = [item.firstName, item.lastName].filter(s => String(s || '').trim());
+  const src = words.length ? words : [String(item.nickname || '').trim() || metaItemName(item)];
+  return src.map(w => String(w).trim().charAt(0)).join('').slice(0, 2).toUpperCase() || '?';
+}
+function contactAvatarHtml(item, big){
+  return `<span class="contact-avatar${big ? ' contact-avatar-big' : ''}" data-cid="${escapeHtml(item.id)}" data-initials="${escapeHtml(contactInitials(item))}"></span>`;
+}
+function paintContactAvatar(el){
+  const src = contactPhotos.get(el.dataset.cid);
+  el.classList.toggle('has-photo', !!src);
+  el.innerHTML = src ? `<img src="${src}" alt="">` : escapeHtml(el.dataset.initials);
+  el.title = src ? 'Click to see the photo large' : '';
+}
+// center-cropped square, so every face sits the same in the round frame
+function squarePhotoFile(file, size){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = () => reject(new Error('Could not read that image file'));
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 export function renderRefListItems(){
   const container = document.getElementById('refListItems');
   if(!container) return;
@@ -424,13 +469,19 @@ export function renderRefListItems(){
     const contactFull = [item.firstName, item.lastName].filter(s => String(s || '').trim()).length ? [item.prefix, item.firstName, item.lastName].filter(s => String(s || '').trim()).join(' ') : '';
     const contactNick = String(item.nickname || '').trim() || metaItemName(item);
     const contactSummaryHtml = isContacts && !isEditing ? `
-      <div class="contact-card">
+      <div class="contact-card">${contactAvatarHtml(item)}<div class="contact-card-body">
         <div class="contact-card-title"><span class="contact-card-name">${escapeHtml(contactFull || contactNick)}</span>${contactFull ? `<span class="contact-card-nick">${escapeHtml(contactNick)}</span>` : ''}${item.contactType ? `<span class="contact-card-type">${escapeHtml(item.contactType)}</span>` : ''}</div>
         ${[item.jobTitle, item.department, item.company].some(Boolean) ? `<div class="contact-card-line">${[item.jobTitle, item.department].filter(Boolean).map(escapeHtml).join(' · ')}${(item.jobTitle || item.department) && item.company ? ' &nbsp;—&nbsp; ' : ''}${item.company ? `<b>${escapeHtml(item.company)}</b>` : ''}</div>` : ''}
         ${[item.email, item.phone, item.country].some(Boolean) ? `<div class="contact-card-line contact-card-dim">${[item.email ? `<a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a>` : '', item.phone ? escapeHtml(item.phone) : '', item.country ? escapeHtml(item.country) : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>` : ''}
         ${!contactFull && ![item.jobTitle, item.department, item.company, item.email, item.phone].some(Boolean) ? '<div class="reflist-contact-summary-empty contact-card-dim">No details yet — click Edit to add</div>' : ''}
-      </div>` : '';
+      </div></div>` : '';
     const contactEditGridHtml = isContacts && isEditing ? `
+      <div class="contact-photo-edit">
+        ${contactAvatarHtml(item, true)}
+        <label class="btn btn-sm">Upload photo<input type="file" accept="image/*" class="contact-photo-input" hidden></label>
+        <button type="button" class="btn btn-sm contact-photo-remove">Remove photo</button>
+        <span class="contact-card-dim">The photo is saved right away</span>
+      </div>
       <div class="reflist-contact-grid">
         <select class="reflist-contact-prefix-input" title="Title"><option value="">Title (Mr./Ms.)</option>${[...CONTACT_PREFIXES, ...(item.prefix && !CONTACT_PREFIXES.includes(item.prefix) ? [item.prefix] : [])].map(p => `<option value="${escapeHtml(p)}"${item.prefix === p ? ' selected' : ''}>${escapeHtml(p)}</option>`).join('')}</select>
         <input type="text" class="reflist-contact-firstname-input" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
@@ -606,6 +657,33 @@ export function renderRefListItems(){
       renderRefListItems();
     });
   });
+
+  if(isContacts){
+    watchContactPhotos();
+    container.querySelectorAll('.contact-avatar[data-cid]').forEach(el => {
+      paintContactAvatar(el);
+      el.addEventListener('click', () => {
+        const src = contactPhotos.get(el.dataset.cid);
+        const c = metaLists.salesReps.find(x => x.id === el.dataset.cid);
+        if(src) openLogoLightbox(src, c ? metaItemName(c) : '');
+      });
+    });
+    container.querySelectorAll('.contact-photo-input').forEach(inp => inp.addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if(!file) return;
+      const id = inp.closest('.reflist-item').dataset.id;
+      try{
+        const image = await squarePhotoFile(file, 160);
+        await setDoc(doc(db, 'contactPhotos', id), { image, updatedAt: new Date().toISOString(), updatedBy: currentUser?.email || '' });
+      }catch(err){ alert(err.message || 'Could not save that photo'); }
+      inp.value = '';
+    }));
+    container.querySelectorAll('.contact-photo-remove').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.closest('.reflist-item').dataset.id;
+      if(!contactPhotos.get(id) || !confirm('Remove this contact\'s photo?')) return;
+      try{ await deleteDoc(doc(db, 'contactPhotos', id)); }catch(err){ alert(err.message || 'Could not remove the photo'); }
+    }));
+  }
 
   // Same company-country auto-fill as the "+ Add" form above — see
   // contactNewCompany's own 'change' listener in mountRefListsView.
@@ -1001,6 +1079,8 @@ let unsubscribeMetaLists = null;
 // in practice since the next sign-in's snapshot immediately overwrites it,
 // but this resets the complete, current shape instead of a stale one.
 export function resetRefListsState(){
+  if(unsubContactPhotos){ unsubContactPhotos(); unsubContactPhotos = null; }
+  contactPhotos = new Map();
   if(unsubscribeMetaLists){ unsubscribeMetaLists(); unsubscribeMetaLists = null; }
   metaLists = { customers: [], destinationCountries: [], salesReps: [], productTypes: [], units: [], cookingMethods: [], storageConditions: [], evaluationCriteria: [] };
 }
