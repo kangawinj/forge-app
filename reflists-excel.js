@@ -50,11 +50,11 @@ const SHEETS = [
   {
     title: 'Contact Directory', key: 'salesReps',
     columns: [
-      { header: 'Name', width: 22 }, { header: 'First Name', width: 16 }, { header: 'Last Name', width: 16 }, { header: 'Nickname', width: 12 }, { header: 'Contact Type', width: 16 }, { header: 'Company', width: 20 },
+      { header: 'Name', width: 22 }, { header: 'Title', width: 8 }, { header: 'First Name', width: 16 }, { header: 'Last Name', width: 16 }, { header: 'Nickname', width: 12 }, { header: 'Contact Type', width: 16 }, { header: 'Company', width: 20 },
       { header: 'Country', width: 16 }, { header: 'Job Title', width: 18 }, { header: 'Department', width: 16 },
       { header: 'Email', width: 22 }, { header: 'Phone', width: 16 }
     ],
-    row: item => [metaItemName(item), item.firstName || '', item.lastName || '', item.nickname || '', item.contactType || '', item.company || '', item.country || '', item.jobTitle || '', item.department || '', item.email || '', item.phone || '']
+    row: item => [metaItemName(item), item.prefix || '', item.firstName || '', item.lastName || '', item.nickname || '', item.contactType || '', item.company || '', item.country || '', item.jobTitle || '', item.department || '', item.email || '', item.phone || '']
   },
   {
     title: 'Destination Countries', key: 'destinationCountries',

@@ -191,7 +191,7 @@ function contactsOf(company){
     .map(x => {
       // the full name when the Contact Directory has it (First Last (Nickname)), otherwise the name it is listed under
       const full = [x.firstName, x.lastName].filter(s => String(s || '').trim()).join(' ');
-      return { name: full ? full + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: x.jobTitle || '' };
+      return { name: full ? [x.prefix, full].filter(Boolean).join(' ') + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: x.jobTitle || '' };
     });
 }
 // a memo saved before the groups existed: its Participants text read back into groups (a numbered line = a person)

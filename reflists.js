@@ -108,6 +108,7 @@ export function mountRefListsView(){
         <button class="btn btn-primary btn-sm" id="btnRefListAdd">+ Add</button>
       </div>
       <div class="reflist-contact-grid" id="refListContactFields" style="display:none;">
+        <select id="contactNewPrefix" title="Title"><option value="">Title (Mr./Ms.)</option>${CONTACT_PREFIXES.map(p => `<option value="${p}">${p}</option>`).join('')}</select>
         <input type="text" id="contactNewFirstName" placeholder="First name">
         <input type="text" id="contactNewLastName" placeholder="Last name">
         <input type="text" id="contactNewNickname" placeholder="Nickname (e.g. BAZZ)">
@@ -202,6 +203,7 @@ export function mountRefListsView(){
       if(!input.value){ alert('Please fill in at least the Nickname or the First name.'); return; }
       if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ alert(`"${input.value}" is already in the Contact Directory -- use a different Nickname.`); return; }
       extra = {
+        prefix: document.getElementById('contactNewPrefix').value,
         firstName: document.getElementById('contactNewFirstName').value.trim(),
         lastName: document.getElementById('contactNewLastName').value.trim(),
         nickname: nick || full,
@@ -224,7 +226,7 @@ export function mountRefListsView(){
     document.getElementById('refListNewImagePreview').style.display = 'none';
     document.getElementById('refListNewImageRemove').style.display = 'none';
     document.getElementById('refListCodePreviewValue').textContent = '—';
-    document.querySelectorAll('#refListContactFields input').forEach(el => { el.value = ''; });
+    document.querySelectorAll('#refListContactFields input, #refListContactFields select').forEach(el => { el.value = ''; });
     renderRefListItems();
   };
   document.getElementById('btnRefListAdd').addEventListener('click', addNewEntry);
@@ -346,7 +348,8 @@ export function mountRefListsView(){
 // shared "name" field every other list already has) — one place to list
 // them so the add form, the edit grid, and the "did anything actually
 // change" check in saveEdit all stay in sync with each other.
-const CONTACT_EXTRA_FIELDS = ['firstName', 'lastName', 'nickname', 'contactType', 'company', 'country', 'jobTitle', 'department', 'email', 'phone'];
+const CONTACT_PREFIXES = ['Mr.', 'Ms.', 'Mrs.', 'Dr.'];
+const CONTACT_EXTRA_FIELDS = ['prefix', 'firstName', 'lastName', 'nickname', 'contactType', 'company', 'country', 'jobTitle', 'department', 'email', 'phone'];
 
 function openLogoLightbox(src, caption){
   document.getElementById('logoLightbox')?.remove();
@@ -418,7 +421,7 @@ export function renderRefListItems(){
     // (email preferred, phone as a fallback) — Country and Department are
     // still there, just not worth cluttering this one-line summary with;
     // both are editable in the full grid below once you click Edit.
-    const contactFull = [item.firstName, item.lastName].filter(s => String(s || '').trim()).join(' ');
+    const contactFull = [item.firstName, item.lastName].filter(s => String(s || '').trim()).length ? [item.prefix, item.firstName, item.lastName].filter(s => String(s || '').trim()).join(' ') : '';
     const contactNick = String(item.nickname || '').trim() || metaItemName(item);
     const contactSummaryHtml = isContacts && !isEditing ? `
       <div class="contact-card">
@@ -429,6 +432,7 @@ export function renderRefListItems(){
       </div>` : '';
     const contactEditGridHtml = isContacts && isEditing ? `
       <div class="reflist-contact-grid">
+        <select class="reflist-contact-prefix-input" title="Title"><option value="">Title (Mr./Ms.)</option>${[...CONTACT_PREFIXES, ...(item.prefix && !CONTACT_PREFIXES.includes(item.prefix) ? [item.prefix] : [])].map(p => `<option value="${escapeHtml(p)}"${item.prefix === p ? ' selected' : ''}>${escapeHtml(p)}</option>`).join('')}</select>
         <input type="text" class="reflist-contact-firstname-input" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
         <input type="text" class="reflist-contact-lastname-input" placeholder="Last name" value="${escapeHtml(item.lastName || '')}">
         <input type="text" class="reflist-contact-nickname-input" placeholder="Nickname (e.g. BAZZ)" value="${escapeHtml(item.nickname || '')}">
@@ -658,6 +662,7 @@ export function renderRefListItems(){
     const newLocations = isCustomers ? locationPairs.map(p => p.name) : undefined;
     const newLocationAddrs = isCustomers ? locationPairs.map(p => p.addr) : undefined;
     const newContact = isContacts ? {
+      prefix: row.querySelector('.reflist-contact-prefix-input').value,
       firstName: row.querySelector('.reflist-contact-firstname-input').value.trim(),
       lastName: row.querySelector('.reflist-contact-lastname-input').value.trim(),
       nickname: row.querySelector('.reflist-contact-nickname-input').value.trim(),
