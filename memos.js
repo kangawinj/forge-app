@@ -188,7 +188,11 @@ function contactsOf(company){
   const c = String(company || '').trim().toLowerCase();
   if(!c) return [];
   return (metaLists.salesReps || []).filter(x => String(x.company || '').trim().toLowerCase() === c)
-    .map(x => ({ name: metaItemName(x), position: x.jobTitle || '' }));
+    .map(x => {
+      // the full name when the Contact Directory has it (First Last (Nickname)), otherwise the name it is listed under
+      const full = [x.firstName, x.lastName].filter(s => String(s || '').trim()).join(' ');
+      return { name: full ? full + (x.nickname ? ` (${x.nickname})` : '') : metaItemName(x), position: x.jobTitle || '' };
+    });
 }
 // a memo saved before the groups existed: its Participants text read back into groups (a numbered line = a person)
 function groupsFromText(text){

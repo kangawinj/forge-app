@@ -108,6 +108,9 @@ export function mountRefListsView(){
         <button class="btn btn-primary btn-sm" id="btnRefListAdd">+ Add</button>
       </div>
       <div class="reflist-contact-grid" id="refListContactFields" style="display:none;">
+        <input type="text" id="contactNewFirstName" placeholder="First name">
+        <input type="text" id="contactNewLastName" placeholder="Last name">
+        <input type="text" id="contactNewNickname" placeholder="Nickname (e.g. BAZZ)">
         <input type="text" id="contactNewType" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)">
         <input type="text" id="contactNewCompany" list="customerDatalist" placeholder="Company / Organization">
         <input type="text" id="contactNewCountry" list="destinationDatalist" placeholder="Country / Location">
@@ -192,6 +195,9 @@ export function mountRefListsView(){
       extra = { code };
     }else if(refListActiveTab === 'salesReps'){
       extra = {
+        firstName: document.getElementById('contactNewFirstName').value.trim(),
+        lastName: document.getElementById('contactNewLastName').value.trim(),
+        nickname: document.getElementById('contactNewNickname').value.trim(),
         contactType: document.getElementById('contactNewType').value.trim(),
         company: document.getElementById('contactNewCompany').value.trim(),
         country: document.getElementById('contactNewCountry').value.trim(),
@@ -333,7 +339,7 @@ export function mountRefListsView(){
 // shared "name" field every other list already has) — one place to list
 // them so the add form, the edit grid, and the "did anything actually
 // change" check in saveEdit all stay in sync with each other.
-const CONTACT_EXTRA_FIELDS = ['contactType', 'company', 'country', 'jobTitle', 'department', 'email', 'phone'];
+const CONTACT_EXTRA_FIELDS = ['firstName', 'lastName', 'nickname', 'contactType', 'company', 'country', 'jobTitle', 'department', 'email', 'phone'];
 
 function openLogoLightbox(src, caption){
   document.getElementById('logoLightbox')?.remove();
@@ -400,12 +406,15 @@ export function renderRefListItems(){
     // both are editable in the full grid below once you click Edit.
     const contactSummaryHtml = isContacts && !isEditing
       ? `<div class="reflist-contact-summary">${
-          [item.jobTitle, item.company, item.contactType, (item.email || item.phone)].filter(Boolean).map(escapeHtml).join(' &nbsp;·&nbsp; ')
+          [[item.firstName, item.lastName].filter(Boolean).join(' ') + (item.nickname ? ` (${item.nickname})` : ''), item.jobTitle, item.company, item.contactType, (item.email || item.phone)].filter(s => String(s || '').trim()).map(escapeHtml).join(' &nbsp;·&nbsp; ')
           || '<span class="reflist-contact-summary-empty">No additional details yet — click Edit to add</span>'
         }</div>`
       : '';
     const contactEditGridHtml = isContacts && isEditing ? `
       <div class="reflist-contact-grid">
+        <input type="text" class="reflist-contact-firstname-input" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
+        <input type="text" class="reflist-contact-lastname-input" placeholder="Last name" value="${escapeHtml(item.lastName || '')}">
+        <input type="text" class="reflist-contact-nickname-input" placeholder="Nickname (e.g. BAZZ)" value="${escapeHtml(item.nickname || '')}">
         <input type="text" class="reflist-contact-type-input" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)" value="${escapeHtml(item.contactType || '')}">
         <input type="text" class="reflist-contact-company-input" list="customerDatalist" placeholder="Company / Organization" value="${escapeHtml(item.company || '')}">
         <input type="text" class="reflist-contact-country-input" list="destinationDatalist" placeholder="Country / Location" value="${escapeHtml(item.country || '')}">
@@ -626,6 +635,9 @@ export function renderRefListItems(){
     const newLocations = isCustomers ? locationPairs.map(p => p.name) : undefined;
     const newLocationAddrs = isCustomers ? locationPairs.map(p => p.addr) : undefined;
     const newContact = isContacts ? {
+      firstName: row.querySelector('.reflist-contact-firstname-input').value.trim(),
+      lastName: row.querySelector('.reflist-contact-lastname-input').value.trim(),
+      nickname: row.querySelector('.reflist-contact-nickname-input').value.trim(),
       contactType: row.querySelector('.reflist-contact-type-input').value.trim(),
       company: row.querySelector('.reflist-contact-company-input').value.trim(),
       country: row.querySelector('.reflist-contact-country-input').value.trim(),
@@ -682,7 +694,7 @@ export function renderRefListItems(){
   container.querySelectorAll('[data-role="cancel"]').forEach(btn => {
     btn.addEventListener('click', () => { refListEditingId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false; renderRefListItems(); });
   });
-  container.querySelectorAll('.reflist-item-name-input, .reflist-item-country-input, .reflist-contact-type-input, .reflist-contact-company-input, .reflist-contact-country-input, .reflist-contact-jobtitle-input, .reflist-contact-department-input, .reflist-contact-email-input, .reflist-contact-phone-input').forEach(inp => {
+  container.querySelectorAll('.reflist-item-name-input, .reflist-item-country-input, .reflist-contact-firstname-input, .reflist-contact-lastname-input, .reflist-contact-nickname-input, .reflist-contact-type-input, .reflist-contact-company-input, .reflist-contact-country-input, .reflist-contact-jobtitle-input, .reflist-contact-department-input, .reflist-contact-email-input, .reflist-contact-phone-input').forEach(inp => {
     inp.addEventListener('keydown', e => {
       if(e.key === 'Enter'){ e.preventDefault(); saveEdit(inp.closest('.reflist-item')); }
       else if(e.key === 'Escape'){ refListEditingId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false; renderRefListItems(); }
