@@ -7076,3 +7076,5 @@
 .memo-word-edited{margin-top:4px;font-size:11.5px;font-weight:600;color:#b45309;background:#fef3c7;border-radius:6px;padding:3px 7px;}
 .memo-row-actions{white-space:nowrap;text-align:right;vertical-align:top;}
 .memo-row-actions .btn{display:flex;align-items:center;gap:4px;margin:0 0 6px auto;}
+.memo-table{table-layout:fixed;width:100%;}
+.memo-table td.memo-topic a{line-height:1.45;}

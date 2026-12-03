@@ -152,6 +152,7 @@ function renderMemoList(){
     ${!memosLoaded ? '<div class="overview-empty">Loading memos...</div>' : (list.length ? `
       <div style="overflow-x:auto;">
         <table class="compare-table memo-table">
+          <colgroup><col style="width:105px;"><col><col style="width:22%;"><col style="width:90px;"><col style="width:110px;"></colgroup>
           <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th></th></tr></thead>
           <tbody>${list.map(m => `
             <tr data-memo-id="${escapeHtml(m.id)}">
