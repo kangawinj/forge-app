@@ -951,6 +951,7 @@ export const CHANGELOG = [
   { version: "3.0.909", date: "2026-12-03", note: "Contact Directory: the new-contact form is folded away until you click \"+ Add\"; fill it in, then click Save to add the person (Cancel clears and folds it)" },
   { version: "3.0.910", date: "2026-12-03", note: "Company Directory: the new-company form is folded away until you click \"+ Add\", like the Contact Directory -- Save adds the company, Cancel clears and folds it" },
   { version: "3.0.911", date: "2026-12-03", note: "Company Directory and Contact Directory: the search box now sits on the same line as the \"+ Add\" button" },
+  { version: "3.0.912", date: "2026-12-03", note: "Company Directory and Contact Directory: the \"+ Add\" button now comes after the search box" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

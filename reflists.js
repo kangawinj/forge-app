@@ -148,10 +148,10 @@ export function mountRefListsView(){
     document.getElementById('refListCompanyAddRow').style.display = refListActiveTab === 'customers' ? '' : 'none';
     document.getElementById('btnCompanyAddOpen').style.display = companyAddOpen ? 'none' : '';
     document.getElementById('refListSearchRow').style.display = (refListActiveTab === 'codeGuide' || refListActiveTab === 'foodAllergens' || refListActiveTab === 'projectPriority') ? 'none' : '';
-    // Company / Contact Directory: the search box sits beside the "+ Add" button; elsewhere it keeps its own row above the list
+    // Company / Contact Directory: the search box sits in front of the "+ Add" button; elsewhere it keeps its own row above the list
     const searchRow = document.getElementById('refListSearchRow');
     const searchHost = refListActiveTab === 'customers' ? document.getElementById('refListCompanyAddRow') : (refListActiveTab === 'salesReps' ? document.getElementById('refListAddRow') : null);
-    if(searchHost) searchHost.appendChild(searchRow);
+    if(searchHost) searchHost.prepend(searchRow);   // search first, "+ Add" after it
     else document.getElementById('refListItems').before(searchRow);
     searchRow.classList.toggle('reflist-search-inline', !!searchHost);
     document.getElementById('refListNewCountryInput').style.display = refListActiveTab === 'customers' ? '' : 'none';
