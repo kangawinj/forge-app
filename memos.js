@@ -104,7 +104,7 @@ export function mountMemosView(){
 async function folderLabel(){
   if(!canPickFolder()) return 'This browser downloads the Word file (open Forge in Chrome or Edge to save straight into the Memo folder)';
   const h = await loadMemoDir();
-  return h ? `Word files are saved into the folder: <b>${escapeHtml(h.name)}</b>` : 'No folder chosen yet -- the first Save asks for the Memo folder';
+  return h ? `Word files are saved into the folder: <b>${escapeHtml(h.name)}</b> (remembered on this computer; if the browser asks, choose <b>Allow on every visit</b>)` : 'No folder chosen yet -- the first Save asks for the Memo folder';
 }
 
 function renderMemoList(){
@@ -142,6 +142,7 @@ function renderMemoList(){
       </div>` : `<div class="overview-empty">${q ? 'No memos match the search' : 'No memos yet -- click "+ New Memo" to write the first one'}</div>`)}
   `;
   folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
+  loadMemoDir().then(h => { const b = card.querySelector('[data-role="memo-folder"]'); if(b && h) b.textContent = 'Change Memo folder'; });
   card.querySelector('[data-role="memo-new"]').addEventListener('click', () => openMemoForm(null));
   card.querySelector('[data-role="memo-folder"]')?.addEventListener('click', async () => {
     try{ await pickMemoDir(); renderMemoList(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
