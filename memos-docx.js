@@ -183,3 +183,67 @@ export async function buildMemoDocx(memo, photos){
   zip.file('[Content_Types].xml', types);
   return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
+
+// ---------- On-screen preview: the memo laid out like the Word file (the form's logo, blue title bar, label rows, Detail, photos) ----------
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const boldHtml = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+let previewLogo = null;
+async function formLogo(){
+  if(previewLogo !== null) return previewLogo;
+  try{
+    const JSZip = await loadJSZip();
+    const res = await fetch('templates/meeting-memo-form.docx', { cache: 'no-cache' });
+    const zip = await JSZip.loadAsync(await res.arrayBuffer());
+    const f = zip.file('word/media/image1.png');
+    previewLogo = f ? 'data:image/png;base64,' + await f.async('base64') : '';
+  }catch(e){ previewLogo = ''; }
+  return previewLogo;
+}
+function detailHtml(detail){
+  const out = [];
+  let counters = null;
+  String(detail || '').replace(/\r/g, '').split('\n').forEach(raw => {
+    const line = raw.replace(/\t/g, '  ');
+    const trimmed = line.trim();
+    const indent = Math.min(2, Math.floor((line.length - line.trimStart().length) / 2));
+    const pad = `padding-left:${0.9 + indent * 1.2}em;`;
+    let m;
+    if(!(m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))) counters = null;
+    if(trimmed === ''){ out.push('<div class="mp-line">&nbsp;</div>'); return; }
+    if((m = /^#{1,3}\s+(.*)$/.exec(trimmed))){ out.push(`<div class="mp-line mp-head">${boldHtml(m[1])}</div>`); return; }
+    if((m = /^[-*•]\s+(.*)$/.exec(trimmed))){ out.push(`<div class="mp-line mp-li" style="${pad}"><span class="mp-mark">${['•', '◦', '▪'][indent]}</span>${boldHtml(m[1])}</div>`); return; }
+    if((m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))){
+      if(!counters) counters = [0, 0, 0];
+      counters[indent]++;
+      for(let i = indent + 1; i < 3; i++) counters[i] = 0;
+      out.push(`<div class="mp-line mp-li" style="${pad}"><span class="mp-mark">${counters[indent]}.</span>${boldHtml(m[2])}</div>`);
+      return;
+    }
+    out.push(`<div class="mp-line">${boldHtml(trimmed)}</div>`);
+  });
+  return out.join('');
+}
+export async function memoPreviewHtml(memo, photos){
+  const lines = v => String(v || '').replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+  const groups = Array.isArray(memo.participantGroups) ? memo.participantGroups : [];
+  const partHtml = groups.length
+    ? groups.map(g => `${g.company ? `<div><b><u>${esc(g.company)}</u></b></div>` : ''}${(g.people || []).map((p, i) => `<div>${i + 1}. ${esc([p.prefix, p.name].filter(Boolean).join(' '))}${p.position ? ' – ' + esc(p.position) : ''}</div>`).join('')}`).join('')
+    : lines(memo.participants).map(l => `<div>${esc(l)}</div>`).join('');
+  const usable = (photos || []).filter(p => p && /^data:image\//.test(p.dataUrl || ''));
+  const logo = await formLogo();
+  return `
+    <div class="mp-page">
+      ${logo ? `<div class="mp-logo"><img src="${logo}" alt=""></div>` : ''}
+      <table class="mp-table">
+        <tr><td colspan="2" class="mp-title">Meeting Memo</td></tr>
+        <tr><td class="mp-label">Topic:</td><td>${lines(memo.topic).map(esc).join('<br>')}</td></tr>
+        <tr><td class="mp-label">Date:</td><td>${esc(memoDateText(memo.date))}</td></tr>
+        <tr><td class="mp-label">Company Name,<br>Address,:</td><td>${[...lines(memo.companyName), ...lines(memo.companyAddress)].map(esc).join('<br>')}</td></tr>
+        <tr><td class="mp-label">Participants:</td><td>${partHtml}</td></tr>
+        <tr><td class="mp-label">Detail</td><td></td></tr>
+      </table>
+      <div class="mp-detail">${detailHtml(memo.detail)}</div>
+      ${usable.length ? `<div class="mp-line mp-head" style="margin-top:14px;">Photos</div>
+        <div class="mp-photos">${usable.map((p, i) => `<figure><img src="${p.dataUrl}" alt=""><figcaption>${i + 1}.${p.caption ? ' ' + esc(p.caption) : ''}</figcaption></figure>`).join('')}</div>` : ''}
+    </div>`;
+}

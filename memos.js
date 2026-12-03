@@ -12,7 +12,7 @@ import {
 import {
   collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { buildMemoDocx, memoFileName, memoDateText } from './memos-docx.js';
+import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml } from './memos-docx.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
@@ -342,6 +342,22 @@ async function openMemoForm(m){
   }
 }
 
+// the memo as it stands in the form (nothing saved), laid out like the Word file in a full-screen view
+async function openMemoPreview(){
+  readForm();
+  const groups = cleanGroups(editing.participantGroups);
+  const html = await memoPreviewHtml({ ...editing, participantGroups: groups, participants: participantsText(groups) }, editingPhotos);
+  const ov = document.createElement('div');
+  ov.className = 'memo-preview-overlay';
+  ov.innerHTML = `<div class="memo-preview-bar"><span>Preview -- not saved yet; the Word file is made when you save</span><button type="button" class="btn btn-sm" data-role="close">${icon('x', 14)} Close</button></div>${html}`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  ov.querySelector('[data-role="close"]').addEventListener('click', close);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+}
+
 function readForm(){
   const card = document.getElementById('memoCard');
   card.querySelectorAll('[data-memo-field]').forEach(el => { editing[el.dataset.memoField] = el.value; });
@@ -355,7 +371,7 @@ function renderMemoForm(loadingPhotos){
   const area = (label, field, rows, ph) => `<div class="field"><label>${label}</label><textarea data-memo-field="${field}" rows="${rows}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''}>${escapeHtml(editing[field] || '')}</textarea></div>`;
   card.innerHTML = `
     <div class="memo-form-head">
-      <div class="memo-form-title">${memos.some(x => x.id === editing.id) ? 'Edit Memo' : 'New Memo'}</div>
+      <div class="memo-form-head"><div class="memo-form-title">${memos.some(x => x.id === editing.id) ? 'Edit Memo' : 'New Memo'}</div><button type="button" class="btn btn-sm" data-role="memo-preview" title="See the memo as it will look in the Word file">${icon('eye', 14)} Preview</button></div>
       <div class="memo-form-file">Word file: <b>${escapeHtml(memoFileName(editing))}</b></div>
     </div>
     <div class="memo-grid">
@@ -431,6 +447,7 @@ function renderMemoForm(loadingPhotos){
     renderMemoForm(false);
   }));
   card.querySelector('[data-role="memo-cancel"]').addEventListener('click', () => { editing = null; renderMemoList(); });
+  card.querySelector('[data-role="memo-preview"]').addEventListener('click', openMemoPreview);
   // Delete sits in the Edit form only (the list shows just Edit and Word)
   card.querySelector('[data-role="memo-delete"]')?.addEventListener('click', () => deleteMemo(memos.find(x => x.id === editing.id), () => { editing = null; renderMemoList(); }));
   card.querySelector('[data-role="memo-save-only"]').addEventListener('click', e => saveMemo(false, e.currentTarget));
