@@ -99,7 +99,7 @@ function fillRow(doc, labelRe, lines, size){
   if(cells.length < 2) return doc;
   const cell = cells[1];
   const tcPr = (cell.match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/) || [''])[0];
-  const body = (lines.length ? lines : ['']).map(l => para(l, { size })).join('');
+  const body = (lines.length ? lines : ['']).map(l => typeof l === 'string' ? para(l, { size }) : para(l.text, { size, bold: l.bold, underline: l.underline })).join('');
   const newRow = row.replace(cell, () => `<w:tc>${tcPr}${body}</w:tc>`);   // function forms: the text may contain "$"
   return doc.replace(row, () => newRow);
 }
@@ -119,7 +119,12 @@ export async function buildMemoDocx(memo, photos){
   doc = fillRow(doc, /^Topic:/, lines(memo.topic), 28);
   doc = fillRow(doc, /^Date:/, [memoDateText(memo.date)], 28);
   doc = fillRow(doc, /^Company Name/, [...lines(memo.companyName), ...lines(memo.companyAddress)], 28);
-  doc = fillRow(doc, /^Participants/, lines(memo.participants), 28);
+  // participants: each company bold + underlined, then its people numbered (like the memos written by hand)
+  const groups = Array.isArray(memo.participantGroups) ? memo.participantGroups : [];
+  const partLines = groups.length
+    ? groups.flatMap(g => [...(g.company ? [{ text: g.company, bold: true, underline: true }] : []), ...(g.people || []).map((p, i) => `${i + 1}. ${p.name}${p.position ? ' – ' + p.position : ''}`)])
+    : lines(memo.participants);
+  doc = fillRow(doc, /^Participants/, partLines, 28);
   // a "Detail:" row under Participants, as on the memos written by hand
   const rows = doc.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
   const partRow = rows.find(r => /Participants/.test(r));

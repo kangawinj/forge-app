@@ -940,6 +940,7 @@ export const CHANGELOG = [
   { version: "3.0.898", date: "2026-12-03", note: "Fixed Forge staying on the Loading screen after v3.0.897 -- the new Memo page asked for the database before the app had set it up, which stopped the whole app from starting" },
   { version: "3.0.899", date: "2026-12-03", note: "Memo page: once a Memo folder is chosen the button reads Change Memo folder, and the note explains that the folder is remembered on this computer (choose Allow on every visit when the browser asks)" },
   { version: "3.0.900", date: "2026-12-03", note: "Memo form: picking the Company Name from the Company Directory fills the Address with its location; a company with several locations shows a list to choose the location from (the Address can still be typed over)" },
+  { version: "3.0.901", date: "2026-12-03", note: "Memo form: Participants are now grouped by company -- pick a company from the Company Directory, tick its people from the Contact Directory (their position comes with them) or type others in, and add as many companies as needed. The Word file shows each company underlined with its people numbered under it, like the memos written by hand" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

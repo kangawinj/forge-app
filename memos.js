@@ -182,6 +182,104 @@ function locationOptionsHtml(name, current){
     + locs.map((l, i) => `<option value="${i}"${l.address === current ? ' selected' : ''}>${escapeHtml(l.label)}</option>`).join('');
 }
 
+// Participants: one group per company -- the company (from the Company Directory) and its people, ticked from the Contact Directory
+// people of that company or typed in -- shown in the Word file like the memos written by hand (company underlined, then 1. Name – Position).
+function contactsOf(company){
+  const c = String(company || '').trim().toLowerCase();
+  if(!c) return [];
+  return (metaLists.salesReps || []).filter(x => String(x.company || '').trim().toLowerCase() === c)
+    .map(x => ({ name: metaItemName(x), position: x.jobTitle || '' }));
+}
+// a memo saved before the groups existed: its Participants text read back into groups (a numbered line = a person)
+function groupsFromText(text){
+  const groups = [];
+  String(text || '').replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
+    const m = /^\d+[.)]\s*(.*)$/.exec(line);
+    if(m){
+      if(!groups.length) groups.push({ company: '', people: [] });
+      const [name, ...rest] = m[1].split(/\s+[–-]\s+/);
+      groups[groups.length - 1].people.push({ name: name.trim(), position: rest.join(' - ').trim() });
+    }else groups.push({ company: line, people: [] });
+  });
+  return groups;
+}
+export function participantsText(groups){
+  return (groups || []).map(g => [g.company, ...g.people.map((p, i) => `${i + 1}. ${p.name}${p.position ? ' – ' + p.position : ''}`)].filter(Boolean).join('\n')).join('\n');
+}
+function cleanGroups(groups){
+  return (groups || []).map(g => ({ company: String(g.company || '').trim(), people: (g.people || []).map(p => ({ name: String(p.name || '').trim(), position: String(p.position || '').trim() })).filter(p => p.name) }))
+    .filter(g => g.company || g.people.length);
+}
+function participantsHtml(){
+  const groups = editing.participantGroups;
+  return `<div class="memo-pgroups">${groups.map((g, gi) => {
+    const contacts = contactsOf(g.company);
+    return `
+      <div class="memo-pgroup" data-gi="${gi}">
+        <div class="memo-pgroup-head">
+          <input type="text" class="memo-pcompany" list="customerDatalist" placeholder="Company (pick from the Company Directory or type)" value="${escapeHtml(g.company)}">
+          <button type="button" class="btn btn-sm" data-role="memo-gdel" title="Remove this company and its people">Remove</button>
+        </div>
+        ${contacts.length ? `<div class="memo-pcontacts">${contacts.map((c, ci) => `<label class="memo-pcontact"><input type="checkbox" data-ci="${ci}"${g.people.some(p => p.name === c.name) ? ' checked' : ''}> ${escapeHtml(c.name)}${c.position ? ` <span>– ${escapeHtml(c.position)}</span>` : ''}</label>`).join('')}</div>`
+          : (g.company ? '<div class="memo-file-meta">No people of this company in the Contact Directory yet -- add them below</div>' : '')}
+        <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}</datalist>
+        <ol class="memo-people">${g.people.map((p, pi) => `
+          <li data-pi="${pi}">
+            <input type="text" class="memo-pname" list="memoContacts-${gi}" placeholder="Name (e.g. Mr. ...)" value="${escapeHtml(p.name)}">
+            <input type="text" class="memo-ppos" placeholder="Position" value="${escapeHtml(p.position)}">
+            <button type="button" class="proj-extra-thumb-x memo-pdel" data-role="memo-pdel" title="Remove">&times;</button>
+          </li>`).join('')}</ol>
+        <button type="button" class="btn btn-sm" data-role="memo-padd">+ Add person</button>
+      </div>`;
+  }).join('')}</div>
+  <button type="button" class="btn btn-sm" data-role="memo-gadd">+ Add company</button>`;
+}
+function wireParticipants(card){
+  const box = card.querySelector('#memoParticipants');
+  const repaint = focusSel => {
+    box.innerHTML = participantsHtml();
+    wireParticipants(card);
+    if(focusSel){ const el = box.querySelector(focusSel); if(el) el.focus(); }
+  };
+  box.querySelectorAll('.memo-pgroup').forEach(gEl => {
+    const g = editing.participantGroups[+gEl.dataset.gi];
+    const comp = gEl.querySelector('.memo-pcompany');
+    comp.addEventListener('input', () => { g.company = comp.value; });
+    comp.addEventListener('change', () => { g.company = comp.value.trim(); repaint(); });
+    gEl.querySelector('[data-role="memo-gdel"]').addEventListener('click', () => {
+      editing.participantGroups.splice(+gEl.dataset.gi, 1);
+      if(!editing.participantGroups.length) editing.participantGroups.push({ company: '', people: [] });
+      repaint();
+    });
+    const contacts = contactsOf(g.company);
+    gEl.querySelectorAll('.memo-pcontact input').forEach(cb => cb.addEventListener('change', () => {
+      const c = contacts[+cb.dataset.ci];
+      if(cb.checked){ if(!g.people.some(p => p.name === c.name)) g.people.push({ name: c.name, position: c.position }); }
+      else g.people = g.people.filter(p => p.name !== c.name);
+      repaint();
+    }));
+    gEl.querySelectorAll('.memo-people li').forEach(li => {
+      const p = g.people[+li.dataset.pi];
+      const nameEl = li.querySelector('.memo-pname'), posEl = li.querySelector('.memo-ppos');
+      nameEl.addEventListener('input', () => { p.name = nameEl.value; });
+      nameEl.addEventListener('change', () => {   // a name picked from the company's contacts brings its position
+        const c = contacts.find(x => x.name === nameEl.value.trim());
+        if(c && !posEl.value.trim()){ posEl.value = c.position; p.position = c.position; }
+      });
+      posEl.addEventListener('input', () => { p.position = posEl.value; });
+      li.querySelector('[data-role="memo-pdel"]').addEventListener('click', () => { g.people.splice(+li.dataset.pi, 1); repaint(); });
+    });
+    gEl.querySelector('[data-role="memo-padd"]').addEventListener('click', () => {
+      g.people.push({ name: '', position: '' });
+      repaint(`.memo-pgroup[data-gi="${gEl.dataset.gi}"] li:last-child .memo-pname`);
+    });
+  });
+  box.querySelector('[data-role="memo-gadd"]').addEventListener('click', () => {
+    editing.participantGroups.push({ company: '', people: [] });
+    repaint(`.memo-pgroup:last-child .memo-pcompany`);
+  });
+}
+
 async function loadPhotos(memoId){
   const snap = await getDocs(query(memoPhotosCol(), where('memoId', '==', memoId)));
   return snap.docs.map(d => d.data()).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -192,6 +290,10 @@ async function openMemoForm(m){
     id: uid(), topic: '', date: bangkokTodayStr(), author: (() => { try{ return localStorage.getItem(AUTHOR_KEY) || ''; }catch(e){ return ''; } })(),
     companyName: '', companyAddress: '', participants: '', detail: '', fileName: '', createdBy: currentUser?.email || '', createdAt: Date.now()
   };
+  if(!Array.isArray(editing.participantGroups) || !editing.participantGroups.length){
+    editing.participantGroups = groupsFromText(editing.participants);
+    if(!editing.participantGroups.length) editing.participantGroups = [{ company: '', people: [] }];
+  }else editing.participantGroups = editing.participantGroups.map(g => ({ company: g.company || '', people: (g.people || []).map(p => ({ ...p })) }));
   editingPhotos = [];
   removedPhotoIds = [];
   renderMemoForm(true);
@@ -229,7 +331,7 @@ function renderMemoForm(loadingPhotos){
           <textarea data-memo-field="companyAddress" rows="2" placeholder="Company address (filled from the Company Directory when the company has one)">${escapeHtml(editing.companyAddress || '')}</textarea>
         </div>
       </div>
-      <div style="grid-column:span 4;">${area('Participants (one per line)', 'participants', 6, 'Company name\n1. Mr. ... - Position\n2. Ms. ... - Position')}</div>
+      <div style="grid-column:span 4;" class="field"><label>Participants</label><div id="memoParticipants">${participantsHtml()}</div></div>
       <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold')}
         <div class="field-hint">In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, and <b>**words**</b> are bold.</div>
       </div>
@@ -257,6 +359,7 @@ function renderMemoForm(loadingPhotos){
     const fn = card.querySelector('.memo-form-file b');
     if(fn) fn.textContent = memoFileName(editing);
   }));
+  wireParticipants(card);
   // Company Name from the Company Directory: one location fills the Address; several show a list to pick from
   const locSel = card.querySelector('[data-role="memo-loc"]');
   const addrBox = card.querySelector('[data-memo-field="companyAddress"]');
@@ -310,7 +413,7 @@ async function saveMemo(withFile, btn){
     const record = {
       id: m.id, topic: m.topic.trim(), date: m.date || '', author: (m.author || '').trim(),
       companyName: (m.companyName || '').trim(), companyAddress: (m.companyAddress || '').trim(),
-      participants: m.participants || '', detail: m.detail || '',
+      participantGroups: cleanGroups(m.participantGroups), participants: participantsText(cleanGroups(m.participantGroups)), detail: m.detail || '',
       photoCount: editingPhotos.length,
       fileName: m.fileName || '', fileFolder: m.fileFolder || '', fileSavedAt: m.fileSavedAt || 0, fileSavedBy: m.fileSavedBy || '',
       createdBy: m.createdBy || currentUser?.email || '', createdAt: m.createdAt || Date.now(),
