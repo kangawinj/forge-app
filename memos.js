@@ -7,10 +7,10 @@
 import {
   escapeHtml, icon, db, currentUser, uid, logActivityEvent, showCloudError, resizeImageFile, mainFeatureView,
   playContentTransition, requestAuthConfirm, canDeleteRecord, deleteNotAllowedMessage, formatActivityDateTime, bangkokTodayStr,
-  metaLists, metaItemName
+  metaLists, metaItemName, appSettingsCol
 } from './app.js';
 import {
-  collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs
+  collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, paginateMemoPreview, readMemoDocx } from './memos-docx.js';
 
@@ -114,6 +114,69 @@ function downloadBlob(blob, name){
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/* ---------- the Memo folder on the web (OneDrive / SharePoint): open the folder, or a memo's file in Word ----------
+   A web page cannot open a folder or file on the computer itself, but it can open the same OneDrive folder in the browser and
+   hand a file's web address to Word ("ms-word:ofe|u|..."), which opens it for editing; OneDrive then syncs it back into the
+   Memo folder. The link is shared with everyone (appSettings/memoFolder, set by the admin), or kept on this computer only. */
+const WEB_FOLDER_KEY = 'forgeMemoWebFolder';
+let sharedWebFolder = null;   // null = not read yet
+async function memoWebFolder(){
+  try{ const own = localStorage.getItem(WEB_FOLDER_KEY); if(own) return own; }catch(e){ /* storage blocked */ }
+  if(sharedWebFolder === null){
+    try{ const s = await getDoc(doc(appSettingsCol, 'memoFolder')); sharedWebFolder = (s.exists() && s.data().url) || ''; }
+    catch(e){ sharedWebFolder = ''; }
+  }
+  return sharedWebFolder;
+}
+// the folder's place on the server ("/personal/x/Documents/.../Memo") from the link copied out of the browser's address bar
+function parseWebFolder(link){
+  let u;
+  try{ u = new URL(String(link || '').trim()); }catch(e){ return null; }
+  if(!/^https:$/.test(u.protocol) || /\/:[a-z]:\//i.test(u.pathname)) return null;   // "Copy link" share links cannot be followed
+  let path = u.searchParams.get('id') || '';
+  if(!path.startsWith('/')){
+    path = decodeURIComponent(u.pathname);
+    if(/\/_layouts\/|\/Forms\//i.test(path)) return null;
+  }
+  path = path.replace(/\/+$/, '');
+  return path ? { origin: u.origin, path } : null;
+}
+const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
+function webFolderUrl(f){
+  const m = /^(\/personal\/[^/]+)\//.exec(f.path);   // a personal OneDrive opens best through its own page
+  return m ? `${f.origin}${encodePath(m[1])}/_layouts/15/onedrive.aspx?id=${encodeURIComponent(f.path)}` : f.origin + encodePath(f.path);
+}
+const wordAppUrl = (f, fileName) => `ms-word:ofe|u|${f.origin}${encodePath(f.path + '/' + fileName)}`;
+async function askWebFolder(){
+  const now = await memoWebFolder();
+  const link = prompt('The link of the Memo folder on OneDrive / SharePoint (so Forge can open the folder, and memos in Word):\n\n'
+    + '1. Open the Memo folder in OneDrive in the browser (or right-click the folder on the computer > View online)\n'
+    + '2. Copy the address from the address bar and paste it here\n\n(Leave it empty to remove the link)', now || '');
+  if(link === null) return null;
+  const v = link.trim();
+  if(v && !parseWebFolder(v)){ alert('That link cannot be used -- please copy the address from the browser\'s address bar while the Memo folder is open (not a "Copy link" / share link).'); return null; }
+  try{
+    await setDoc(doc(appSettingsCol, 'memoFolder'), { url: v, updatedBy: currentUser?.email || '', updatedAt: Date.now() });
+    sharedWebFolder = v;
+    try{ localStorage.removeItem(WEB_FOLDER_KEY); }catch(e){ /* storage blocked */ }
+  }catch(e){   // only the admin sets it for everyone: keep it on this computer
+    try{ v ? localStorage.setItem(WEB_FOLDER_KEY, v) : localStorage.removeItem(WEB_FOLDER_KEY); }catch(e2){ /* storage blocked */ }
+    alert('Saved on this computer only (the admin can set the link for everyone).');
+  }
+  return v;
+}
+async function openWebFolder(){
+  let f = parseWebFolder(await memoWebFolder());
+  if(!f){ const v = await askWebFolder(); f = v && parseWebFolder(v); if(!f) return; }
+  window.open(webFolderUrl(f), '_blank', 'noopener');
+}
+async function openInWord(m){
+  if(!m.fileName){ alert('This memo has no Word file yet -- click Edit, then Save, to make it.'); return; }
+  let f = parseWebFolder(await memoWebFolder());
+  if(!f){ const v = await askWebFolder(); f = v && parseWebFolder(v); if(!f) return; }
+  window.location.href = wordAppUrl(f, m.fileName);   // Word opens the file from OneDrive for editing
+}
+
 /* ---------- page ---------- */
 export function mountMemosView(){
   const main = document.getElementById('mainArea');
@@ -146,6 +209,8 @@ function renderMemoList(){
     <div class="memo-toolbar">
       <button class="btn btn-primary btn-sm" data-role="memo-new">+ New Memo</button>
       <input type="search" class="memo-search" id="memoSearch" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
+      <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
+      <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-link" title="Set the link of the Memo folder on OneDrive / SharePoint">${icon('link', 14)} Folder link</button>
       ${canPickFolder() ? '<button type="button" class="btn btn-sm" data-role="memo-folder">Choose Memo folder</button>' : ''}
     </div>
     <div class="memo-folder-note" id="memoFolderNote"></div>
@@ -162,6 +227,7 @@ function renderMemoList(){
               <td>${escapeHtml(m.author || '')}</td>
               <td class="memo-row-actions">
                 <button class="btn btn-sm" data-role="memo-preview-row" title="See the memo as it is saved, laid out like the Word file">${icon('eye', 14)} Preview</button>
+                ${m.fileName ? `<button class="btn btn-sm" data-role="memo-word" title="Open ${escapeHtml(m.fileName)} in Word to edit it (from OneDrive)">${icon('file-text', 14)} Word</button>` : ''}
                 <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
               </td>
             </tr>`).join('')}</tbody>
@@ -171,6 +237,8 @@ function renderMemoList(){
   folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
   loadMemoDir().then(h => { const b = card.querySelector('[data-role="memo-folder"]'); if(b && h) b.textContent = 'Change Memo folder'; });
   card.querySelector('[data-role="memo-new"]').addEventListener('click', () => openMemoForm(null));
+  card.querySelector('[data-role="memo-web-open"]').addEventListener('click', () => openWebFolder());
+  card.querySelector('[data-role="memo-web-link"]').addEventListener('click', () => askWebFolder());
   card.querySelector('[data-role="memo-folder"]')?.addEventListener('click', async () => {
     try{ await pickMemoDir(); renderMemoList(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
   });
@@ -188,6 +256,7 @@ function renderMemoList(){
   card.querySelectorAll('tr[data-memo-id]').forEach(tr => {
     const m = memos.find(x => x.id === tr.dataset.memoId);
     tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
+    tr.querySelector('[data-role="memo-word"]')?.addEventListener('click', () => openInWord(m));
     tr.querySelector('[data-role="memo-preview-row"]').addEventListener('click', async e => {
       const btn = e.currentTarget;
       btn.disabled = true;
