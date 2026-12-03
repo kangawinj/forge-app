@@ -953,6 +953,7 @@ export const CHANGELOG = [
   { version: "3.0.911", date: "2026-12-03", note: "Company Directory and Contact Directory: the search box now sits on the same line as the \"+ Add\" button" },
   { version: "3.0.912", date: "2026-12-03", note: "Company Directory and Contact Directory: the \"+ Add\" button now comes after the search box" },
   { version: "3.0.913", date: "2026-12-03", note: "Reference Lists: every list tab (Destination Countries, Product Types, Units, Cooking Method, Storage Condition, Evaluation Criteria) now works like the Company and Contact Directory -- search box with \"+ Add\" after it; \"+ Add\" unfolds the entry box with Save and Cancel" },
+  { version: "3.0.914", date: "2026-12-03", note: "Reference Lists: each entry shows only the Edit button; Save, Cancel, Duplicate and Delete appear once you click Edit" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

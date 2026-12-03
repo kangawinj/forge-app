@@ -689,8 +689,8 @@ export function renderRefListItems(){
       </div>
       ${isProductTypes ? `<span class="reflist-code-badge" data-code-badge>${escapeHtml(item.code || productTypeCode(item.name))}</span>` : ''}
       ${isEditing
-        ? `<button class="icon-btn" title="Save" data-role="save">${icon('save')}</button><button class="icon-btn" title="Cancel" data-role="cancel">${icon('undo-2')}</button>`
-        : `<button class="icon-btn" title="Edit" data-role="edit">${icon('pencil')}</button><button class="icon-btn" title="Duplicate" data-role="duplicate">${icon('copy')}</button><button class="icon-btn" title="Delete" data-role="delete">${icon('x')}</button>`}
+        ? `<button class="icon-btn" title="Save" data-role="save">${icon('save')}</button><button class="icon-btn" title="Cancel" data-role="cancel">${icon('undo-2')}</button><button class="icon-btn" title="Duplicate" data-role="duplicate">${icon('copy')}</button><button class="icon-btn" title="Delete" data-role="delete">${icon('x')}</button>`
+        : `<button class="icon-btn" title="Edit" data-role="edit">${icon('pencil')}</button>`}
     </div>
   `;
   }).join('');
@@ -987,6 +987,7 @@ export function renderRefListItems(){
         `Enter your password to delete "${item.name}" from the list.`,
         () => {
           removeMetaListItem(refListActiveTab, id);
+          if(refListEditingId === id) refListEditingId = null;
           renderRefListItems();
         }
       );
