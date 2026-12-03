@@ -102,21 +102,105 @@ const fmtTime = ms => new Date(ms).toLocaleString('en-GB', { day: '2-digit', mon
 const wordEditNote = (at, readable) => `<div class="memo-word-edited">Edited in Word · ${escapeHtml(fmtTime(at))} -- ${readable
   ? 'click Edit to bring the changes into Forge'
   : 'click Edit, then Load from Word, to bring the changes into Forge'}</div>`;
+// The list keeps each memo in step with its Word file: a Word file changed after Forge last wrote / read it (by anyone, in Word,
+// synced by OneDrive) is read back into the memo in Firestore straight away -- topic, date, company, participants, detail and
+// photos -- so everyone sees the new version. Only a computer that can read the Memo folder can do this; the others see the
+// result. Imported photos get an id made from the picture, so two computers doing it at once do not make doubles.
+const syncingFromWord = new Set();
+async function photoIdFor(memoId, dataUrl){
+  try{
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(memoId + '|' + dataUrl));
+    return 'w' + Array.from(new Uint8Array(b)).slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+  }catch(e){ return uid(); }
+}
+async function syncFromWord(m, file){
+  if(syncingFromWord.has(m.id)) return false;
+  syncingFromWord.add(m.id);
+  try{
+    const fresh = await getDoc(doc(memosCol(), m.id));
+    if(!fresh.exists()) return false;
+    const cur = fresh.data();
+    if(!(file.lastModified > syncedAt(cur) + WORD_EDIT_MARGIN)) return false;   // already brought in (maybe by another computer)
+    const got = await readMemoDocx(file);
+    const me = currentUser?.email || '';
+    const next = { ...cur };
+    ['topic', 'date', 'companyName', 'companyAddress', 'detail'].forEach(k => { if(got[k] !== undefined) next[k] = got[k]; });
+    if(got.participantGroups && got.participantGroups.length){
+      next.participantGroups = cleanGroups(got.participantGroups.map(g => ({ company: g.company, people: g.people.map(p => ({ ...splitPrefix(p.name), position: p.position })) })));
+      next.participants = participantsText(next.participantGroups);
+    }
+    const old = await loadPhotos(m.id);
+    let photos = old;
+    const usedIds = new Set();
+    if(Array.isArray(got.photos)){
+      photos = [];
+      for(const wp of got.photos){
+        const same = old.find(p => p.dataUrl === wp.dataUrl && !usedIds.has(p.id));
+        if(same){ usedIds.add(same.id); photos.push({ ...same, caption: wp.caption || same.caption || '', cx: wp.cx || 0, cy: wp.cy || 0 }); continue; }
+        let dataUrl = wp.dataUrl;
+        try{ const blob = await (await fetch(wp.dataUrl)).blob(); dataUrl = await resizeImageFile(new File([blob], 'word-picture', { type: blob.type }), 1280); }
+        catch(e){ /* keep it as it is */ }
+        const id = await photoIdFor(m.id, wp.dataUrl);
+        usedIds.add(id);
+        photos.push({ id, dataUrl, caption: wp.caption || '', cx: wp.cx || 0, cy: wp.cy || 0, createdBy: me, createdAt: Date.now() });
+      }
+    }
+    Object.assign(next, { photoCount: photos.length, wordSyncedAt: file.lastModified, wordEditedAt: file.lastModified, wordSyncedBy: me, updatedBy: me, updatedAt: Date.now() });
+    await setDoc(doc(memosCol(), m.id), next);
+    for(const p of old) if(!photos.some(x => x.id === p.id)) await deleteDoc(doc(memoPhotosCol(), p.id));
+    for(let i = 0; i < photos.length; i++){
+      const p = photos[i];
+      await setDoc(doc(memoPhotosCol(), p.id), { id: p.id, memoId: m.id, dataUrl: p.dataUrl, caption: p.caption || '', cx: p.cx || 0, cy: p.cy || 0, order: i, createdBy: p.createdBy || me, createdAt: p.createdAt || Date.now() });
+    }
+    logActivityEvent('updated', 'memo', `${next.topic || 'Memo'} (from its Word file)`);
+    return true;
+  }catch(e){
+    console.error('Forge: bringing the Word file into the memo', e);
+    return false;
+  }finally{
+    syncingFromWord.delete(m.id);
+  }
+}
 async function markWordEdits(card){
   for(const tr of card.querySelectorAll('tr[data-memo-id]')){
     const m = memos.find(x => x.id === tr.dataset.memoId);
     const info = await wordFileInfo(m, false);
     if(!tr.isConnected) continue;
     const cell = tr.querySelector('.memo-topic');   // the note sits under the topic
-    const at = info && info.edited ? info.file.lastModified : sharedWordEdit(m);
-    if(at && cell){ cell.querySelector('.memo-word-edited')?.remove(); cell.insertAdjacentHTML('beforeend', wordEditNote(at, !!info)); }
-    // tell the others
-    if(info && info.edited && (m.wordEditedAt || 0) < info.file.lastModified){
-      m.wordEditedAt = info.file.lastModified;
-      setDoc(doc(memosCol(), m.id), { wordEditedAt: info.file.lastModified }, { merge: true }).catch(e => console.warn('Forge: noting the Word edit', e));
+    if(info && info.edited){
+      if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', '<div class="memo-word-edited">Updating from the Word file...</div>');
+      if(await syncFromWord(m, info.file)) continue;   // the list is drawn again with the new version
     }
+    const at = info && info.edited ? info.file.lastModified : sharedWordEdit(m);
+    cell?.querySelector('.memo-word-edited')?.remove();
+    if(at && cell) cell.insertAdjacentHTML('beforeend', wordEditNote(at, !!info));
   }
 }
+// this computer cannot look into the Memo folder: say how to let it (so memos follow the Word files here too)
+async function memoSyncNotice(){
+  const n = document.getElementById('memoSyncNote');
+  if(!n || !canPickFolder()) return;
+  const dir = await loadMemoDir();
+  let perm = 'granted';
+  if(dir){ try{ perm = await dir.queryPermission({ mode: 'readwrite' }); }catch(e){ perm = 'denied'; } }
+  if(dir && perm === 'granted'){ n.innerHTML = ''; return; }
+  n.innerHTML = `<div class="memo-sync-note">${icon('alert-triangle', 14)} ${dir
+    ? 'Forge needs your OK to look into the Memo folder, to keep the memos up to date with changes made in Word.'
+    : 'Choose the Memo folder on this computer (the one OneDrive syncs), so Forge keeps the memos up to date with changes made in Word.'}
+    <button type="button" class="btn btn-sm" data-role="memo-sync-allow">${dir ? 'Allow' : 'Choose folder'}</button></div>`;
+  n.querySelector('[data-role="memo-sync-allow"]').addEventListener('click', async () => {
+    try{ await memoDirReady(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
+    renderMemoList();
+  });
+}
+// look again now and then while the list is open, and when Forge comes back to the front (OneDrive brings the edit in later)
+function recheckWordFiles(){
+  if(mainFeatureView !== 'memos' || editing || document.hidden) return;
+  const card = document.getElementById('memoCard');
+  if(card && card.querySelector('tr[data-memo-id]')) markWordEdits(card);
+}
+setInterval(recheckWordFiles, 60000);
+window.addEventListener('focus', recheckWordFiles);
 async function fileExists(dir, name){
   try{ await dir.getFileHandle(name); return true; }catch(e){ return false; }
 }
@@ -226,6 +310,7 @@ function renderMemoList(){
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
       <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
     </div>
+    <div id="memoSyncNote"></div>
     ${folderPanelOpen ? `<div class="memo-folder-panel">
       <div class="memo-folder-row">
         <div><b>Memo folder</b> (saving and loading the Word files)
@@ -256,6 +341,7 @@ function renderMemoList(){
       </div>` : `<div class="overview-empty">${q ? 'No memos match the search' : 'No memos yet -- click "+ New Memo" to write the first one'}</div>`)}
   `;
   folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
+  memoSyncNotice();
   loadMemoDir().then(h => { const b = card.querySelector('[data-role="memo-folder"]'); if(b && !h) b.textContent = 'Choose'; });
   memoWebFolder().then(v => {
     const n = document.getElementById('memoWebNote');

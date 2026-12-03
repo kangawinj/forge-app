@@ -7089,3 +7089,5 @@
 .memo-folder-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-size:13px;}
 .memo-folder-row + .memo-folder-row{border-top:1px solid var(--border, #e5e7eb);}
 .memo-folder-row .memo-folder-note{margin:2px 0 0;}
+.memo-sync-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;margin:0 0 10px;}
+.memo-sync-note .btn{margin-left:auto;}
