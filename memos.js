@@ -1,0 +1,350 @@
+// Memo page: Meeting Memos kept in Forge (so the team can list, search and reopen them) and written out as a Word file in the
+// team's own "Meeting Memo" form (see memos-docx.js). In Chrome / Edge the file is saved straight into a folder picked once
+// (e.g. 00_R&D Sharing\03_Documents\Memo, which OneDrive syncs); other browsers download it instead.
+//
+// Firestore: memos/{id} (the memo) and memoPhotos/{id} (one photo per document, { memoId, dataUrl, caption, order }) -- the
+// photos are kept apart so a memo with several pictures never reaches Firestore's 1 MB per document limit.
+import {
+  escapeHtml, icon, db, currentUser, uid, logActivityEvent, showCloudError, resizeImageFile, mainFeatureView,
+  playContentTransition, requestAuthConfirm, canDeleteRecord, deleteNotAllowedMessage, formatActivityDateTime, bangkokTodayStr
+} from './app.js';
+import {
+  collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { buildMemoDocx, memoFileName, memoDateText } from './memos-docx.js';
+
+const memosCol = collection(db, 'memos');
+const memoPhotosCol = collection(db, 'memoPhotos');
+let memos = [];
+let memosLoaded = false;
+export let unsubscribeMemos = null;
+let editing = null;          // the memo being written / edited (a copy), or null
+let editingPhotos = [];      // [{ id, dataUrl, caption, isNew }]
+let removedPhotoIds = [];
+let memoSearch = '';
+const AUTHOR_KEY = 'forgeMemoAuthor';
+
+export function attachMemosListener(){
+  unsubscribeMemos = onSnapshot(memosCol, snap => {
+    memos = snap.docs.map(d => d.data());
+    memosLoaded = true;
+    if(mainFeatureView === 'memos' && !editing) renderMemoList();
+  }, err => {
+    console.error('Forge: memos listener error', err);
+    showCloudError('Failed to load memos from Firebase: ' + err.message);
+  });
+}
+export function resetMemosState(){
+  if(unsubscribeMemos){ unsubscribeMemos(); unsubscribeMemos = null; }
+  memos = []; memosLoaded = false; editing = null; editingPhotos = []; removedPhotoIds = [];
+}
+
+/* ---------- the folder the Word files go into (File System Access API; Chrome / Edge on a computer) ---------- */
+const canPickFolder = () => typeof window.showDirectoryPicker === 'function';
+function idb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('forge-memo', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('handles');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(key){
+  try{ const d = await idb(); return await new Promise(res => { const q = d.transaction('handles').objectStore('handles').get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
+  catch(e){ return null; }
+}
+async function idbSet(key, val){
+  try{ const d = await idb(); await new Promise(res => { const t = d.transaction('handles', 'readwrite'); t.objectStore('handles').put(val, key); t.oncomplete = res; t.onerror = res; }); }
+  catch(e){ /* storage blocked: the folder is asked for again next time */ }
+}
+let memoDir = null;
+async function loadMemoDir(){ if(!memoDir) memoDir = await idbGet('memoDir'); return memoDir; }
+async function pickMemoDir(){
+  const h = await window.showDirectoryPicker({ id: 'forge-memo', mode: 'readwrite', startIn: 'documents' });
+  memoDir = h;
+  await idbSet('memoDir', h);
+  return h;
+}
+// the saved folder, with write permission (asks the browser if needed -- call it straight from a click)
+async function memoDirReady(){
+  let h = await loadMemoDir();
+  if(!h) h = await pickMemoDir();
+  let perm = await h.queryPermission({ mode: 'readwrite' });
+  if(perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' });
+  if(perm !== 'granted') throw new Error('Permission to write into the Memo folder was not given');
+  return h;
+}
+async function fileExists(dir, name){
+  try{ await dir.getFileHandle(name); return true; }catch(e){ return false; }
+}
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/* ---------- page ---------- */
+export function mountMemosView(){
+  const main = document.getElementById('mainArea');
+  main.classList.remove('main-wide', 'trials-a4-width');
+  main.innerHTML = `
+    <div class="main-header">
+      <div class="section-title-display">${icon('clipboard-check', 24)} Memo</div>
+    </div>
+    <div class="card" id="memoCard"></div>
+  `;
+  editing = null;
+  renderMemoList();
+  playContentTransition(main);
+}
+
+async function folderLabel(){
+  if(!canPickFolder()) return 'This browser downloads the Word file (open Forge in Chrome or Edge to save straight into the Memo folder)';
+  const h = await loadMemoDir();
+  return h ? `Word files are saved into the folder: <b>${escapeHtml(h.name)}</b>` : 'No folder chosen yet -- the first Save asks for the Memo folder';
+}
+
+function renderMemoList(){
+  const card = document.getElementById('memoCard');
+  if(!card) return;
+  const q = memoSearch.trim().toLowerCase();
+  const list = memos
+    .filter(m => !q || [m.topic, m.companyName, m.companyAddress, m.participants, m.author, m.detail, m.fileName, memoDateText(m.date)].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+  card.innerHTML = `
+    <div class="memo-toolbar">
+      <button class="btn btn-primary btn-sm" data-role="memo-new">+ New Memo</button>
+      <input type="search" class="memo-search" id="memoSearch" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
+      ${canPickFolder() ? '<button type="button" class="btn btn-sm" data-role="memo-folder">Choose Memo folder</button>' : ''}
+    </div>
+    <div class="memo-folder-note" id="memoFolderNote"></div>
+    ${!memosLoaded ? '<div class="overview-empty">Loading memos...</div>' : (list.length ? `
+      <div style="overflow-x:auto;">
+        <table class="compare-table memo-table">
+          <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th>Word file</th><th></th></tr></thead>
+          <tbody>${list.map(m => `
+            <tr data-memo-id="${escapeHtml(m.id)}">
+              <td style="white-space:nowrap;">${escapeHtml(memoDateText(m.date))}</td>
+              <td><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a></td>
+              <td>${escapeHtml(m.companyName || '')}</td>
+              <td>${escapeHtml(m.author || '')}</td>
+              <td class="memo-file">${m.fileName ? `${escapeHtml(m.fileName)}<div class="memo-file-meta">${m.fileFolder ? 'in ' + escapeHtml(m.fileFolder) + ' · ' : ''}${m.fileSavedAt ? escapeHtml(formatActivityDateTime(m.fileSavedAt)) : ''}${m.fileSavedBy ? ' · ' + escapeHtml(m.fileSavedBy) : ''}</div>` : '<span class="memo-file-meta">Not saved as a file yet</span>'}</td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
+                <button class="btn btn-sm" data-role="memo-word" title="Create the Word file again from what is saved">${icon('download', 14)} Word</button>
+                <button class="btn btn-sm btn-danger" data-role="memo-delete">${icon('x', 14)}</button>
+              </td>
+            </tr>`).join('')}</tbody>
+        </table>
+      </div>` : `<div class="overview-empty">${q ? 'No memos match the search' : 'No memos yet -- click "+ New Memo" to write the first one'}</div>`)}
+  `;
+  folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
+  card.querySelector('[data-role="memo-new"]').addEventListener('click', () => openMemoForm(null));
+  card.querySelector('[data-role="memo-folder"]')?.addEventListener('click', async () => {
+    try{ await pickMemoDir(); renderMemoList(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
+  });
+  const search = card.querySelector('#memoSearch');
+  let timer = null;
+  search.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      memoSearch = search.value;
+      renderMemoList();
+      const again = document.getElementById('memoSearch');
+      if(again){ again.focus(); const n = again.value.length; try{ again.setSelectionRange(n, n); }catch(e){ /* not a text box */ } }
+    }, 200);
+  });
+  card.querySelectorAll('tr[data-memo-id]').forEach(tr => {
+    const m = memos.find(x => x.id === tr.dataset.memoId);
+    tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
+    tr.querySelector('[data-role="memo-word"]').addEventListener('click', e => saveWordFile(m, null, e.currentTarget));
+    tr.querySelector('[data-role="memo-delete"]').addEventListener('click', () => deleteMemo(m));
+  });
+}
+
+async function loadPhotos(memoId){
+  const snap = await getDocs(query(memoPhotosCol, where('memoId', '==', memoId)));
+  return snap.docs.map(d => d.data()).sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+
+async function openMemoForm(m){
+  editing = m ? { ...m } : {
+    id: uid(), topic: '', date: bangkokTodayStr(), author: (() => { try{ return localStorage.getItem(AUTHOR_KEY) || ''; }catch(e){ return ''; } })(),
+    companyName: '', companyAddress: '', participants: '', detail: '', fileName: '', createdBy: currentUser?.email || '', createdAt: Date.now()
+  };
+  editingPhotos = [];
+  removedPhotoIds = [];
+  renderMemoForm(true);
+  if(m){
+    try{ editingPhotos = (await loadPhotos(m.id)).map(p => ({ ...p, isNew: false })); }
+    catch(e){ console.error('Forge: memo photos', e); }
+    renderMemoForm(false);
+  }
+}
+
+function readForm(){
+  const card = document.getElementById('memoCard');
+  card.querySelectorAll('[data-memo-field]').forEach(el => { editing[el.dataset.memoField] = el.value; });
+  card.querySelectorAll('.memo-photo-caption').forEach(el => { const p = editingPhotos.find(x => x.id === el.dataset.photoId); if(p) p.caption = el.value.trim(); });
+}
+
+function renderMemoForm(loadingPhotos){
+  const card = document.getElementById('memoCard');
+  if(!card || !editing) return;
+  const f = (label, field, type, ph) => `<div class="field"><label>${label}</label><input type="${type || 'text'}" data-memo-field="${field}" value="${escapeHtml(editing[field] || '')}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''} ${field === 'companyName' ? 'list="customerDatalist"' : ''}></div>`;
+  const area = (label, field, rows, ph) => `<div class="field"><label>${label}</label><textarea data-memo-field="${field}" rows="${rows}" ${ph ? `placeholder="${escapeHtml(ph)}"` : ''}>${escapeHtml(editing[field] || '')}</textarea></div>`;
+  card.innerHTML = `
+    <div class="memo-form-head">
+      <div class="memo-form-title">${memos.some(x => x.id === editing.id) ? 'Edit Memo' : 'New Memo'}</div>
+      <div class="memo-form-file">Word file: <b>${escapeHtml(memoFileName(editing))}</b></div>
+    </div>
+    <div class="memo-grid">
+      <div style="grid-column:span 2;">${f('Topic *', 'topic', 'text', 'e.g. Factory visit with KF108 to explore new products')}</div>
+      ${f('Date', 'date', 'date')}
+      ${f('By (name for the file, e.g. BAZZ)', 'author', 'text', 'e.g. BAZZ')}
+      <div style="grid-column:span 2;">${f('Company Name', 'companyName', 'text', 'e.g. Prosper Foods Industry, Ltd.')}</div>
+      <div style="grid-column:span 2;">${area('Address', 'companyAddress', 2, 'Company address')}</div>
+      <div style="grid-column:span 4;">${area('Participants (one per line)', 'participants', 6, 'Company name\n1. Mr. ... - Position\n2. Ms. ... - Position')}</div>
+      <div style="grid-column:span 4;">${area('Detail', 'detail', 16, '# Purpose of the Visit\nTo tour the factory...\n\n# Visit Details\n- Diced mango in plain water\n  - a sub-point\n1. First step\n2. Second step\n**Bold words** are bold')}
+        <div class="field-hint">In the Word file: a line starting with <b># </b> is a heading, <b>- </b> a bullet (2 spaces before it = a sub-bullet), <b>1. </b> a numbered list, and <b>**words**</b> are bold.</div>
+      </div>
+    </div>
+    <div class="field" style="margin-top:6px;">
+      <label>Photos (optional) -- two per row at the end of the Word file</label>
+      <label class="btn btn-sm">+ Add photos<input type="file" accept="image/*" multiple hidden data-role="memo-photo-input"></label>
+      <div class="memo-photos">${loadingPhotos && memos.some(x => x.id === editing.id) ? '<span class="memo-file-meta">Loading photos...</span>' : editingPhotos.map(p => `
+        <div class="memo-photo">
+          <img src="${escapeHtml(p.dataUrl)}" alt="">
+          <button type="button" class="proj-extra-thumb-x" data-role="memo-photo-remove" data-photo-id="${escapeHtml(p.id)}" title="Remove this photo">&times;</button>
+          <input type="text" class="memo-photo-caption" data-photo-id="${escapeHtml(p.id)}" value="${escapeHtml(p.caption || '')}" placeholder="Caption">
+        </div>`).join('')}</div>
+    </div>
+    <div class="memo-actions">
+      <button type="button" class="btn btn-sm" data-role="memo-cancel">Cancel</button>
+      <button type="button" class="btn btn-sm" data-role="memo-save-only">Save in Forge only</button>
+      <button type="button" class="btn btn-primary btn-sm" data-role="memo-save">${icon('save', 14)} Save + Word file</button>
+      <span class="memo-folder-note" id="memoFolderNote"></span>
+    </div>
+  `;
+  folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
+  card.querySelectorAll('[data-memo-field]').forEach(el => el.addEventListener('input', () => {
+    editing[el.dataset.memoField] = el.value;
+    const fn = card.querySelector('.memo-form-file b');
+    if(fn) fn.textContent = memoFileName(editing);
+  }));
+  card.querySelector('[data-role="memo-photo-input"]').addEventListener('change', async e => {
+    readForm();
+    for(const file of [...e.target.files]){
+      try{ editingPhotos.push({ id: uid(), dataUrl: await resizeImageFile(file, 1280), caption: '', isNew: true }); }
+      catch(err){ alert(err.message || 'Could not read that image file'); }
+    }
+    renderMemoForm(false);
+  });
+  card.querySelectorAll('[data-role="memo-photo-remove"]').forEach(b => b.addEventListener('click', () => {
+    readForm();
+    const p = editingPhotos.find(x => x.id === b.dataset.photoId);
+    if(p && !p.isNew) removedPhotoIds.push(p.id);
+    editingPhotos = editingPhotos.filter(x => x.id !== b.dataset.photoId);
+    renderMemoForm(false);
+  }));
+  card.querySelector('[data-role="memo-cancel"]').addEventListener('click', () => { editing = null; renderMemoList(); });
+  card.querySelector('[data-role="memo-save-only"]').addEventListener('click', e => saveMemo(false, e.currentTarget));
+  card.querySelector('[data-role="memo-save"]').addEventListener('click', e => saveMemo(true, e.currentTarget));
+}
+
+async function saveMemo(withFile, btn){
+  readForm();
+  const m = editing;
+  if(!m.topic.trim()){ alert('Please fill in the Topic first'); return; }
+  btn.disabled = true;
+  try{
+    // ask for the folder first, while the click still counts as the person's own action (the browser requires that)
+    let dir = null;
+    if(withFile && canPickFolder()){
+      try{ dir = await memoDirReady(); }
+      catch(e){ if(e.name === 'AbortError'){ btn.disabled = false; return; } throw e; }
+    }
+    try{ if(m.author) localStorage.setItem(AUTHOR_KEY, m.author.trim()); }catch(e){ /* storage blocked */ }
+    const isNew = !memos.some(x => x.id === m.id);
+    const record = {
+      id: m.id, topic: m.topic.trim(), date: m.date || '', author: (m.author || '').trim(),
+      companyName: (m.companyName || '').trim(), companyAddress: (m.companyAddress || '').trim(),
+      participants: m.participants || '', detail: m.detail || '',
+      photoCount: editingPhotos.length,
+      fileName: m.fileName || '', fileFolder: m.fileFolder || '', fileSavedAt: m.fileSavedAt || 0, fileSavedBy: m.fileSavedBy || '',
+      createdBy: m.createdBy || currentUser?.email || '', createdAt: m.createdAt || Date.now(),
+      updatedBy: currentUser?.email || '', updatedAt: Date.now()
+    };
+    await setDoc(doc(memosCol, record.id), record);
+    for(const id of removedPhotoIds) await deleteDoc(doc(memoPhotosCol, id));
+    for(let i = 0; i < editingPhotos.length; i++){
+      const p = editingPhotos[i];
+      await setDoc(doc(memoPhotosCol, p.id), { id: p.id, memoId: record.id, dataUrl: p.dataUrl, caption: p.caption || '', order: i, createdBy: p.createdBy || currentUser?.email || '', createdAt: p.createdAt || Date.now() });
+    }
+    removedPhotoIds = [];
+    editingPhotos.forEach(p => { p.isNew = false; });
+    logActivityEvent(isNew ? 'created' : 'updated', 'memo', record.topic);
+    if(withFile) await saveWordFile(record, editingPhotos, null, dir);
+    editing = null;
+    renderMemoList();
+  }catch(err){
+    console.error('Forge: save memo', err);
+    alert('Could not save: ' + (err.message || err));
+    btn.disabled = false;
+  }
+}
+
+// Writes the Word file of a saved memo: into the Memo folder (Chrome / Edge) or as a download. photos: null = load them.
+async function saveWordFile(m, photos, btn, dirReady){
+  if(btn) btn.disabled = true;
+  try{
+    let dir = dirReady || null;
+    if(!dir && canPickFolder()){
+      try{ dir = await memoDirReady(); }
+      catch(e){ if(e.name === 'AbortError'){ if(btn) btn.disabled = false; return; } throw e; }
+    }
+    const pics = photos || await loadPhotos(m.id);
+    const blob = await buildMemoDocx(m, pics);
+    const name = memoFileName(m);
+    if(dir){
+      // a different memo's file with the same name is not overwritten without asking
+      if(name !== m.fileName && await fileExists(dir, name) && !confirm(`"${name}" is already in the ${dir.name} folder. Replace it?`)){ if(btn) btn.disabled = false; return; }
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(blob);
+      await w.close();
+      // the topic / date / name changed: the file under the old name is left as it was unless the person removes it
+      if(m.fileName && m.fileName !== name && await fileExists(dir, m.fileName) && confirm(`The file name changed.\nRemove the old file "${m.fileName}" from the ${dir.name} folder?`)){
+        try{ await dir.removeEntry(m.fileName); }catch(e){ alert('Could not remove the old file: ' + e.message); }
+      }
+    }else{
+      downloadBlob(blob, name);
+    }
+    const update = { ...m, fileName: name, fileFolder: dir ? dir.name : 'Downloads', fileSavedAt: Date.now(), fileSavedBy: currentUser?.email || '' };
+    delete update.photos;
+    await setDoc(doc(memosCol, m.id), update);
+    if(!editing) renderMemoList();
+  }catch(err){
+    console.error('Forge: memo Word file', err);
+    alert('Could not create the Word file: ' + (err.message || err));
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+
+function deleteMemo(m){
+  if(!m) return;
+  if(!canDeleteRecord(m)){ alert(deleteNotAllowedMessage('memo', m)); return; }
+  if(!confirm(`Delete the memo "${m.topic || 'Untitled memo'}" from Forge?\n\nThe Word file in the Memo folder is not touched.`)) return;
+  requestAuthConfirm('Confirm Identity to Delete', 'Enter your password to delete this memo.', async () => {
+    try{
+      for(const p of await loadPhotos(m.id)) await deleteDoc(doc(memoPhotosCol, p.id));
+      await deleteDoc(doc(memosCol, m.id));
+      logActivityEvent('deleted', 'memo', m.topic || 'Untitled memo');
+    }catch(err){
+      alert('Could not delete: ' + (err.message || err));
+    }
+  });
+}

@@ -101,6 +101,14 @@ service cloud.firestore {
       allow read, create, update: if isAllowedUser();
       allow delete: if canDeleteOwn();
     }
+    // Meeting Memos (memos.js) and their photos, one photo per document
+    match /memos/{memoId} {
+      allow read, create, update: if isAllowedUser();
+      allow delete: if canDeleteOwn();
+    }
+    match /memoPhotos/{photoId} {
+      allow read, create, update, delete: if isAllowedUser();
+    }
     // A full snapshot of a deleted Recipe/Ingredient/Product/Project/Trial/
     // Sample Submission, kept for 30 days so a delete can be undone from
     // the Trash screen (see moveToTrash/restoreFromTrash in app.js) --

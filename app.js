@@ -70,6 +70,7 @@ import {
   mountSampleSubmissionsView, attachSampleSubmissionsListener,
   unsubscribeSubmissions, resetSampleSubmissionsState
 } from './sampleSubmissions.js';
+import { mountMemosView, attachMemosListener, unsubscribeMemos, resetMemosState } from './memos.js';
 import {
   metaLists, metaItemName, productTypeCode, mountRefListsView, attachMetaListsListener,
   unsubscribeMetaLists, resetRefListsState, FOOD_ALLERGEN_COLUMNS
@@ -299,6 +300,7 @@ export const MODULE_PERMISSIONS = [
   { key: 'materials', label: 'Ingredients', navBtnId: 'btnOpenMaterialLibSidebar' },
   { key: 'productList', label: 'Products', navBtnId: 'btnOpenProductsTab' },
   { key: 'sampleSubmissions', label: 'Sample Submissions', navBtnId: 'btnOpenSampleSubmissionsTab' },
+  { key: 'memos', label: 'Memo', navBtnId: 'btnOpenMemos' },
   { key: 'refLists', label: 'Reference Lists', navBtnId: 'btnOpenRefLists' }
 ];
 // Missing/undefined defaults to true (granted) so existing approved users
@@ -826,7 +828,7 @@ function initCompareView(){
 // recipe (e.g. the Ingredient Library button) leaves currentId untouched,
 // so closing the feature naturally resumes that recipe instead of bouncing
 // to home.
-export let mainFeatureView = null; // null | 'recipesList' | 'compare' | 'materials' | 'productList' | 'sampleSubmissions' | 'refLists' | 'projects' | 'trials' | 'bdPricing'
+export let mainFeatureView = null; // null | 'recipesList' | 'compare' | 'materials' | 'productList' | 'sampleSubmissions' | 'memos' | 'refLists' | 'projects' | 'trials' | 'bdPricing'
 // Lets a split module (e.g. projects.js's own nav-button wiring) change
 // mainFeatureView from outside app.js — a plain `mainFeatureView = ...`
 // assignment in an importing module isn't possible, since ES modules
@@ -1081,12 +1083,20 @@ function initSampleSubmissionsView(){
   };
   document.getElementById('btnOpenSampleSubmissionsTab').addEventListener('click', () => guardNavigation(openSampleSubmissionsView));
 }
+function initMemosView(){
+  const openMemosView = () => {
+    mainFeatureView = 'memos';
+    renderMain();
+    renderSidebar();
+  };
+  document.getElementById('btnOpenMemos').addEventListener('click', () => guardNavigation(openMemosView));
+}
 
 
 /* ---------- Sidebar ---------- */
 const FEATURE_VIEW_BUTTON_IDS = {
   compare: 'btnCompare', materials: 'btnOpenMaterialLibSidebar', productList: 'btnOpenProductsTab',
-  sampleSubmissions: 'btnOpenSampleSubmissionsTab',
+  sampleSubmissions: 'btnOpenSampleSubmissionsTab', memos: 'btnOpenMemos',
   refLists: 'btnOpenRefLists', projects: 'btnOpenProjects', trials: 'btnOpenTrials',
   bdPricing: 'btnOpenBdPricing'
 };
@@ -1371,6 +1381,7 @@ const FEATURE_VIEW_MOUNTERS = {
   materials: mountMaterialsView,
   productList: mountProductsView,
   sampleSubmissions: mountSampleSubmissionsView,
+  memos: mountMemosView,
   refLists: mountRefListsView,
   projects: mountProjectsView,
   trials: mountTrialsView,
@@ -1592,6 +1603,7 @@ initBdPricingView();
 initMaterialLibrary();
 initProductsView();
 initSampleSubmissionsView();
+initMemosView();
 initProjectsModal();
 initMuAttachmentPreviewModal();
 initTrialsView();
@@ -1801,6 +1813,7 @@ function unlockAppAfterApproval(){
   if(!unsubscribeMaterials) attachMaterialsListener();
   if(!unsubscribeProducts) attachProductsListener();
   if(!unsubscribeSubmissions) attachSampleSubmissionsListener();
+  if(!unsubscribeMemos) attachMemosListener();
   if(!unsubscribeMetaLists) attachMetaListsListener();
   if(!unsubscribeProjects) attachProjectsListener();
   if(!unsubscribeTrials) attachTrialsListener();
@@ -1881,6 +1894,7 @@ onAuthStateChanged(auth, user => {
     resetMaterialsState();
     resetProductsState();
     resetSampleSubmissionsState();
+    resetMemosState();
     resetRefListsState();
     resetProjectsState();
     resetBdPricingState();

@@ -1,0 +1,180 @@
+// Builds the Word file of a Memo from the team's own "Meeting Memo" form (templates/meeting-memo-form.docx, a copy of
+// 000000_Meeting Memo Form.docx): the header table gets Topic / Date / Company Name, Address / Participants (+ a Detail row,
+// like the memos written by hand), and the Detail text and the photos go underneath it.
+//
+// Detail text, one line per paragraph:
+//   # Heading            -> bold, underlined heading
+//   - item / * item      -> bullet; indent with 2 spaces per level for a sub-bullet
+//   1. item              -> numbered list (consecutive lines are one list, starting at 1)
+//   **bold** anywhere    -> bold words
+//   an empty line        -> an empty paragraph
+// Everything else is a normal paragraph. Photos (with an optional caption) go two per row at the end under "Photos".
+
+let jszipPromise = null;
+function loadJSZip(){
+  if(window.JSZip) return Promise.resolve(window.JSZip);
+  if(!jszipPromise) jszipPromise = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    s.onload = () => res(window.JSZip);
+    s.onerror = () => { jszipPromise = null; rej(new Error('could not load the zip library')); };
+    document.head.appendChild(s);
+  });
+  return jszipPromise;
+}
+
+const FONT = '<w:rFonts w:ascii="Angsana New" w:hAnsi="Angsana New" w:cs="Angsana New"/>';
+const xml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// "2026-11-19" -> "19/11/2026"
+export function memoDateText(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+// 20261119_Meeting Memo_BAZZ_Visited Prosper Foods.docx -- the same naming as the files already in the Memo folder
+export function memoFileName(memo){
+  const d = (memo.date || '').replace(/-/g, '') || '00000000';
+  const clean = s => String(s || '').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  let name = [d, 'Meeting Memo', clean(memo.author), clean(memo.topic)].filter(Boolean).join('_');
+  if(name.length > 180) name = name.slice(0, 180).trim();
+  return name + '.docx';
+}
+
+// runs of one line, with **bold** parts
+function runs(text, { size = 32, bold = false, underline = false, italic = false } = {}){
+  const parts = String(text).split(/(\*\*[^*]+\*\*)/g).filter(p => p !== '');
+  if(!parts.length) parts.push('');
+  return parts.map(p => {
+    const b = bold || /^\*\*[^*]+\*\*$/.test(p);
+    const t = /^\*\*[^*]+\*\*$/.test(p) ? p.slice(2, -2) : p;
+    return `<w:r><w:rPr>${FONT}${b ? '<w:b/><w:bCs/>' : ''}${italic ? '<w:i/><w:iCs/>' : ''}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>${underline ? '<w:u w:val="single"/>' : ''}</w:rPr><w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
+  }).join('');
+}
+const para = (text, opt = {}, pPr = '') => `<w:p><w:pPr>${pPr}<w:rPr>${FONT}<w:sz w:val="${opt.size || 32}"/><w:szCs w:val="${opt.size || 32}"/></w:rPr></w:pPr>${text === '' ? '' : runs(text, opt)}</w:p>`;
+
+// the Detail text as Word paragraphs; numbered lists get their own numbering instances (returned so they can be added)
+function detailXml(detail, nextNumId){
+  const out = [], nums = [];
+  let listNum = null;
+  String(detail || '').replace(/\r/g, '').split('\n').forEach(raw => {
+    const line = raw.replace(/\t/g, '  ');
+    const trimmed = line.trim();
+    const indent = Math.min(2, Math.floor((line.length - line.trimStart().length) / 2));
+    let m;
+    if(!(m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))) listNum = null;
+    if(trimmed === ''){ out.push(para('')); return; }
+    if((m = /^#{1,3}\s+(.*)$/.exec(trimmed))){ out.push(para(m[1], { bold: true, underline: true }, '<w:spacing w:before="120"/>')); return; }
+    if((m = /^[-*•]\s+(.*)$/.exec(trimmed))){
+      out.push(para(m[1], {}, `<w:numPr><w:ilvl w:val="${indent}"/><w:numId w:val="12"/></w:numPr>`));   // numId 12 = the form's bullet list
+      return;
+    }
+    if((m = /^(\d+)[.)]\s+(.*)$/.exec(trimmed))){
+      if(listNum === null){ listNum = nextNumId + nums.length; nums.push(listNum); }
+      out.push(para(m[2], {}, `<w:numPr><w:ilvl w:val="${indent}"/><w:numId w:val="${listNum}"/></w:numPr>`));
+      return;
+    }
+    out.push(para(trimmed));
+  });
+  return { xml: out.join(''), nums };
+}
+
+function imageSize(dataUrl){
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
+    img.onerror = () => resolve({ w: 4, h: 3 });
+    img.src = dataUrl;
+  });
+}
+function drawingXml(rid, n, cx, cy){
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${2000 + n}" name="Photo ${n}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${2000 + n}" name="photo${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+
+// the value cell of the header-table row whose label matches: its empty paragraph is replaced by `lines`
+function fillRow(doc, labelRe, lines, size){
+  const rows = doc.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
+  const row = rows.find(r => labelRe.test((r.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).join('').replace(/<[^>]+>/g, '')));
+  if(!row) return doc;
+  const cells = row.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || [];
+  if(cells.length < 2) return doc;
+  const cell = cells[1];
+  const tcPr = (cell.match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/) || [''])[0];
+  const body = (lines.length ? lines : ['']).map(l => para(l, { size })).join('');
+  const newRow = row.replace(cell, () => `<w:tc>${tcPr}${body}</w:tc>`);   // function forms: the text may contain "$"
+  return doc.replace(row, () => newRow);
+}
+
+// memo: { topic, date, companyName, companyAddress, participants, detail }; photos: [{ dataUrl, caption }]
+export async function buildMemoDocx(memo, photos){
+  const JSZip = await loadJSZip();
+  const res = await fetch('templates/meeting-memo-form.docx', { cache: 'no-cache' });
+  if(!res.ok) throw new Error('The Meeting Memo form (templates/meeting-memo-form.docx) could not be loaded');
+  const zip = await JSZip.loadAsync(await res.arrayBuffer());
+  let doc = await zip.file('word/document.xml').async('string');
+  let rels = await zip.file('word/_rels/document.xml.rels').async('string');
+  let types = await zip.file('[Content_Types].xml').async('string');
+  let numbering = zip.file('word/numbering.xml') ? await zip.file('word/numbering.xml').async('string') : null;
+  const lines = v => String(v || '').replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+
+  doc = fillRow(doc, /^Topic:/, lines(memo.topic), 28);
+  doc = fillRow(doc, /^Date:/, [memoDateText(memo.date)], 28);
+  doc = fillRow(doc, /^Company Name/, [...lines(memo.companyName), ...lines(memo.companyAddress)], 28);
+  doc = fillRow(doc, /^Participants/, lines(memo.participants), 28);
+  // a "Detail:" row under Participants, as on the memos written by hand
+  const rows = doc.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
+  const partRow = rows.find(r => /Participants/.test(r));
+  if(partRow){
+    const cells = partRow.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || [];
+    if(cells.length >= 2){
+      const head = partRow.slice(0, partRow.indexOf('<w:tc>'));
+      const label = cells[0].replace('<w:t>Participants</w:t>', '<w:t>Detail</w:t>');
+      const tcPr = (cells[1].match(/<w:tcPr>[\s\S]*?<\/w:tcPr>/) || [''])[0];
+      const detailRow = (head + label + `<w:tc>${tcPr}${para('', { size: 28 })}</w:tc></w:tr>`)
+        .replace(/ w14:paraId="[0-9A-F]+"/g, '').replace(/ w14:textId="[0-9A-F]+"/g, '');
+      doc = doc.replace(partRow, () => partRow + detailRow);
+    }
+  }
+
+
+  // Detail paragraphs (numbered lists get numbering instances 100, 101, ... based on the form's decimal list)
+  const det = detailXml(memo.detail, 100);
+  if(det.nums.length && numbering){
+    const add = det.nums.map(id => `<w:num w:numId="${id}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join('');
+    numbering = numbering.replace('</w:numbering>', add + '</w:numbering>');
+    zip.file('word/numbering.xml', numbering);
+  }
+
+  // photos, two per row in a borderless table, each with its caption under it
+  let photoXml = '';
+  const usable = (photos || []).filter(p => p && /^data:image\/(jpeg|jpg|png);base64,/.test(p.dataUrl || ''));
+  if(usable.length){
+    const MAX_W = 2.95 * 914400, MAX_H = 2.6 * 914400;   // EMU: about 7.5 x 6.6 cm per photo
+    const cellsXml = [];
+    for(let i = 0; i < usable.length; i++){
+      const p = usable[i];
+      const ext = /^data:image\/png/.test(p.dataUrl) ? 'png' : 'jpeg';
+      const n = i + 1, rid = `rIdMemoPhoto${n}`;
+      zip.file(`word/media/memo_photo_${n}.${ext}`, p.dataUrl.split(',')[1], { base64: true });
+      rels = rels.replace('</Relationships>', `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/memo_photo_${n}.${ext}"/></Relationships>`);
+      if(!new RegExp(`Extension="${ext}"`, 'i').test(types)) types = types.replace('<Default ', `<Default Extension="${ext}" ContentType="image/${ext}"/><Default `);
+      const { w, h } = await imageSize(p.dataUrl);
+      const k = Math.min(MAX_W / w, MAX_H / h);
+      const cx = Math.round(w * k), cy = Math.round(h * k);
+      cellsXml.push(`<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${drawingXml(rid, n, cx, cy)}</w:p>${para(p.caption ? `${n}. ${p.caption}` : `${n}.`, { size: 28, italic: true }, '<w:jc w:val="center"/>')}</w:tc>`);
+    }
+    if(cellsXml.length % 2) cellsXml.push(`<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>${para('')}</w:tc>`);
+    const none = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/>';
+    let trs = '';
+    for(let i = 0; i < cellsXml.length; i += 2) trs += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cellsXml[i]}${cellsXml[i + 1]}</w:tr>`;
+    photoXml = para('Photos', { bold: true, underline: true }, '<w:spacing w:before="240"/>')
+      + `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${none}</w:tblBorders><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="4680"/><w:gridCol w:w="4680"/></w:tblGrid>${trs}</w:tbl>`
+      + para('');
+  }
+
+  // what came after the table (one empty paragraph) becomes the Detail text and the photos
+  doc = doc.replace(/(<\/w:tbl>)([\s\S]*?)(<w:sectPr)/, (all, endTbl, between, sect) => `${endTbl}${det.xml || para('')}${photoXml}${sect}`);
+  zip.file('word/document.xml', doc);
+  zip.file('word/_rels/document.xml.rels', rels);
+  zip.file('[Content_Types].xml', types);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
