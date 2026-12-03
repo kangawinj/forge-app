@@ -971,6 +971,7 @@ export const CHANGELOG = [
   { version: "3.0.929", date: "2026-12-03", note: "Memo Preview: shown as separate pages (Letter size, like the Word form) with the page number at the bottom right of each page (1 of 2, 2 of 2) -- page breaks are close to Word's" },
   { version: "3.0.930", date: "2026-12-03", note: "Memo list: the Word file column is gone (Date, Topic, Company, By, then Preview / Edit); the \"Edited in Word\" note now shows under the topic" },
   { version: "3.0.931", date: "2026-12-03", note: "Memo list: the Topic column takes most of the width so long topics read on fewer lines; Date, Company, By and the buttons are kept narrow" },
+  { version: "3.0.932", date: "2026-12-03", note: "Memo list: the Company column is narrower, leaving more room for the Topic" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
