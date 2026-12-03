@@ -228,12 +228,11 @@ function renderMemoList(){
     </div>
     ${folderPanelOpen ? `<div class="memo-folder-panel">
       <div class="memo-folder-row">
-        <div><b>Save Word files into</b> (this computer)<div class="memo-folder-note" id="memoFolderNote"></div></div>
-        ${canPickFolder() ? '<button type="button" class="btn btn-sm" data-role="memo-folder">Change</button>' : ''}
-      </div>
-      <div class="memo-folder-row">
-        <div><b>The same folder on OneDrive</b> (for Open folder and the Word buttons)<div class="memo-folder-note" id="memoWebNote"></div></div>
-        <button type="button" class="btn btn-sm" data-role="memo-web-link">Change</button>
+        <div><b>Memo folder</b> (saving and loading the Word files)
+          <div class="memo-folder-note" id="memoFolderNote"></div>
+          <div class="memo-folder-note"><span id="memoWebNote"></span> · <a href="#" data-role="memo-web-link">change link</a></div>
+        </div>
+        <button type="button" class="btn btn-sm" data-role="memo-folder">Change</button>
       </div>
     </div>` : ''}
     ${!memosLoaded ? '<div class="overview-empty">Loading memos...</div>' : (list.length ? `
@@ -261,14 +260,21 @@ function renderMemoList(){
   memoWebFolder().then(v => {
     const n = document.getElementById('memoWebNote');
     const f = parseWebFolder(v);
-    if(n) n.innerHTML = f ? `Linked: <b>${escapeHtml(f.path.split('/').pop())}</b> on ${escapeHtml(f.origin.replace(/^https:\/\//, ''))}` : 'Not linked yet -- click Change and paste the folder\'s address from OneDrive in the browser';
+    if(n) n.innerHTML = f ? `On OneDrive: <b>${escapeHtml(f.path.split('/').pop())}</b> (${escapeHtml(f.origin.replace(/^https:\/\//, ''))}) -- for Open folder and the Word buttons` : 'Not linked to OneDrive yet (Open folder and the Word buttons need it)';
   });
   card.querySelector('[data-role="memo-new"]').addEventListener('click', () => openMemoForm(null));
   card.querySelector('[data-role="memo-web-open"]').addEventListener('click', () => openWebFolder());
   card.querySelector('[data-role="memo-folder-settings"]').addEventListener('click', () => { folderPanelOpen = !folderPanelOpen; renderMemoList(); });
-  card.querySelector('[data-role="memo-web-link"]')?.addEventListener('click', async () => { if(await askWebFolder() !== null) renderMemoList(); });
+  card.querySelector('[data-role="memo-web-link"]')?.addEventListener('click', async e => { e.preventDefault(); if(await askWebFolder() !== null) renderMemoList(); });
+  // one Change: the folder on this computer, then its OneDrive link only when none is set or it names another folder
   card.querySelector('[data-role="memo-folder"]')?.addEventListener('click', async () => {
-    try{ await pickMemoDir(); renderMemoList(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
+    try{
+      let name = '';
+      if(canPickFolder()) name = (await pickMemoDir()).name;
+      const f = parseWebFolder(await memoWebFolder());
+      if(!f || (name && f.path.split('/').pop() !== name)) await askWebFolder();
+      renderMemoList();
+    }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
   });
   const search = card.querySelector('#memoSearch');
   let timer = null;

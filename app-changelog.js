@@ -977,6 +977,7 @@ export const CHANGELOG = [
   { version: "3.0.935", date: "2026-12-03", note: "Memo: Open folder (the Memo folder on OneDrive in a new tab) and Folder link buttons next to the search, and a Word button on each memo that opens its Word file in Word for editing (via OneDrive -- the change syncs back to the Memo folder). The folder link is pasted once from the browser's address bar" },
   { version: "3.0.936", date: "2026-12-03", note: "Memo: the two folder buttons (Folder link, Change Memo folder) and the folder note are now one Folder settings button that opens a small panel showing both -- the folder on this computer the Word files are saved into, and the same folder on OneDrive used by Open folder and the Word buttons" },
   { version: "3.0.937", date: "2026-12-03", note: "Memo: the \"Edited in Word\" note now shows for everyone -- a Word edit found by any computer that can read the Memo folder is noted on the memo itself. On a computer without the Memo folder the note (and Edit) says how to bring the changes in" },
+  { version: "3.0.938", date: "2026-12-03", note: "Memo Folder settings: one Memo folder row with one Change button -- it picks the folder on this computer and then asks for its OneDrive link only when none is set or it names a different folder (a small \"change link\" stays for the link alone)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
