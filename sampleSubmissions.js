@@ -335,7 +335,7 @@ export function renderSubmissionsList(){
           <button class="btn btn-sm" data-role="ship-doc" data-kind="packing" title="Packing List for this shipment">${icon('clipboard-check')} Packing List</button>
           <button class="btn btn-sm" data-role="ship-doc" data-kind="invoice" title="Sample Invoice (proforma, no commercial value) for customs">${icon('clipboard-check')} Sample Invoice</button>
           ` : ''}
-          <button class="btn btn-sm btn-danger" data-role="delete-submission">${icon('x')} Delete</button>
+          ${isEditing ? `<button class="btn btn-sm btn-danger" data-role="delete-submission">${icon('x')} Delete</button>` : ''}
         </div>
         <div class="part-body">
           <div class="card-title" style="font-size:13px;">Document and delivery information</div>
@@ -456,7 +456,7 @@ export function renderSubmissionsList(){
       btn.addEventListener('click', () => openShipDoc(migrateSubmission(s), btn.dataset.kind));
     });
 
-    block.querySelector('[data-role="delete-submission"]').addEventListener('click', () => {
+    block.querySelector('[data-role="delete-submission"]')?.addEventListener('click', () => {   // only there while editing
       if(!canDeleteRecord(s)){ alert(deleteNotAllowedMessage('sample submission', s)); return; }
       if(!confirm(`Delete "${submissionLabel(s)}"? This cannot be undone.`)) return;
       requestAuthConfirm(

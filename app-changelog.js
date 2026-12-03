@@ -954,6 +954,7 @@ export const CHANGELOG = [
   { version: "3.0.912", date: "2026-12-03", note: "Company Directory and Contact Directory: the \"+ Add\" button now comes after the search box" },
   { version: "3.0.913", date: "2026-12-03", note: "Reference Lists: every list tab (Destination Countries, Product Types, Units, Cooking Method, Storage Condition, Evaluation Criteria) now works like the Company and Contact Directory -- search box with \"+ Add\" after it; \"+ Add\" unfolds the entry box with Save and Cancel" },
   { version: "3.0.914", date: "2026-12-03", note: "Reference Lists: each entry shows only the Edit button; Save, Cancel, Duplicate and Delete appear once you click Edit" },
+  { version: "3.0.915", date: "2026-12-03", note: "Memo and Sample Submissions: the Delete button only appears after clicking Edit (Memo: inside the edit form; the list keeps Edit and Word). Print, Packing List, Sample Invoice and Word stay available without editing" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

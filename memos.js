@@ -136,7 +136,6 @@ function renderMemoList(){
               <td style="white-space:nowrap;">
                 <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
                 <button class="btn btn-sm" data-role="memo-word" title="Create the Word file again from what is saved">${icon('download', 14)} Word</button>
-                <button class="btn btn-sm btn-danger" data-role="memo-delete">${icon('x', 14)}</button>
               </td>
             </tr>`).join('')}</tbody>
         </table>
@@ -163,7 +162,6 @@ function renderMemoList(){
     const m = memos.find(x => x.id === tr.dataset.memoId);
     tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
     tr.querySelector('[data-role="memo-word"]').addEventListener('click', e => saveWordFile(m, null, e.currentTarget));
-    tr.querySelector('[data-role="memo-delete"]').addEventListener('click', () => deleteMemo(m));
   });
 }
 
@@ -370,6 +368,7 @@ function renderMemoForm(loadingPhotos){
       <button type="button" class="btn btn-sm" data-role="memo-save-only">Save in Forge only</button>
       <button type="button" class="btn btn-primary btn-sm" data-role="memo-save">${icon('save', 14)} Save + Word file</button>
       <span class="memo-folder-note" id="memoFolderNote"></span>
+      ${memos.some(x => x.id === editing.id) ? `<button type="button" class="btn btn-sm btn-danger" data-role="memo-delete" style="margin-left:auto;">${icon('x', 14)} Delete</button>` : ''}
     </div>
   `;
   folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
@@ -411,6 +410,8 @@ function renderMemoForm(loadingPhotos){
     renderMemoForm(false);
   }));
   card.querySelector('[data-role="memo-cancel"]').addEventListener('click', () => { editing = null; renderMemoList(); });
+  // Delete sits in the Edit form only (the list shows just Edit and Word)
+  card.querySelector('[data-role="memo-delete"]')?.addEventListener('click', () => deleteMemo(memos.find(x => x.id === editing.id), () => { editing = null; renderMemoList(); }));
   card.querySelector('[data-role="memo-save-only"]').addEventListener('click', e => saveMemo(false, e.currentTarget));
   card.querySelector('[data-role="memo-save"]').addEventListener('click', e => saveMemo(true, e.currentTarget));
 }
@@ -495,7 +496,7 @@ async function saveWordFile(m, photos, btn, dirReady){
   }
 }
 
-function deleteMemo(m){
+function deleteMemo(m, onDone){
   if(!m) return;
   if(!canDeleteRecord(m)){ alert(deleteNotAllowedMessage('memo', m)); return; }
   if(!confirm(`Delete the memo "${m.topic || 'Untitled memo'}" from Forge?\n\nThe Word file in the Memo folder is not touched.`)) return;
@@ -504,6 +505,7 @@ function deleteMemo(m){
       for(const p of await loadPhotos(m.id)) await deleteDoc(doc(memoPhotosCol(), p.id));
       await deleteDoc(doc(memosCol(), m.id));
       logActivityEvent('deleted', 'memo', m.topic || 'Untitled memo');
+      if(onDone) onDone();
     }catch(err){
       alert('Could not delete: ' + (err.message || err));
     }
