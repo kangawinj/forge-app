@@ -2,8 +2,8 @@
 // builders, and Firestore save/delete -- no DOM rendering. Split out of
 // projects.js -- see projects.js's own top-of-file comment for the
 // overall file split.
-import { escapeHtml, currentUser, uid, projectsCol, PROJECT_STAGES } from './app.js';
-import { setDoc, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { escapeHtml, currentUser, uid, projectsCol, PROJECT_STAGES, db } from './app.js';
+import { setDoc, doc, deleteDoc, collection, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { blankRequirements } from './projects-requirements.js';
 
 
@@ -434,6 +434,7 @@ export function duplicateProject(p){
   return {
     ...p,
     id: uid(),
+    projectCode: '',
     name: (p.name || 'Untitled project').trim() + ' (Copy)',
     status: PROJECT_STATUSES[0],
     requestDate: new Date().toISOString().slice(0,10),
@@ -456,6 +457,76 @@ export function duplicateProject(p){
   };
 }
 
+// ---------- Project Code "PJ-<YYMM>-<NN>" (e.g. PJ-2612-01 = the 1st project of December 2026) ----------
+// Same scheme as the Sample Submission Form No. (SS-YYMM-NN): the month is the project's Request Date (or the month it was
+// created when it has none), the number restarts every month and is issued in a transaction against a per-month counter
+// (projectCounters/m<YYMM>.maxSeq), so two people adding a project at the same moment never get the same code. A code never
+// changes once given and is never handed out again, even if the project is deleted.
+const projectCountersCol = () => collection(db, 'projectCounters');
+const BKK_MONTH = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit' });
+export function projectCodeMonth(p){
+  const m = /^(\d{4})-(\d{2})/.exec(p.requestDate || '');
+  if(m) return m[1].slice(2) + m[2];
+  const [y, mo] = BKK_MONTH.format(new Date(p.createdAt || Date.now())).split('-');
+  return y.slice(2) + mo;
+}
+const projectCodeText = (yymm, seq) => `PJ-${yymm}-${String(seq).padStart(2, '0')}`;
+export const needsProjectCode = p => !!p && !p.projectCode && !p.isUnassignedBucket;
+export const projectCodeHtml = p => p && p.projectCode ? `<span class="proj-code">${escapeHtml(p.projectCode)}</span>` : '';
+// a new project: its code is issued and saved onto it (only that field, so nothing typed meanwhile is overwritten)
+export async function assignProjectCode(p){
+  if(!needsProjectCode(p)) return p ? p.projectCode : '';
+  const yymm = projectCodeMonth(p);
+  const ref = doc(projectCountersCol(), 'm' + yymm);
+  const seq = await runTransaction(db, async tx => {
+    const s = await tx.get(ref);
+    const n = (s.exists() ? (s.data().maxSeq || 0) : 0) + 1;
+    tx.set(ref, { maxSeq: n }, { merge: true });
+    return n;
+  });
+  p.projectCode = projectCodeText(yymm, seq);
+  await setDoc(doc(projectsCol, p.id), { projectCode: p.projectCode }, { merge: true });
+  return p.projectCode;
+}
+// Projects made before codes existed: what they would get, without changing anything -- in Request Date order within each
+// month, carrying on after whatever that month's counter has already reached. [{ p, yymm, code }]
+export async function planProjectCodes(list){
+  const cands = list.filter(needsProjectCode)
+    .sort((a, b) => (a.requestDate || '9999').localeCompare(b.requestDate || '9999') || (a.createdAt || 0) - (b.createdAt || 0));
+  const byMonth = new Map();
+  cands.forEach(p => { const k = projectCodeMonth(p); if(!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(p); });
+  const plan = [];
+  for(const [yymm, ps] of [...byMonth].sort((a, b) => a[0].localeCompare(b[0]))){
+    const snap = await getDoc(doc(projectCountersCol(), 'm' + yymm));
+    let seq = snap.exists() ? (snap.data().maxSeq || 0) : 0;
+    ps.forEach(p => { seq += 1; plan.push({ p, yymm, code: projectCodeText(yymm, seq) }); });
+  }
+  return plan;
+}
+// Does it: one transaction per month (re-reads the counter, so a project added meanwhile cannot get the same code)
+export async function applyProjectCodes(plan){
+  const byMonth = new Map();
+  plan.forEach(x => { if(!byMonth.has(x.yymm)) byMonth.set(x.yymm, []); byMonth.get(x.yymm).push(x); });
+  let done = 0;
+  for(const [yymm, list] of byMonth){
+    const ref = doc(projectCountersCol(), 'm' + yymm);
+    const result = await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      let seq = snap.exists() ? (snap.data().maxSeq || 0) : 0;
+      const out = list.map(x => {
+        seq += 1;
+        const code = projectCodeText(yymm, seq);
+        tx.set(doc(projectsCol, x.p.id), { projectCode: code }, { merge: true });
+        return { x, code };
+      });
+      tx.set(ref, { maxSeq: seq }, { merge: true });
+      return out;
+    });
+    result.forEach(({ x, code }) => { x.p.projectCode = code; done++; });
+  }
+  return done;
+}
+
 export function saveProjectToCloud(p){
   return setDoc(doc(projectsCol, p.id), p);
 }
@@ -472,7 +543,7 @@ export const PROJECT_DIFF_FIELDS = {
   name: 'Project Name', status: 'Status', requestDate: 'Request Date', startDate: 'Start Date', targetEndDate: 'Target / End Date',
   customerName: 'Customer Name', destinationCountry: 'Destination Country', ownerSalesRep: 'Project Owner', factorySalesRep: 'Factory Sales Rep',
   responsiblePerson: 'Responsible Person (PD)', factoryName: 'Factory',
-  initiatedBy: 'Initiated by', cookedStatus: 'Cooked', overview: 'Overview', category: 'Category', reviewed: 'Review completed', priority: 'Priority',
+  projectCode: 'Project Code', initiatedBy: 'Initiated by', cookedStatus: 'Cooked', overview: 'Overview', category: 'Category', reviewed: 'Review completed', priority: 'Priority',
   portionWeightQty: 'Portion Weight Qty', portionWeightUnit: 'Portion Weight Unit', portionPerUnit: 'Portion Per Unit',
   innerPackQty: 'Inner Pack Qty', innerPackWeightUnit: 'Inner Pack Weight Unit', innerPackUnit: 'Inner Pack Unit',
   outerPackQty: 'Outer Pack Qty', outerPackUnit: 'Outer Pack Unit', outerPackContainerUnit: 'Outer Pack Container',

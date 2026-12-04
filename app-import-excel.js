@@ -19,7 +19,7 @@ const TARGETS = [
   { sheet: 'Products',  coll: 'productList',      entity: 'product',  nameOf: d => d.name || d.code || '',   needs: d => !!d.name },
   { sheet: 'Projects',  coll: 'projects',         entity: 'project',  nameOf: d => d.name || '',             needs: d => !!d.name }
 ];
-const SYSTEM_COLS = new Set(['id', 'root_id', 'parent_key', 'key', 'row', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'updatedSession']);
+const SYSTEM_COLS = new Set(['id', 'projectCode', 'root_id', 'parent_key', 'key', 'row', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'updatedSession']);
 const MAX_SHOWN = 150;
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);

@@ -35,6 +35,7 @@ function addSectionTitleBar(ws, title, colSpan){
 }
 
 const COLUMNS = [
+  { header: 'Project Code', key: 'projectCode', width: 13 },
   { header: 'Project Name', key: 'name', width: 26 },
   { header: 'Status', key: 'status', width: 16 },
   { header: 'Requested Date', key: 'requestDate', width: 14 },
@@ -106,13 +107,14 @@ export async function exportProjectsToExcel(projects){
     cell.alignment = { vertical: 'middle' };
   });
 
-  const sorted = [...projects].filter(p => !p.isUnassignedBucket).sort((a,b) => (a.name||'').localeCompare(b.name||''));
+  const sorted = [...projects].filter(p => !p.isUnassignedBucket).sort((a,b) => (a.projectCode || '~').localeCompare(b.projectCode || '~') || (a.name||'').localeCompare(b.name||''));
   sorted.forEach(p => {
     const req = getRequirements(p);
     const lastUpdated = (p.updatedBy && p.updatedAt !== p.createdAt)
       ? `${p.updatedBy}${p.updatedAt ? ' · ' + formatActivityDateTime(p.updatedAt) : ''}`
       : '';
     const row = ws.addRow([
+      p.projectCode || '',
       p.name || '',
       PROJECT_STATUS_LABELS[p.status] || p.status || '',
       p.requestDate || '',

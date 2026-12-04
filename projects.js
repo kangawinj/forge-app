@@ -26,6 +26,7 @@ import {
   projectProgressPct, statusPillHtml, projectNextAction, blankProject, blankFlavor,
   selectTextOnFocus, blankProduct, formatPortionWeight, formatInnerPacking, formatOuterPacking,
   formatProjectMoq, duplicateProject, saveProjectToCloud, deleteProjectFromCloud,
+  assignProjectCode, needsProjectCode, planProjectCodes, applyProjectCodes, projectCodeHtml,
   scheduleProjectSave, PROJECT_DIFF_FIELDS, MU_DIFF_FIELDS, resolveMuCompletedDate,
   blankMonthlySummary, migrateMonthlySummary, composeMonthlyText, monthlyLangsOf, monthlyLangTextareasHtml, readMonthlyLangs,
   PROJECT_CATEGORIES, projectCategoryOf, PROJECT_PRIORITIES, priorityRank, priorityPillHtml
@@ -346,6 +347,7 @@ export function mountProjectsView(){
     <div class="card">
       <button class="btn btn-primary btn-sm" id="btnAddProject" style="margin-bottom:16px;">+ New Project</button>
       <button type="button" class="btn btn-sm" id="btnShareLink" style="margin-bottom:16px;margin-left:8px;" title="Get a link anyone can fill in without logging in">Share Link</button>
+      <button type="button" class="btn btn-sm" id="btnAssignProjectCodes" style="margin-bottom:16px;margin-left:8px;display:none;" title="Give the projects made before Project Codes existed their PJ-YYMM-NN code (in Request Date order)">Give Project Codes</button>
       <button type="button" class="btn btn-sm" id="btnTogglePendingSubmissions" style="margin-bottom:16px;margin-left:8px;">
         Pending Submissions
         <span id="pendingSubmissionsBadge" style="display:${pendingSubmissionsCount ? 'inline-flex' : 'none'};margin-left:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;line-height:16px;">${pendingSubmissionsCount}</span>
@@ -356,7 +358,7 @@ export function mountProjectsView(){
       <div id="projectsDashboard"></div>
       <div id="projectsToolbar" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
         <div class="search-box" style="margin:0;flex:1;min-width:200px;position:relative;">
-          <input type="text" id="projectSearchInput" style="padding-right:28px;" placeholder="Search projects (name, customer, destination, owner, factory...)">
+          <input type="text" id="projectSearchInput" style="padding-right:28px;" placeholder="Search projects (code, name, customer, destination, owner, factory...)">
           <button type="button" class="search-clear-btn" id="btnClearProjectSearch" title="Clear search" style="display:none;">${icon('x', 14)}</button>
         </div>
         <div class="task-tracking-who-filter-wrap" id="projectWhoFilterWrap"></div>
@@ -400,6 +402,25 @@ export function mountProjectsView(){
   document.getElementById('btnShareLink').addEventListener('click', toggleSharePanel);
   document.getElementById('btnTogglePendingSubmissions').addEventListener('click', togglePendingSubmissionsPanel);
   renderNewProjectPanel();
+  document.getElementById('btnAssignProjectCodes').addEventListener('click', async () => {
+    const btn = document.getElementById('btnAssignProjectCodes');
+    btn.disabled = true;
+    try{
+      const plan = await planProjectCodes(projects);
+      if(!plan.length){ alert('Every project already has a Project Code.'); return; }
+      const list = plan.map(x => `${x.code}   ${x.p.requestDate || '(no request date)'}   ${x.p.name || 'Untitled project'}`).join('\n');
+      if(!confirm(`Give these ${plan.length} project(s) a Project Code?\n\n${list}\n\nA code never changes once given.`)) return;
+      const n = await applyProjectCodes(plan);
+      logActivityEvent('updated', 'project', `Gave ${n} project(s) a Project Code (PJ-YYMM-NN)`);
+      renderProjectsList();
+      alert(`Done: ${n} project(s) now have a Project Code.`);
+    }catch(e){
+      console.error('Forge: project codes', e);
+      alert('Could not give the Project Codes: ' + (e.message || e));
+    }finally{
+      btn.disabled = false;
+    }
+  });
   const projectSearchInputEl = document.getElementById('projectSearchInput');
   const clearProjectSearchBtn = document.getElementById('btnClearProjectSearch');
   function updateClearProjectSearchBtn(){
@@ -859,12 +880,12 @@ let projStatusSearch = '';
 function projectMatchesStatusSearch(p){
   const q = projStatusSearch.trim().toLowerCase();
   if(!q) return true;
-  const hay = [p.name, p.customerName, p.destinationCountry, p.ownerSalesRep, p.factorySalesRep, p.responsiblePerson, p.factoryName, p.initiatedBy,
+  const hay = [p.projectCode, p.name, p.customerName, p.destinationCountry, p.ownerSalesRep, p.factorySalesRep, p.responsiblePerson, p.factoryName, p.initiatedBy,
     p.overview, p.status || PROJECT_STATUSES[0], PROJECT_PRIORITIES.find(x => x.key === p.priority)?.label, projectCategoryOf(p).label].filter(Boolean).join(' ').toLowerCase();
   return q.split(/\s+/).every(w => hay.includes(w));   // every word typed must appear somewhere
 }
 function projSearchBoxHtml(){
-  return `<span class="proj-search"><input type="search" id="projStatusSearch" placeholder="Search projects (name, customer, owner, factory...)" value="${escapeHtml(projStatusSearch)}" autocomplete="off"></span>`;
+  return `<span class="proj-search"><input type="search" id="projStatusSearch" placeholder="Search projects (code, name, customer, owner, factory...)" value="${escapeHtml(projStatusSearch)}" autocomplete="off"></span>`;
 }
 function projectMatchesCategoryFilter(p){
   if(!projectMatchesStatusSearch(p)) return false;
@@ -1854,6 +1875,7 @@ function renderNewProjectPanel(){
     };
     projects.push(p);
     saveProjectToCloud(p);
+    assignProjectCode(p).then(() => renderProjectsList()).catch(e => console.error('Forge: project code', e));
     logActivityEvent('created', 'project', p.name || 'Untitled project');
     newProjectOpen = false;
     newProjectImage = '';
@@ -2256,6 +2278,8 @@ export function renderProjectsList(){
   const container = document.getElementById('projectsList');
   const dashboardContainer = document.getElementById('projectsDashboard');
   if(!container) return;
+  const codesBtn = document.getElementById('btnAssignProjectCodes');   // admins only, while projects without a code remain
+  if(codesBtn) codesBtn.style.display = isCurrentUserAdmin() && projects.some(needsProjectCode) ? '' : 'none';
   // Everyone defaults to only their own projects (by name match against
   // Owner/Factory Rep/Responsible Person/product Sales Rep/Activities
   // Updates Who fields, see projectMatchesName in app.js) plus the
@@ -2278,7 +2302,7 @@ export function renderProjectsList(){
   const matchesSearch = p => {
     if(!searchQuery) return true;
     const haystack = [
-      p.name, p.customerName, p.destinationCountry, p.ownerSalesRep,
+      p.projectCode, p.name, p.customerName, p.destinationCountry, p.ownerSalesRep,
       p.factorySalesRep, p.responsiblePerson, p.factoryName, p.initiatedBy, p.overview,
       p.status || PROJECT_STATUSES[0]
     ].filter(Boolean).join(' ').toLowerCase();
@@ -2755,7 +2779,7 @@ export function renderProjectsList(){
           <tr class="proj-row">
             <td><button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this project">${icon('chevron-right')}</button></td>
             <td data-col="photo"><button type="button" class="proj-row-photo-btn" title="Expand this project">${p.image ? `<img src="${escapeHtml(p.image)}" class="material-thumb" alt="${escapeHtml(p.name || 'Project photo')}">` : '<div class="material-thumb material-thumb-empty"></div>'}</button></td>
-            <td><b>${escapeHtml(p.name || 'Untitled project')}</b>${projectStatusBarHtml(p.status)}</td>
+            <td>${projectCodeHtml(p)}<b>${escapeHtml(p.name || 'Untitled project')}</b>${projectStatusBarHtml(p.status)}</td>
             <td data-col="status">${escapeHtml(p.status || PROJECT_STATUSES[0])}</td>
             <td data-col="requestDate">${missingCell(p.requestDate)}</td>
             <td data-col="customerName">${missingCell(p.customerName)}</td>
@@ -2870,7 +2894,7 @@ export function renderProjectsList(){
               ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}">` : '<div class="project-detail-photo-empty"></div>'}
             </div>
             <div class="project-detail-info">
-              <div class="project-detail-title">${escapeHtml(p.name || 'Untitled project')}</div>
+              <div class="project-detail-title">${projectCodeHtml(p)}${escapeHtml(p.name || 'Untitled project')}</div>
               <dl class="material-detail-list">${readOnlyDetailRowsBefore}${readOnlyDetailRowsAfter}</dl>
             </div>
             ${projectDocSlotHtml(p.quotationAttachment, 'quotationAttachment', 'Quotation')}
@@ -3547,6 +3571,7 @@ export function renderProjectsList(){
         const copy = duplicateProject(p);
         projects.push(copy);
         saveProjectToCloud(copy);
+        assignProjectCode(copy).then(() => renderProjectsList()).catch(e => console.error('Forge: project code', e));
         logActivityEvent('created', 'project', copy.name || 'Untitled project');
         projectEditingId = copy.id;
         projectExpandedIds.add(copy.id);
@@ -4626,7 +4651,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
                 ? `<img class="proj-gallery-list-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}" style="border-color:${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">`
                 : `<span class="proj-gallery-list-thumb proj-gallery-thumb-empty" style="border-color:${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">${icon('folder', 18)}</span>`}
               <span class="proj-gallery-list-name-wrap">
-                <span class="proj-gallery-list-name">${escapeHtml(p.name || 'Untitled project')}</span>
+                ${projectCodeHtml(p)}<span class="proj-gallery-list-name">${escapeHtml(p.name || 'Untitled project')}</span>
               </span>
             </button>
             <span class="pl-cell pl-center pl-review"><input type="checkbox" class="pl-review-cb" data-project-id="${escapeHtml(p.id)}" ${p.reviewed ? 'checked' : ''} title="${p.reviewed ? `Reviewed${p.reviewedBy ? ' by ' + escapeHtml(p.reviewedBy) : ''}${p.reviewedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.reviewedAt)) : ''} -- untick to undo` : 'Tick when this project\'s information has been checked and is complete'}"></span>
