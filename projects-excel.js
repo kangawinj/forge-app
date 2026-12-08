@@ -204,12 +204,12 @@ export async function exportProjectsStatusTableToExcel(model){
     cell.border = { top: xlThinBorder(), bottom: xlThinBorder(), left: xlThinBorder(), right: xlThinBorder() };
     cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
   });
-  ws.views = [{ state: 'frozen', xSplit: 2, ySplit: 2 }];     // title + header rows, and No. + Product Name, stay in view
+  ws.views = [{ state: 'frozen', xSplit: 3, ySplit: 2 }];     // title + header rows, and No. + Project Code + Product Name, stay in view
 
-  const centered = new Set([0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15]);        // No., Reviewed, Status, Priority, Initiated by, Target Market, Category, Owner, PD, Date, Cooked, Factory
+  const centered = new Set([0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16]);   // No., Project Code, Reviewed, Status, Priority, Initiated by, Target Market, Category, Owner, PD, Date, Cooked, Factory
   const PHOTO_PX = 34;
   const THUMB_PX = 44;
-  const nameWidth = model.widths[1] || 30;
+  const nameWidth = model.widths[2] || 30;
   // rough number of text lines a row needs (so the row is tall enough for the photo and its wrapped text)
   const linesOf = (text, width) => String(text || '').split('\n').reduce((s, p) => s + Math.max(1, Math.ceil(p.length / Math.max(6, width * 1.1))), 0);
   for(const g of model.groups){
@@ -223,11 +223,11 @@ export async function exportProjectsStatusTableToExcel(model){
       const row = ws.addRow(item.cells);
       row.eachCell({ includeEmpty: true }, (cell, col) => {
         cell.border = { top: xlThinBorder(), bottom: xlThinBorder(), left: xlThinBorder(), right: xlThinBorder() };
-        cell.font = { size: 11, color: { argb: XL_COLORS.text }, bold: col === 2 };
-        cell.alignment = { vertical: col === 2 ? 'middle' : 'top', wrapText: true, horizontal: centered.has(col - 1) ? 'center' : 'left', indent: col === 2 ? 4 : 0 };
+        cell.font = { size: 11, color: { argb: XL_COLORS.text }, bold: col === 3 };
+        cell.alignment = { vertical: col === 3 ? 'middle' : 'top', wrapText: true, horizontal: centered.has(col - 1) ? 'center' : 'left', indent: col === 3 ? 4 : 0 };
         if(item.reviewed) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDFF3E4' } };   // reviewed projects: the whole row green
       });
-      const lines = Math.max(...item.cells.map((v, i) => linesOf(v, i === 1 ? nameWidth - 6 : (model.widths[i] || 12))));
+      const lines = Math.max(...item.cells.map((v, i) => linesOf(v, i === 2 ? nameWidth - 6 : (model.widths[i] || 12))));
       const monthPhotoCols = Object.keys(item.monthPhotos || {}).filter(c => (item.monthPhotos[c] || []).length);
       // a strip for the month photos is reserved under the text of the tallest cell
       row.height = Math.max(PHOTO_PX * 0.75 + 8, lines * 14.5 + 6) + (monthPhotoCols.length ? THUMB_PX * 0.75 + 8 : 0);
@@ -237,7 +237,7 @@ export async function exportProjectsStatusTableToExcel(model){
         const yOff = Math.max(3, Math.round((row.height / 0.75 - PHOTO_PX) / 2));
         const id = wb.addImage({ base64: img.base64, extension: img.extension });
         ws.addImage(id, {
-          tl: { nativeCol: 1, nativeColOff: (4 + Math.round((PHOTO_PX - img.width) / 2)) * EMU, nativeRow: row.number - 1, nativeRowOff: (yOff + Math.round((PHOTO_PX - img.height) / 2)) * EMU },
+          tl: { nativeCol: 2, nativeColOff: (4 + Math.round((PHOTO_PX - img.width) / 2)) * EMU, nativeRow: row.number - 1, nativeRowOff: (yOff + Math.round((PHOTO_PX - img.height) / 2)) * EMU },
           ext: { width: img.width, height: img.height },
           editAs: 'oneCell'
         });

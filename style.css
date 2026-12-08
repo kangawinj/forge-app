@@ -6425,8 +6425,11 @@
   .proj-mu-hscroll .pl-sticky{position:sticky;z-index:2;}
   .proj-mu-hscroll .proj-xl-header .pl-sticky{z-index:3;}
   .proj-mu-hscroll .pl-sticky-no{left:0;}
-  .proj-mu-hscroll .pl-sticky-name{left:46px;box-shadow:6px 0 6px -6px rgba(12,24,48,.28);}
-  .proj-mu-hscroll .proj-xl-row > .pl-sticky-name{left:45px;}
+  .proj-mu-hscroll .pl-sticky-code{left:46px;}
+  .proj-mu-hscroll .proj-xl-row > .pl-sticky-code{left:45px;}
+  .proj-mu-hscroll .pl-sticky-name{left:138px;box-shadow:6px 0 6px -6px rgba(12,24,48,.28);}
+  .proj-mu-hscroll .proj-xl-row > .pl-sticky-name{left:137px;}
+  .proj-xl-row > .pl-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;white-space:nowrap;overflow-wrap:normal;padding-left:2px;padding-right:2px;}
   @media (max-width:700px){
     .proj-mu-hscroll .pl-sticky{position:static;box-shadow:none;}
   }
