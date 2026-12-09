@@ -24,6 +24,7 @@ let editing = null;          // the memo being written / edited (a copy), or nul
 let editingPhotos = [];      // [{ id, dataUrl, caption, isNew }]
 let removedPhotoIds = [];
 let memoSearch = '';
+let editingBaseUpdatedAt = 0;   // when the memo being edited was last saved by anyone, as it was when the form was opened
 let folderPanelOpen = false;   // the "Folder settings" panel on the list
 const AUTHOR_KEY = 'forgeMemoAuthor';
 
@@ -107,6 +108,55 @@ const wordEditNote = (at, readable) => `<div class="memo-word-edited">Edited in 
 // photos -- so everyone sees the new version. Only a computer that can read the Memo folder can do this; the others see the
 // result. Imported photos get an id made from the picture, so two computers doing it at once do not make doubles.
 const syncingFromWord = new Set();
+// Is the Word file behind the memo in Forge? Marked wordStale by a Save that could not write the file; memos saved before that mark
+// existed (Save in Forge only) count when they were saved after their file was written and no Word changes were brought in since.
+const wordBehind = m => !!m && (m.wordStale === true
+  || (m.wordStale === undefined && !!m.fileName && !m.wordSyncedAt && (m.updatedAt || 0) > (m.fileSavedAt || 0) + WORD_EDIT_MARGIN));
+// the Memo folder, when this computer may use it without asking
+async function grantedMemoDir(){
+  if(!canPickFolder()) return null;
+  try{
+    const d = await loadMemoDir();
+    return d && await d.queryPermission({ mode: 'readwrite' }) === 'granted' ? d : null;
+  }catch(e){ return null; }
+}
+// A memo saved in Forge on a computer that could not write its Word file (no Memo folder there) is marked wordStale. Any computer
+// with the Memo folder writes the file for it, unless the file was also changed in Word meanwhile (then nothing is overwritten).
+async function writeWordFromForge(m, dir){
+  const key = m.id + ':w';
+  if(syncingFromWord.has(key)) return false;
+  syncingFromWord.add(key);
+  try{
+    const fresh = await getDoc(doc(memosCol(), m.id));
+    if(!fresh.exists() || !wordBehind(fresh.data())) return false;   // already done (maybe by another computer)
+    const cur = fresh.data();
+    if(cur.fileName && await fileExists(dir, cur.fileName)){
+      const onDisk = await (await dir.getFileHandle(cur.fileName)).getFile();
+      if(onDisk.lastModified > syncedAt(cur) + WORD_EDIT_MARGIN) return false;   // changed in Word too: not overwritten
+    }
+    const name = memoFileName(cur);
+    if(name !== cur.fileName && await fileExists(dir, name)) return false;   // another file has that name: not overwritten
+    const blob = await buildMemoDocx(cur, await loadPhotos(m.id));
+    const fh = await dir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    await w.write(blob);
+    await w.close();
+    // renamed (topic / date changed): the old file, if nobody touched it since Forge wrote it, makes way for the new one
+    if(cur.fileName && cur.fileName !== name && await fileExists(dir, cur.fileName)){
+      const old = await (await dir.getFileHandle(cur.fileName)).getFile();
+      if(old.lastModified <= syncedAt(cur) + WORD_EDIT_MARGIN){ try{ await dir.removeEntry(cur.fileName); }catch(e){ /* left as it is */ } }
+    }
+    const update = { ...cur, fileName: name, fileFolder: dir.name, fileSavedAt: Date.now(), fileSavedBy: currentUser?.email || '' };
+    delete update.wordStale;
+    await setDoc(doc(memosCol(), m.id), update);
+    return true;
+  }catch(e){
+    console.error('Forge: writing the Word file of a memo', e);
+    return false;
+  }finally{
+    syncingFromWord.delete(key);
+  }
+}
 async function photoIdFor(memoId, dataUrl){
   try{
     const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(memoId + '|' + dataUrl));
@@ -167,9 +217,18 @@ async function markWordEdits(card){
     const info = await wordFileInfo(m, false);
     if(!tr.isConnected) continue;
     const cell = tr.querySelector('.memo-topic');   // the note sits under the topic
+    if(info && info.edited && wordBehind(m)){   // changed in Forge and in Word: neither is overwritten
+      cell?.querySelector('.memo-word-edited')?.remove();
+      cell?.insertAdjacentHTML('beforeend', '<div class="memo-word-edited">Changed in Forge and in Word -- click Edit: Load from Word keeps the Word version, Save keeps the Forge version</div>');
+      continue;
+    }
     if(info && info.edited){
       if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', '<div class="memo-word-edited">Updating from the Word file...</div>');
       if(await syncFromWord(m, info.file)) continue;   // the list is drawn again with the new version
+    }
+    if(wordBehind(m)){   // saved in Forge without its Word file: this computer, having the folder, writes it
+      const dir = await grantedMemoDir();
+      if(dir && await writeWordFromForge(m, dir)) continue;
     }
     const at = info && info.edited ? info.file.lastModified : sharedWordEdit(m);
     cell?.querySelector('.memo-word-edited')?.remove();
@@ -547,6 +606,7 @@ async function loadPhotos(memoId){
 }
 
 async function openMemoForm(m){
+  editingBaseUpdatedAt = m ? (m.updatedAt || 0) : 0;
   const wordCheck = m ? wordFileInfo(m, true) : null;   // started at once, while the click still lets the browser ask for the folder
   wordLoadedAt = 0;
   editing = m ? { ...m } : {
@@ -690,8 +750,7 @@ function renderMemoForm(loadingPhotos){
     </div>
     <div class="memo-actions">
       <button type="button" class="btn btn-sm" data-role="memo-cancel">Cancel</button>
-      <button type="button" class="btn btn-sm" data-role="memo-save-only">Save in Forge only</button>
-      <button type="button" class="btn btn-primary btn-sm" data-role="memo-save">${icon('save', 14)} Save + Word file</button>
+      <button type="button" class="btn btn-primary btn-sm" data-role="memo-save" title="Saves the memo in Forge and updates its Word file">${icon('save', 14)} Save</button>
       <span class="memo-folder-note" id="memoFolderNote"></span>
       ${memos.some(x => x.id === editing.id) ? `<button type="button" class="btn btn-sm btn-danger" data-role="memo-delete" style="margin-left:auto;">${icon('x', 14)} Delete</button>` : ''}
     </div>
@@ -746,7 +805,6 @@ function renderMemoForm(loadingPhotos){
   card.querySelector('[data-role="memo-load-word"]')?.addEventListener('click', loadFromWordClick);
   // Delete sits in the Edit form only (the list shows just Edit and Word)
   card.querySelector('[data-role="memo-delete"]')?.addEventListener('click', () => deleteMemo(memos.find(x => x.id === editing.id), () => { editing = null; renderMemoList(); }));
-  card.querySelector('[data-role="memo-save-only"]').addEventListener('click', e => saveMemo(false, e.currentTarget));
   card.querySelector('[data-role="memo-save"]').addEventListener('click', e => saveMemo(true, e.currentTarget));
 }
 
@@ -754,13 +812,21 @@ async function saveMemo(withFile, btn){
   readForm();
   const m = editing;
   if(!m.topic.trim()){ alert('Please fill in the Topic first'); return; }
+  // somebody else saved this memo (in Forge, or by bringing in their Word edits) while the form was open: do not silently replace it
+  const live = memos.find(x => x.id === m.id);
+  if(live && editingBaseUpdatedAt && (live.updatedAt || 0) > editingBaseUpdatedAt
+    && !confirm(`This memo was changed${live.updatedBy ? ' by ' + live.updatedBy : ''} on ${fmtTime(live.updatedAt)}, after you opened it.
+
+Save anyway? What is in this form will replace their changes.
+
+(Cancel, then close the form and open the memo again to see theirs.)`)) return;
   btn.disabled = true;
   try{
     // ask for the folder first, while the click still counts as the person's own action (the browser requires that)
     let dir = null;
     if(withFile && canPickFolder()){
       try{ dir = await memoDirReady(); }
-      catch(e){ if(e.name === 'AbortError'){ btn.disabled = false; return; } throw e; }
+      catch(e){ console.warn('Forge: no access to the Memo folder at Save', e); }   // saved in Forge anyway; the Word file follows (below)
     }
     try{ if(m.author) localStorage.setItem(AUTHOR_KEY, m.author.trim()); }catch(e){ /* storage blocked */ }
     const isNew = !memos.some(x => x.id === m.id);
@@ -771,6 +837,7 @@ async function saveMemo(withFile, btn){
       photoCount: editingPhotos.length,
       fileName: m.fileName || '', fileFolder: m.fileFolder || '', fileSavedAt: m.fileSavedAt || 0, fileSavedBy: m.fileSavedBy || '',
       wordSyncedAt: Math.max(m.wordSyncedAt || 0, wordLoadedAt || 0), wordEditedAt: m.wordEditedAt || 0,
+      wordStale: true,   // the Word file is behind until it has been written (cleared by saveWordFile / writeWordFromForge)
       createdBy: m.createdBy || currentUser?.email || '', createdAt: m.createdAt || Date.now(),
       updatedBy: currentUser?.email || '', updatedAt: Date.now()
     };
@@ -783,9 +850,11 @@ async function saveMemo(withFile, btn){
     removedPhotoIds = [];
     editingPhotos.forEach(p => { p.isNew = false; });
     logActivityEvent(isNew ? 'created' : 'updated', 'memo', record.topic);
-    if(withFile) await saveWordFile(record, editingPhotos, null, dir);
+    if(dir) await saveWordFile(record, editingPhotos, null, dir);
+    const fileBehind = !dir;
     editing = null;
     renderMemoList();
+    if(fileBehind) alert('The memo is saved in Forge.\n\nIts Word file is updated automatically by a computer that has the Memo folder (this one does not -- Folder settings > Change).');
   }catch(err){
     console.error('Forge: save memo', err);
     alert('Could not save: ' + (err.message || err));
@@ -826,6 +895,7 @@ async function saveWordFile(m, photos, btn, dirReady){
     }
     const update = { ...m, fileName: name, fileFolder: dir ? dir.name : 'Downloads', fileSavedAt: Date.now(), fileSavedBy: currentUser?.email || '' };
     delete update.photos;
+    delete update.wordStale;   // the Word file is up to date again
     await setDoc(doc(memosCol(), m.id), update);
     if(!editing) renderMemoList();
   }catch(err){
