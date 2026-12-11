@@ -70,9 +70,11 @@ export function mountSampleSubmissionsView(){
       <div class="section-title-display">${icon('clipboard-check', 24)} Sample Submissions</div>
     </div>
     <div class="card">
-      <button class="btn btn-primary btn-sm" id="btnAddSubmission" style="margin-bottom:16px;">+ New Submission</button>
-      <button type="button" class="btn btn-sm" id="btnExportSubmissionsExcel" style="margin-bottom:16px;margin-left:8px;">${icon('download', 14)} Export Excel</button>
-      <button type="button" class="btn btn-sm" id="btnRenumberSubmissions" style="margin-bottom:16px;margin-left:8px;display:none;" title="Give the old SS-year-0000 numbers (from SS-2026-0003 on) the new SS-YYMM-00 format">Renumber old Form Nos.</button>
+      <div class="ssub-toolbar" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:16px;">
+      <button type="button" class="btn btn-sm" id="btnRenumberSubmissions" style="display:none;" title="Give the old SS-year-0000 numbers (from SS-2026-0003 on) the new SS-YYMM-00 format">Renumber old Form Nos.</button>
+      <button type="button" class="btn btn-sm" id="btnExportSubmissionsExcel">${icon('download', 14)} Export Excel</button>
+      <button class="btn btn-primary btn-sm" id="btnAddSubmission">${icon('plus', 14)} New Submission</button>
+      </div>
       <div id="submissionsList"></div>
     </div>
   `;
@@ -103,7 +105,7 @@ export function mountSampleSubmissionsView(){
   btnAddSubmission.addEventListener('click', async () => {
     if(btnAddSubmission.disabled) return;
     btnAddSubmission.disabled = true;
-    const originalLabel = btnAddSubmission.textContent;
+    const originalLabel = btnAddSubmission.innerHTML;
     btnAddSubmission.textContent = 'Creating...';
     try{
       const s = blankSubmission();
@@ -118,7 +120,7 @@ export function mountSampleSubmissionsView(){
       renderSubmissionsList();
     } finally {
       btnAddSubmission.disabled = false;
-      btnAddSubmission.textContent = originalLabel;
+      btnAddSubmission.innerHTML = originalLabel;
     }
   });
 
