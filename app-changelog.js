@@ -996,6 +996,7 @@ export const CHANGELOG = [
   { version: "3.0.954", date: "2026-12-11", note: "Reference Lists: search, Export Excel and a primary Add button now sit on one toolbar, same style as the Ingredient Library" },
   { version: "3.0.955", date: "2026-12-11", note: "Sample Submissions: Export Excel and a primary New Submission button now sit on one right-aligned toolbar, same style as the Ingredient Library" },
   { version: "3.0.956", date: "2026-12-11", note: "Reference Lists: tab renamed to Code Format and now explains every code the app issues -- Trial Code, Project Code (PJ-YYMM-NN), Sample Submission Form No. (SS-YYMM-NN-Snn) and Product Code (PDnn)" },
+  { version: "3.0.957", date: "2026-12-11", note: "Memo: search box, folder buttons and a primary New Memo button now sit on one toolbar, same style as the Ingredient Library" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

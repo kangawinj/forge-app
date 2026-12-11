@@ -369,10 +369,10 @@ function renderMemoList(){
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   card.innerHTML = `
     <div class="memo-toolbar">
-      <button class="btn btn-primary btn-sm" data-role="memo-new">+ New Memo</button>
       <input type="search" class="memo-search" id="memoSearch" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
       <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
+      <button class="btn btn-primary btn-sm" data-role="memo-new">${icon('plus', 14)} New Memo</button>
     </div>
     <div id="memoSyncNote"></div>
     ${folderPanelOpen ? `<div class="memo-folder-panel">
