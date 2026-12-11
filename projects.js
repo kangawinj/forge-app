@@ -346,12 +346,7 @@ export function mountProjectsView(){
     </div>
     <div class="card">
       <div class="proj-actions-row" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:16px;">
-      <button type="button" class="btn btn-sm" id="btnShareLink"  title="Get a link anyone can fill in without logging in">Share Link</button>
       <button type="button" class="btn btn-sm" id="btnAssignProjectCodes" style="display:none;" title="Give the projects made before Project Codes existed their PJ-YYMM-NN code (in Request Date order)">Give Project Codes</button>
-      <button type="button" class="btn btn-sm" id="btnTogglePendingSubmissions" >
-        Pending Submissions
-        <span id="pendingSubmissionsBadge" style="display:${pendingSubmissionsCount ? 'inline-flex' : 'none'};margin-left:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;line-height:16px;">${pendingSubmissionsCount}</span>
-      </button>
       <button class="btn btn-primary btn-sm" id="btnAddProject">${icon('plus', 14)} New Project</button>
       </div>
       <div id="shareLinkPanel"></div>
@@ -402,8 +397,6 @@ export function mountProjectsView(){
     document.getElementById('newProjectPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
   document.getElementById('btnExportProjectsExcel').addEventListener('click', () => exportProjectsToExcel(projects));
-  document.getElementById('btnShareLink').addEventListener('click', toggleSharePanel);
-  document.getElementById('btnTogglePendingSubmissions').addEventListener('click', togglePendingSubmissionsPanel);
   renderNewProjectPanel();
   document.getElementById('btnAssignProjectCodes').addEventListener('click', async () => {
     const btn = document.getElementById('btnAssignProjectCodes');
