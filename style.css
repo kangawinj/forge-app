@@ -7164,3 +7164,9 @@
 .rcp-f-productRange,.rcp-f-capacity,.rcp-f-strengths,.rcp-f-challenges,.rcp-f-remarks,.rcp-f-devComments{grid-column:1/-1;}
 .rcf-types{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;}
 .rcf-types-hint{font-size:12px;color:var(--text-dim);}
+
+/* Company Directory, editing: the Abbreviation sits beside the name (the empty space before the save icons) */
+.rcp-name-row{display:flex;gap:10px;align-items:center;}
+.rcp-name-row input.reflist-item-name-input{flex:1;min-width:0;width:auto;}
+.rcp-name-row input.reflist-item-abbr-input{flex:0 0 200px;width:200px;margin:0;}
+@media (max-width:640px){.rcp-name-row{flex-wrap:wrap;}.rcp-name-row input.reflist-item-abbr-input{flex:1 1 100%;width:100%;}}
