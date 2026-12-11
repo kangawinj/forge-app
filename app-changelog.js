@@ -987,6 +987,7 @@ export const CHANGELOG = [
   { version: "3.0.945", date: "2026-12-11", note: "Projects: each project can link its OneDrive folder -- a Folder button next to Print / Edit / Delete opens it in a new tab (first click asks you to paste the folder link, which is then saved with the project; it can also be changed in Edit under OneDrive folder link)" },
   { version: "3.0.946", date: "2026-12-11", note: "Projects: the Folder button now opens the folder of the project in File Explorer on your PC (the OneDrive folder path of this computer is asked once); a small button beside it still opens the folder in OneDrive on the web" },
   { version: "3.0.947", date: "2026-12-11", note: "Projects: Folder button -- a share link that cannot be opened in File Explorer now says so (instead of silently opening the web page), and folder links in libraries with another name are understood too" },
+  { version: "3.0.948", date: "2026-12-11", note: "Projects: removed the small web-folder button next to Folder" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

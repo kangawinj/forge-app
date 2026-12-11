@@ -2797,7 +2797,7 @@ export function renderProjectsList(){
             <td data-col="productCount">${productCount === 0 ? '<span class="proj-missing" title="No products yet">0</span>' : productCount}</td>
             <td class="proj-actions-cell" style="white-space:nowrap;">
               ${(isExpanded && !isEditing)
-                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderLink(p.folderUrl) ? 'Open this project\'s folder in File Explorer' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button>${projectFolderLink(p.folderUrl) ? `<button class="btn btn-sm" data-role="open-project-folder-web" title="Open this project's folder in OneDrive on the web">${icon('external-link')}</button>` : ''}<button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
+                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderLink(p.folderUrl) ? 'Open this project\'s folder in File Explorer' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
                 : ''}
             </td>
           </tr>
@@ -3379,7 +3379,6 @@ export function renderProjectsList(){
     // scopes @media print (see style.css) to just this project's tbody via
     // the .printing-project marker, cleaning both up once printing ends.
     block.querySelector('[data-role="open-project-folder"]')?.addEventListener('click', () => openProjectFolder(p));
-    block.querySelector('[data-role="open-project-folder-web"]')?.addEventListener('click', () => { const u = projectFolderLink(p.folderUrl); if(u) window.open(u, '_blank', 'noopener'); });
     block.querySelector('[data-role="proj-onedrive-root"]')?.addEventListener('click', e => {
       e.preventDefault();
       if(askLocalOneDriveRoot()) block.querySelector('.proj-onedrive-root-label').textContent = localOneDriveRoot();
