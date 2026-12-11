@@ -271,12 +271,12 @@ export function mountRecipesListView(){
       <div class="section-title-display">${icon('file-text', 24)} Recipes</div>
     </div>
     <div class="card">
-      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
-        <button class="btn btn-primary" id="btnNewFromRecipesList">+ New Recipe</button>
-        <button class="btn" id="btnCompareFromRecipesList">${icon('scale')} Compare Recipes</button>
-      </div>
-      <div class="search-box" style="margin:0 0 16px;">
-        <input type="text" id="recipesListSearchInput" placeholder="Search product name...">
+      <div class="recipes-list-toolbar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+        <div class="search-box" style="margin:0;flex:1;min-width:200px;">
+          <input type="text" id="recipesListSearchInput" placeholder="Search product name...">
+        </div>
+        <button class="btn btn-sm" id="btnCompareFromRecipesList">${icon('scale', 14)} Compare Recipes</button>
+        <button class="btn btn-primary btn-sm" id="btnNewFromRecipesList">${icon('plus', 14)} New Recipe</button>
       </div>
       <div id="recipesListCategoryHeader"></div>
       <div class="recipe-category-grid" id="recipesListCategoryGrid"></div>

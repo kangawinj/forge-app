@@ -1000,6 +1000,7 @@ export const CHANGELOG = [
   { version: "3.0.958", date: "2026-12-11", note: "BD Pricing: each numbered card can be folded / unfolded by clicking its title (all open by default; values still count while folded)" },
   { version: "3.0.959", date: "2026-12-11", note: "Projects: Share Link, Pending Submissions and a primary New Project button now sit on one right-aligned toolbar (New Project last, same style as the Ingredient Library); the New Project form stays folded until it is pressed and scrolls into view" },
   { version: "3.0.960", date: "2026-12-11", note: "Projects: removed the Share Link and Pending Submissions buttons" },
+  { version: "3.0.961", date: "2026-12-11", note: "Recipes: search, Compare Recipes and a primary New Recipe button now sit on one toolbar, same style as the Ingredient Library" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
