@@ -2797,7 +2797,7 @@ export function renderProjectsList(){
             <td data-col="productCount">${productCount === 0 ? '<span class="proj-missing" title="No products yet">0</span>' : productCount}</td>
             <td class="proj-actions-cell" style="white-space:nowrap;">
               ${(isExpanded && !isEditing)
-                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderLink(p.folderUrl) ? 'Open this project\'s folder in File Explorer' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
+                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s folder in File Explorer' : 'No folder linked yet -- click to paste its folder path'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
                 : ''}
             </td>
           </tr>
@@ -2975,8 +2975,8 @@ export function renderProjectsList(){
                     <input type="text" class="proj-factory" list="customerDatalist" ${ro} value="${escapeHtml(p.factoryName)}" placeholder="e.g. Rayong Plant 2">
                   </div>
                   <div class="field" style="margin-bottom:0;">
-                    <label>OneDrive folder link</label>
-                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Paste the link of the project folder in OneDrive (https://...)">
+                    <label>Project folder (OneDrive)</label>
+                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Folder path (File Explorer: right-click the folder > Copy as path) or the OneDrive web address">
                     <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">The Folder button opens it in File Explorer on this PC. OneDrive folder on this PC: <span class="proj-onedrive-root-label">${escapeHtml(localOneDriveRoot() || 'not set yet')}</span> <a href="#" data-role="proj-onedrive-root">change</a></div>
                   </div>
                   <div class="field" style="margin-bottom:0;">
@@ -4547,8 +4547,8 @@ const LOCAL_ONEDRIVE_KEY = 'forge.localOneDriveRoot';
 function localOneDriveRoot(){
   try{ return localStorage.getItem(LOCAL_ONEDRIVE_KEY) || ''; }catch(e){ return ''; }
 }
-function askLocalOneDriveRoot(){
-  const v = prompt(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - ..." folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot());
+function askLocalOneDriveRoot(suggest){
+  const v = prompt(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - ..." folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot() || suggest || '');
   if(v === null) return false;
   const root = v.trim().replace(/^"+|"+$/g, '').replace(/[\\/]+$/, '');
   if(!/^[A-Za-z]:\\/.test(root)){ alert('That is not a folder path. It must start with a drive letter, like C:\\'); return false; }
@@ -4568,29 +4568,48 @@ function projectFolderRelPath(url){
     return /^(personal|sites|teams)$/i.test(parts[0] || '') && parts.length > 3 ? parts.slice(3).join('\\') : '';
   }catch(e){ return ''; }
 }
+// What a pasted folder value means: a Windows path (File Explorer > Copy as path) or a OneDrive web address
+function projectFolderTarget(v){
+  v = String(v || '').trim().replace(/^"+|"+$/g, '');
+  if(/^[A-Za-z]:\\/.test(v)){
+    const abs = v.replace(/\\+$/, '');
+    const m = abs.match(/^([A-Za-z]:\\Users\\[^\\]+\\OneDrive[^\\]*)\\(.+)$/i);   // inside the OneDrive folder: the same place on any PC
+    return m ? { kind: 'local', abs, root: m[1], rel: m[2] } : { kind: 'local', abs, root: '', rel: '' };
+  }
+  const url = projectFolderLink(v);
+  return url ? { kind: 'web', url } : null;
+}
+// search-ms is Windows' own link type for File Explorer: the browser asks once "Open Windows Explorer?"
+function openLocalFolder(path){
+  window.location.href = 'search-ms:displayname=' + encodeURIComponent(path.split('\\').pop()) + '&crumb=location:' + encodeURIComponent(path);
+}
 function openProjectFolder(p){
-  let url = projectFolderLink(p.folderUrl);
-  if(!url){
-    const v = prompt(`Paste the OneDrive folder link of "${p.name || 'this project'}".\n\nOpen the folder in OneDrive on the web and copy the address from the browser's address bar (a "Copy link" share link opens on the web only).`);
+  let target = projectFolderTarget(p.folderUrl);
+  if(!target){
+    const v = prompt(`Paste the folder of "${p.name || 'this project'}".\n\nIn File Explorer: right-click the project folder, choose Copy as path, and paste it here.\n(Or open the folder in OneDrive on the web and paste the address from the browser's address bar.)`);
     if(v === null) return;
-    url = projectFolderLink(v);
-    if(!url){ alert('That is not a web link. It must start with https://'); return; }
+    target = projectFolderTarget(v);
+    if(!target){ alert('That is not a folder path or a web address.\n\nA path starts with a drive letter, like C:\\ ; a web address starts with https://'); return; }
     const before = p.folderUrl || '';
-    p.folderUrl = url;
+    p.folderUrl = v.trim().replace(/^"+|"+$/g, '');
     scheduleProjectSave(p);
-    logActivityEvent('updated', 'project', p.name || 'Untitled project', [{ field: 'OneDrive folder link', before, after: url }]);
+    logActivityEvent('updated', 'project', p.name || 'Untitled project', [{ field: 'Project folder', before, after: p.folderUrl }]);
     renderProjectsList();
   }
-  const rel = projectFolderRelPath(url);
+  if(target.kind === 'local'){
+    if(!target.rel){ openLocalFolder(target.abs); return; }   // outside OneDrive: used as it is
+    if(!localOneDriveRoot() && !askLocalOneDriveRoot(target.root)) return;
+    openLocalFolder(localOneDriveRoot() + '\\' + target.rel);
+    return;
+  }
+  const rel = projectFolderRelPath(target.url);
   if(!rel){
     // a share link ("Copy link") carries no folder path, so there is nothing to find on this PC
-    if(confirm('This link cannot be opened in File Explorer: it is a share link ("Copy link"), which has no folder path.\n\nOK = open it on the web instead.\nCancel = stay here, then click Edit and paste the link from the browser\'s address bar (open the folder in OneDrive on the web and copy the address at the top).')) window.open(url, '_blank', 'noopener');
+    if(confirm('This is a share link ("Copy link"), which has no folder path, so it cannot be opened in File Explorer.\n\nOK = open it on the web instead.\nCancel = stay here, then click Edit and paste the folder path instead (File Explorer: right-click the folder > Copy as path).')) window.open(target.url, '_blank', 'noopener');
     return;
   }
   if(!localOneDriveRoot() && !askLocalOneDriveRoot()) return;
-  // search-ms is Windows' own link type for File Explorer: the browser asks once "Open Windows Explorer?"
-  const path = localOneDriveRoot() + '\\' + rel;
-  window.location.href = 'search-ms:displayname=' + encodeURIComponent(rel.split('\\').pop()) + '&crumb=location:' + encodeURIComponent(path);
+  openLocalFolder(localOneDriveRoot() + '\\' + rel);
 }
 function projStatusSlug(status){
   return String(status || PROJECT_STATUSES[0]).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '');
