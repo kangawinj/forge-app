@@ -7170,3 +7170,41 @@
 .rcp-name-row input.reflist-item-name-input{flex:1;min-width:0;width:auto;}
 .rcp-name-row input.reflist-item-abbr-input{flex:0 0 200px;width:200px;margin:0;}
 @media (max-width:640px){.rcp-name-row{flex-wrap:wrap;}.rcp-name-row input.reflist-item-abbr-input{flex:1 1 100%;width:100%;}}
+
+/* Company Directory edit form (sections, labelled fields) */
+.reflist-item-editing:has(.rce){align-items:flex-start;padding:18px 20px;}
+.reflist-item-editing:has(.rce) .reflist-item-main{max-width:none;}
+.rce{display:flex;flex-direction:column;gap:18px;padding-right:0;}
+.rce-top{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;}
+.rce-logo{display:flex;flex-direction:column;align-items:center;gap:8px;width:110px;}
+.rce-logo-box{width:96px;height:96px;border-radius:14px;border:1px dashed var(--border-strong,#c9cfdb);background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--text-dim);font-size:12px;}
+.rce-logo-box img{width:100%;height:100%;object-fit:contain;background:#fff;cursor:zoom-in;}
+.rce-fields{flex:1;min-width:260px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;}
+.rce-fields .field{margin-bottom:0;}
+.rce-name{grid-column:1/-1;}
+.rce label,.rce .field label{font-size:12px;color:var(--text-dim);font-weight:600;margin-bottom:4px;display:block;}
+.rce input[type=text],.rce input[type=date],.rce textarea,.rce input.reflist-item-name-input,.rce input.reflist-item-abbr-input,.rce input.reflist-item-country-input{
+  width:100%;box-sizing:border-box;margin:0;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;font:inherit;font-size:13px;color:var(--text);}
+.rce input.reflist-item-name-input{font-size:15px;font-weight:600;}
+.rce input.reflist-item-country-input{display:block;}
+.rce input:focus,.rce textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,64,128,.12);}
+.rce-sec{border-top:1px solid var(--border);padding-top:14px;}
+.rce-sec-title{font-size:13px;font-weight:700;color:var(--primary-dark);margin-bottom:10px;}
+.rce-sec-title small{font-weight:400;color:var(--text-dim);margin-left:6px;font-size:12px;}
+.rce-subtitle{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin:14px 0 8px;}
+.rce-subtitle:first-of-type{margin-top:0;}
+.rce .reflist-location-edit-row{background:var(--bg);border-radius:12px;padding:10px;margin-bottom:8px;}
+.rce .reflist-location-fields{display:flex;flex-direction:column;gap:8px;flex:1;}
+.rce .add-row-btn{width:auto;}
+.rce .rcp-edit-types{display:flex;gap:8px;flex-wrap:wrap;margin:0;}
+.rce .rcp-cb{border:1px solid var(--border);border-radius:999px;padding:6px 14px;background:#fff;font-size:13px;gap:7px;transition:background .12s,border-color .12s;margin:0;font-weight:400;color:var(--text);}
+.rce .rcp-cb:has(input:checked){background:var(--primary-dark);border-color:var(--primary-dark);color:#fff;}
+.rce .rcp-cb-factory:has(input:checked){background:#0F6E56;border-color:#0F6E56;}
+.rce .rcp-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;}
+.rce .rcp-edit-grid .field{margin-bottom:0;}
+.rce .rcp-wide,.rce .rcp-f-productRange,.rce .rcp-f-capacity,.rce .rcp-f-strengths,.rce .rcp-f-challenges,.rce .rcp-f-remarks,.rce .rcp-f-devComments{grid-column:1/-1;}
+@media (max-width:640px){.rce-fields,.rce .rcp-edit-grid{grid-template-columns:1fr;}.rce-logo{flex-direction:row;width:auto;}}
+
+.rce-hint{font-size:11px;color:var(--text-dim);text-align:center;}
+
+.rce-logo .attach-note{font-size:10px;line-height:1.35;text-align:center;margin:0;}

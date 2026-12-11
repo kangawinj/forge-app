@@ -1004,6 +1004,7 @@ export const CHANGELOG = [
   { version: "3.0.962", date: "2026-12-11", note: "Sample Evaluation: the primary New Test button moved to the end of the toolbar (after List / Summary Table, Export and Print), same style as the Ingredient Library" },
   { version: "3.0.963", date: "2026-12-11", note: "Company Directory: companies can be typed Customer / Factory / Supplier (filter chips above the list); factories get a Factory Profile -- employees, product range, certifications, capacity, strengths, challenges, visit date/by, OneDrive link -- and show the contacts from the Contact Directory; Excel export includes them" },
   { version: "3.0.964", date: "2026-12-11", note: "Company Directory: while editing, the Abbreviation field sits beside the company name instead of on its own row" },
+  { version: "3.0.965", date: "2026-12-11", note: "Company Directory: the Edit form is laid out in labelled sections -- logo with name / abbreviation / country, type pills, locations, and (for factories) the factory profile split into the visit, the factory and the assessment" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

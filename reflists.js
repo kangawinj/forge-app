@@ -9,7 +9,7 @@ import {
 import { renderTrialCodeGuide, renderFoodAllergensChart, renderProjectPriorityGuide, FOOD_ALLERGEN_COLUMNS } from './reflists-charts.js';
 import { exportRefListsToExcel } from './reflists-excel.js';
 import {
-  COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyProfileEditHtml, companyContacts,
+  COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
   readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile
 } from './reflists-company-profile.js';
 
@@ -661,24 +661,50 @@ export function renderRefListItems(){
     const companyLogoHtml = isCustomers && !isEditing && item.image
       ? `<span class="reflist-company-logo"><img src="${escapeHtml(item.image)}" alt=""></span>`
       : '';
-    const companyLogoEditHtml = isCustomers && isEditing ? `
-      <div class="reflist-company-logo-edit">
-        ${companyLogoImg ? `<img class="reflist-company-logo-edit-preview" src="${escapeHtml(companyLogoImg)}" alt="">` : ''}
-        <input type="file" class="reflist-company-logo-input" accept="image/*">
-        ${companyLogoImg ? `<button type="button" class="btn btn-sm reflist-company-logo-remove">Remove photo</button>` : ''}
-      </div>
-    ` : '';
     // Company Directory's leading column: the logo on top and the country flag below it; when only one of
     // the two exists it sits alone, centered in the row.
     const companyFlagHtml = isCustomers && item.country ? countryFlagBadgeHtml(item.country) : '';
-    const companyLeadingHtml = isCustomers && (companyLogoHtml || companyFlagHtml)
+    const companyLeadingHtml = isCustomers && !isEditing && (companyLogoHtml || companyFlagHtml)
       ? `<div class="reflist-leading">${companyLogoHtml}${companyFlagHtml}</div>`
       : '';
+    // Company Directory, editing: a labelled form in sections (logo + name/abbreviation/country, type, locations, factory profile)
+    const companyEditHtml = isCustomers && isEditing ? `
+      <div class="rce">
+        <div class="rce-top">
+          <div class="rce-logo">
+            <div class="rce-logo-box">${companyLogoImg ? `<img class="reflist-company-logo-edit-preview" src="${escapeHtml(companyLogoImg)}" alt="">` : '<span>Logo</span>'}</div>
+            <label class="btn btn-sm rce-upload">${companyLogoImg ? 'Change' : 'Upload logo'}<input type="file" class="reflist-company-logo-input" accept="image/*" hidden></label>
+            ${companyLogoImg ? `<button type="button" class="btn btn-sm reflist-company-logo-remove">Remove</button>` : ''}
+          </div>
+          <div class="rce-fields">
+            <div class="field rce-name"><label>Company name</label><input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}" placeholder="Full company name"></div>
+            <div class="field"><label>Abbreviation</label><input type="text" class="reflist-item-abbr-input" placeholder="e.g. UHQ" maxlength="20" value="${escapeHtml(item.abbr || '')}" title="Short name of the company -- offered in Projects as the Initiated by choices"></div>
+            <div class="field"><label>Country</label><input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Pick from Destination Countries" value="${escapeHtml(item.country || '')}"></div>
+          </div>
+        </div>
+        <div class="rce-sec"><div class="rce-sec-title">Type</div>${companyTypesEditHtml(item)}</div>
+        <div class="rce-sec">
+          <div class="rce-sec-title">Locations <small>optional: offices, kitchens, factories</small></div>
+          ${refListEditingLocations.map((name, idx) => `
+            <div class="reflist-location-edit-row">
+              <span class="trial-string-list-num">${idx + 1}.</span>
+              <div class="reflist-location-fields">
+                <input type="text" class="reflist-location-input" value="${escapeHtml(name)}" placeholder="e.g. Head office, Kitchen, Factory 1">
+                <textarea class="reflist-location-address-input" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
+              </div>
+              <button type="button" class="icon-btn" data-role="remove-company-location" data-idx="${idx}" title="Remove">${icon('x')}</button>
+            </div>`).join('')}
+          <button type="button" class="btn btn-sm add-row-btn" data-role="add-company-location">+ Add location</button>
+        </div>
+        ${companyFactoryEditHtml(item)}
+      </div>` : '';
     return `
     <div class="reflist-item${isEditing ? ' reflist-item-editing' : ''}" data-id="${escapeHtml(item.id)}">
       ${companyLeadingHtml}
       ${isDestinations ? countryFlagBadgeHtml(item.name) : ''}
       <div class="reflist-item-main">
+        ${companyEditHtml}
+        ${companyEditHtml ? '' : `
         ${isCustomers && isEditing ? '<div class="rcp-name-row">' : ''}
         <input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly'}${isContacts ? ' style="display:none;"' : ''}>
         ${isCustomers && isEditing ? `<input type="text" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
@@ -708,7 +734,7 @@ export function renderRefListItems(){
           </div>
         ` : ''}
         ${isCustomers ? (isEditing ? companyProfileEditHtml(item) : companyTypeChipsHtml(item) + companyProfileViewHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)) : ''}
-        ${companyLogoEditHtml}
+        `}
         ${contactSummaryHtml}
         ${contactEditGridHtml}
         ${cookingStepsHtml}
