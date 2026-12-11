@@ -71,10 +71,10 @@ export function mountRefListsView(){
         <button class="reflist-tab-btn" data-key="foodAllergens">Food Allergens</button>
         <button class="reflist-tab-btn" data-key="projectPriority">Project Priority</button>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+      <div id="refListExportHome" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
         <button type="button" class="btn btn-sm" id="btnExportRefListsExcel">${icon('download', 14)} Export Excel</button>
       </div>
-      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm" id="btnCompanyAddOpen">+ Add</button></div>
+      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm" id="btnCompanyAddOpen">${icon('plus', 14)} Add</button></div>
       <div class="reflist-company-form" id="refListCompanyForm" style="display:none;">
         <div class="rcf-head"><span class="rcf-title">New company</span><span class="rcf-sub">Only the name is required -- fill in the rest if you have it.</span></div>
         <div class="rcf-body">
@@ -107,7 +107,7 @@ export function mountRefListsView(){
         <input type="file" id="refListNewImageInput" accept="image/*" style="display:none;max-width:160px;">
         <img id="refListNewImagePreview" src="" alt="" style="display:none;width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--border);">
         <button type="button" class="btn btn-sm" id="refListNewImageRemove" style="display:none;">Remove</button>
-        <button class="btn btn-primary btn-sm" id="btnRefListAdd">+ Add</button>
+        <button class="btn btn-primary btn-sm" id="btnRefListAdd">${icon('plus', 14)} Add</button>
       </div>
       <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
         <input type="text" id="refListNewInput" placeholder="Add a new entry...">
@@ -158,6 +158,13 @@ export function mountRefListsView(){
     if(searchHost) searchHost.prepend(searchRow);   // search first, "+ Add" after it
     else document.getElementById('refListItems').before(searchRow);
     searchRow.classList.toggle('reflist-search-inline', !!searchHost);
+    // one toolbar like the Ingredient Library: search | Export Excel | Add (tabs without a search box keep Export on its own row)
+    const exportBtn = document.getElementById('btnExportRefListsExcel');
+    const exportHome = document.getElementById('refListExportHome');
+    const exportHomeRow = searchHost && searchHost.style.display !== 'none';
+    if(exportHomeRow) searchHost.insertBefore(exportBtn, searchHost.querySelector('.btn-primary'));
+    else exportHome.appendChild(exportBtn);
+    exportHome.style.display = exportHomeRow ? 'none' : 'flex';
     document.getElementById('refListNewCountryInput').style.display = refListActiveTab === 'customers' ? '' : 'none';
     document.getElementById('refListNewAbbrInput').style.display = refListActiveTab === 'customers' ? '' : 'none';
     const isCustomersTab = refListActiveTab === 'customers';
