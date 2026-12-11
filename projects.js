@@ -2797,7 +2797,7 @@ export function renderProjectsList(){
             <td data-col="productCount">${productCount === 0 ? '<span class="proj-missing" title="No products yet">0</span>' : productCount}</td>
             <td class="proj-actions-cell" style="white-space:nowrap;">
               ${(isExpanded && !isEditing)
-                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s folder in File Explorer' : 'No folder linked yet -- click to paste its folder path'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
+                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
                 : ''}
             </td>
           </tr>
@@ -2976,8 +2976,8 @@ export function renderProjectsList(){
                   </div>
                   <div class="field" style="margin-bottom:0;">
                     <label>Project folder (OneDrive)</label>
-                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Folder path (File Explorer: right-click the folder > Copy as path) or the OneDrive web address">
-                    <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">The Folder button opens it in File Explorer on this PC. OneDrive folder on this PC: <span class="proj-onedrive-root-label">${escapeHtml(localOneDriveRoot() || 'not set yet')}</span> <a href="#" data-role="proj-onedrive-root">change</a></div>
+                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Paste the link of the project folder in OneDrive (https://...)">
+                    <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">The Folder button opens this link in a new tab, for everyone. Use a link from the browser's address bar or a share link.</div>
                   </div>
                   <div class="field" style="margin-bottom:0;">
                     <label>Initiated by</label>
@@ -3379,10 +3379,6 @@ export function renderProjectsList(){
     // scopes @media print (see style.css) to just this project's tbody via
     // the .printing-project marker, cleaning both up once printing ends.
     block.querySelector('[data-role="open-project-folder"]')?.addEventListener('click', () => openProjectFolder(p));
-    block.querySelector('[data-role="proj-onedrive-root"]')?.addEventListener('click', e => {
-      e.preventDefault();
-      if(askLocalOneDriveRoot()) block.querySelector('.proj-onedrive-root-label').textContent = localOneDriveRoot();
-    });
     block.querySelector('[data-role="print-project"]')?.addEventListener('click', () => {
       projectExpandedIds.add(id);
       renderProjectsList();
@@ -4586,10 +4582,10 @@ function openLocalFolder(path){
 function openProjectFolder(p){
   let target = projectFolderTarget(p.folderUrl);
   if(!target){
-    const v = prompt(`Paste the folder of "${p.name || 'this project'}".\n\nIn File Explorer: right-click the project folder, choose Copy as path, and paste it here.\n(Or open the folder in OneDrive on the web and paste the address from the browser's address bar.)`);
+    const v = prompt(`Paste the OneDrive folder link of "${p.name || 'this project'}".\n\nOpen the folder in OneDrive on the web and copy the address from the browser's address bar (or use Share > Copy link).`);
     if(v === null) return;
     target = projectFolderTarget(v);
-    if(!target){ alert('That is not a folder path or a web address.\n\nA path starts with a drive letter, like C:\\ ; a web address starts with https://'); return; }
+    if(!target){ alert('That is not a web link. It must start with https://'); return; }
     const before = p.folderUrl || '';
     p.folderUrl = v.trim().replace(/^"+|"+$/g, '');
     scheduleProjectSave(p);
@@ -4602,14 +4598,7 @@ function openProjectFolder(p){
     openLocalFolder(localOneDriveRoot() + '\\' + target.rel);
     return;
   }
-  const rel = projectFolderRelPath(target.url);
-  if(!rel){
-    // a share link ("Copy link") carries no folder path, so there is nothing to find on this PC
-    if(confirm('This is a share link ("Copy link"), which has no folder path, so it cannot be opened in File Explorer.\n\nOK = open it on the web instead.\nCancel = stay here, then click Edit and paste the folder path instead (File Explorer: right-click the folder > Copy as path).')) window.open(target.url, '_blank', 'noopener');
-    return;
-  }
-  if(!localOneDriveRoot() && !askLocalOneDriveRoot()) return;
-  openLocalFolder(localOneDriveRoot() + '\\' + rel);
+  window.open(target.url, '_blank', 'noopener');   // a web link: the same for everyone, on any computer
 }
 function projStatusSlug(status){
   return String(status || PROJECT_STATUSES[0]).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '');
