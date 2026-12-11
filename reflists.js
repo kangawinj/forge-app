@@ -680,9 +680,9 @@ export function renderRefListItems(){
             <div class="field rce-name"><label>Company name</label><input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}" placeholder="Full company name"></div>
             <div class="field"><label>Abbreviation</label><input type="text" class="reflist-item-abbr-input" placeholder="e.g. UHQ" maxlength="20" value="${escapeHtml(item.abbr || '')}" title="Short name of the company -- offered in Projects as the Initiated by choices"></div>
             <div class="field"><label>Country</label><input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Pick from Destination Countries" value="${escapeHtml(item.country || '')}"></div>
+            <div class="field rce-type"><label>Type</label>${companyTypesEditHtml(item)}</div>
           </div>
         </div>
-        <div class="rce-sec"><div class="rce-sec-title">Type</div>${companyTypesEditHtml(item)}</div>
         <div class="rce-sec">
           <div class="rce-sec-title">Locations <small>optional: offices, kitchens, factories</small></div>
           ${refListEditingLocations.map((name, idx) => `

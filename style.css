@@ -7208,3 +7208,5 @@
 .rce-hint{font-size:11px;color:var(--text-dim);text-align:center;}
 
 .rce-logo .attach-note{font-size:10px;line-height:1.35;text-align:center;margin:0;}
+
+.rce-type{grid-column:1/-1;}
