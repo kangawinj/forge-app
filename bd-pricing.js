@@ -28,6 +28,7 @@ let proposals = [];            // saved proposals (Firestore, live)
 let unsubscribeProposals = null;
 let currentProposalId = null;  // set once the workspace has been saved / loaded from a saved one
 let draftTimer = null;
+const bdpCollapsed = new Set();   // which cards (by number) are folded; kept across redraws, starts empty = all open
 
 /* ---------- model ---------- */
 function blankScenario(name){
@@ -189,6 +190,7 @@ export function resetBdPricingState(){
   proposals = [];
   ws = null;
   currentProposalId = null;
+  bdpCollapsed.clear();
 }
 
 function fieldNum(path, extra = ''){
@@ -313,8 +315,29 @@ function renderAll(){
       <aside class="bdp-summary" id="bdpSummary"></aside>
     </div>`;
   wirePage();
+  wireCollapsibleCards(main);
   renderExtras();
   refresh();
+}
+
+// Click a card's title to fold / unfold it. Nothing is removed from the page, only hidden, so every value still counts in the calculation.
+function wireCollapsibleCards(main){
+  main.querySelectorAll('.bdp-main > .bdp-card').forEach(card => {
+    const title = card.querySelector('.bdp-card-title');
+    const key = title.querySelector('.bdp-num')?.textContent.trim() || '';
+    title.insertAdjacentHTML('beforeend', `<span class="bdp-card-chevron">${icon('chevron-down', 18)}</span>`);
+    title.setAttribute('role', 'button');
+    title.setAttribute('tabindex', '0');
+    const apply = () => {
+      const folded = bdpCollapsed.has(key);
+      card.classList.toggle('bdp-collapsed', folded);
+      title.setAttribute('aria-expanded', String(!folded));
+    };
+    const toggle = () => { if(bdpCollapsed.has(key)) bdpCollapsed.delete(key); else bdpCollapsed.add(key); apply(); };
+    title.addEventListener('click', toggle);
+    title.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } });
+    apply();
+  });
 }
 
 /* ---------- extra costs ---------- */

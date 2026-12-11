@@ -6050,6 +6050,11 @@
 .bdp-layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:18px;align-items:start;}
 .bdp-main{display:flex;flex-direction:column;gap:16px;min-width:0;}
 .bdp-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);}
+.bdp-card-title{cursor:pointer;user-select:none;}
+.bdp-card-chevron{margin-left:auto;display:inline-flex;color:var(--text-dim);transition:transform .15s;}
+.bdp-card.bdp-collapsed .bdp-card-chevron{transform:rotate(-90deg);}
+.bdp-card.bdp-collapsed > :not(.bdp-card-title){display:none;}
+.bdp-card.bdp-collapsed .bdp-card-title{margin-bottom:0;}
 .bdp-card-title{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;color:var(--primary-dark);margin-bottom:14px;}
 .bdp-num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--primary-light);color:var(--primary);font-weight:800;font-size:15px;flex:0 0 auto;}
 .bdp-num-sm{width:24px;height:24px;font-size:12px;}
