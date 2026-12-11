@@ -4132,20 +4132,22 @@ function projMuMonths(selectedMonth){
 function projMuRenderedCount(){
   return projectsByStatusMonthColumnCount > 0 ? PROJ_MU_MAX_MONTH_COLUMNS : 0;
 }
-// A month column is at least PROJ_MU_MONTH_COL_MIN_PX wide, or as wide as the room left of the fixed columns allows.
-function projMuMonthColWidth(){
+// Month columns: the first (newest) month is wide and read in full; the older ones are narrow and short.
+// The newest column is at least PROJ_MU_LATEST_COL_PX wide, or takes the room left once the older visible columns are placed.
+const PROJ_MU_LATEST_COL_PX = 420;
+const PROJ_MU_OLD_COL_PX = 200;
+function projMuLatestColWidth(){
   const v = Math.max(1, Math.min(projectsByStatusMonthColumnCount, projMuMonths(projectsByStatusMonth).length));
-  return `max(${PROJ_MU_MONTH_COL_MIN_PX}px, calc((100cqw - ${PROJ_XL_FIXED_PX}px) / ${v}))`;
+  return `max(${PROJ_MU_LATEST_COL_PX}px, calc(100cqw - ${PROJ_XL_FIXED_PX}px - ${(v - 1) * PROJ_MU_OLD_COL_PX}px))`;
 }
 function projMuListGridColumns(){
   const n = projMuMonths(projectsByStatusMonth).length;
-  return PROJ_XL_COLS.map(c => `${c.w}px`).join(' ') + (n > 0 ? ` repeat(${n}, ${projMuMonthColWidth()})` : '');
+  return PROJ_XL_COLS.map(c => `${c.w}px`).join(' ') + (n > 0 ? ` ${projMuLatestColWidth()}` : '') + (n > 1 ? ` repeat(${n - 1}, ${PROJ_MU_OLD_COL_PX}px)` : '');
 }
-const PROJ_MU_MONTH_COL_MIN_PX = 280;
 // Total width of the list; anything wider than the box scrolls sideways.
 function projMuListMinWidth(){
   const n = projMuMonths(projectsByStatusMonth).length;
-  return n > 0 ? `calc(${PROJ_XL_FIXED_PX}px + ${n} * ${projMuMonthColWidth()})` : `${PROJ_XL_FIXED_PX}px`;
+  return n > 0 ? `calc(${PROJ_XL_FIXED_PX}px + ${projMuLatestColWidth()} + ${(n - 1) * PROJ_MU_OLD_COL_PX}px)` : `${PROJ_XL_FIXED_PX}px`;
 }
 // Stand-in horizontal scrollbar pinned to the bottom of the screen (the real one sits under the whole project
 // list, out of reach), kept in sync with the list so dragging either moves both; the scroll position survives
@@ -4528,14 +4530,15 @@ function projStatusSlug(status){
   return String(status || PROJECT_STATUSES[0]).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '');
 }
 // the month box that was last clicked (marked); double-click a box to add / edit its update
-function renderProjMuCell(info, variant, projectId, month){
+function renderProjMuCell(info, variant, projectId, month, isLatest){
   const dataAttrs = `data-role="proj-mu-cell-click" data-project-id="${escapeHtml(projectId)}" data-month="${escapeHtml(month)}" title="Click to mark this box (then use the arrow keys) -- double-click to add / edit this month's update"`;
   const marked = projCursor && projCursor.id === projectId && projCursor.month === month ? ' pl-cell-marked' : '';
+  const age = isLatest ? ' mu-latest' : ' mu-old';
   if(!info){
-    return `<div class="proj-mu-cell proj-mu-cell-${variant} proj-mu-cell-empty${marked}" ${dataAttrs}>No update yet this month</div>`;
+    return `<div class="proj-mu-cell proj-mu-cell-${variant} proj-mu-cell-empty${age}${marked}" ${dataAttrs}>${isLatest ? 'No update' : '&mdash;'}</div>`;
   }
   return `
-    <div class="proj-mu-cell proj-mu-cell-${variant}${projMuExpandedMonths.has(month) ? ' expanded' : ''}${marked}" ${dataAttrs}>
+    <div class="proj-mu-cell proj-mu-cell-${variant}${age}${projMuExpandedMonths.has(month) ? ' expanded' : ''}${marked}" ${dataAttrs}>
       <div class="proj-mu-cell-text" data-role="proj-mu-text">${escapeHtml(info.text)}</div>
       <button type="button" class="proj-mu-cell-more" data-role="proj-mu-toggle" style="display:none;">See more</button>
       ${info.photos && info.photos.length ? `<div class="mu-attachments-chiplist proj-mu-photos-grid" data-role="proj-mu-photos" data-project-id="${escapeHtml(projectId)}" data-month="${escapeHtml(month)}">${muAttachmentChipsHtml(info.photos, false)}</div>` : ''}
@@ -4670,7 +4673,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
             <span class="pl-cell pl-center pl-hide-sm pl-cooked pl-editable" data-edit-field="cookedStatus" data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(COOKED_LABELS[p.cookedStatus]?.title || '')}">${COOKED_LABELS[p.cookedStatus]?.symbol || ''}</span>
             <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="factoryName" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.factoryName || '')}</span>
             <span class="pl-cell pl-overview pl-hide-sm pl-editable" data-edit-field="overview" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.overview || '')}</span>
-            ${months.map(m => renderProjMuCell(projectMonthUpdateInfo(p, m), m === selectedMonth ? 'selected' : 'previous', p.id, m)).join('')}
+            ${months.map((m, i) => renderProjMuCell(projectMonthUpdateInfo(p, m), m === selectedMonth ? 'selected' : 'previous', p.id, m, i === 0)).join('')}
           </div>
         `).join('')}
       </div>

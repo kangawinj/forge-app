@@ -7097,3 +7097,20 @@
 .proj-code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:.2px;color:var(--primary,#1e3a5f);background:var(--surface-2,#eef2f7);border:1px solid var(--border,#d8dee8);border-radius:5px;padding:0 5px;margin-right:6px;vertical-align:1px;white-space:nowrap;}
 .proj-gallery-list-name-wrap .proj-code{margin:0 0 2px;font-size:10px;}
 .project-detail-title .proj-code{font-size:13px;vertical-align:3px;}
+
+/* Projects by Status (List): month columns -- the newest month wide, tinted and read in full; older months narrow, grey and short */
+.proj-xl-row > .proj-mu-cell{border:1px solid var(--border);border-radius:0;margin:-1px 0 0 -1px;padding:7px 9px;background:#fff;box-shadow:none;}
+.proj-xl-row.pl-hl-row > .proj-mu-cell, .proj-xl-row > .proj-mu-cell.pl-hl-col{border-color:var(--border);box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--st-border) 40%, transparent);}
+.proj-xl-row > .proj-mu-cell:hover{box-shadow:inset 0 0 0 1px var(--primary);}
+.proj-xl-row > .proj-mu-cell.pl-cell-marked{border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--primary);background-color:#e6eefb;}
+.proj-xl-row > .proj-mu-cell.mu-latest{background:color-mix(in srgb, var(--primary) 7%, #fff);color:var(--text);font-weight:500;font-size:13px;line-height:1.45;}
+.proj-xl-row > .proj-mu-cell.mu-latest .proj-mu-cell-text{-webkit-line-clamp:4;}
+.proj-xl-row > .proj-mu-cell.mu-old{color:var(--text-dim);font-weight:400;font-size:11px;line-height:1.4;}
+.proj-xl-row > .proj-mu-cell.mu-old .proj-mu-cell-text{-webkit-line-clamp:2;}
+.proj-xl-row > .proj-mu-cell.mu-old .proj-mu-cell-meta{display:none;}
+.proj-xl-row > .proj-mu-cell.mu-old.expanded .proj-mu-cell-meta{display:block;}
+.proj-xl-row > .proj-mu-cell.expanded .proj-mu-cell-text{-webkit-line-clamp:unset;overflow:visible;}
+.proj-xl-row > .proj-mu-cell.proj-mu-cell-empty{font-style:normal;color:var(--text-dim);background:#fff;}
+.proj-xl-row > .proj-mu-cell.proj-mu-cell-empty.mu-old{text-align:center;opacity:.7;}
+.proj-xl-row > .proj-mu-cell.mu-latest.proj-mu-cell-empty{background:#fff;font-weight:400;font-size:12px;}
+.proj-xl-header .proj-mu-cell-header-main{flex-wrap:wrap;}
