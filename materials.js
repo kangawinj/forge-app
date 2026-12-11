@@ -233,7 +233,7 @@ export function mountMaterialsView(){
       <div class="section-title-display">${icon('book-open', 24)} Ingredient Library</div>
     </div>
     <div class="card">
-      <div class="material-add-form">
+      <div class="material-add-form" id="materialAddForm" style="display:none;">
         <div class="card-title" id="materialFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Ingredient</div>
         <div class="grid-3">
           <div class="field">
@@ -325,6 +325,7 @@ export function mountMaterialsView(){
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <input type="text" id="materialSearchInput" placeholder="Search existing ingredients (Thai name / English name / code / vendor / usage notes)..." style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
       </div>
       <div style="overflow-x:auto;">
         <table class="material-table">
@@ -350,6 +351,11 @@ export function mountMaterialsView(){
   document.getElementById('materialSearchInput').addEventListener('input', renderMaterialTable);
   document.getElementById('btnExportMaterialsExcel').addEventListener('click', () => exportMaterialsToExcel(ingredientMaster));
   document.getElementById('btnCancelEditMaterial').addEventListener('click', cancelEditMaterial);
+  document.getElementById('btnShowAddMaterial').addEventListener('click', () => {
+    setMaterialFormOpen(true);
+    document.getElementById('mf-nameEn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('mf-nameEn').focus();
+  });
   document.getElementById('mf-image').addEventListener('change', async e => {
     const file = e.target.files[0];
     if(!file) return;
@@ -608,7 +614,17 @@ function renderMaterialFactoriesList(){
   });
 }
 
+// The add / edit form is folded away until "Add Ingredient" (or Edit / Copy on a row) opens it, and folds again after Save or Cancel
+function setMaterialFormOpen(open){
+  const form = document.getElementById('materialAddForm');
+  if(form) form.style.display = open ? '' : 'none';
+  const btn = document.getElementById('btnShowAddMaterial');
+  if(btn) btn.style.display = open ? 'none' : '';
+  if(open) document.getElementById('btnCancelEditMaterial').style.display = 'inline-flex';
+}
+
 function startEditMaterial(m){
+  setMaterialFormOpen(true);
   editingMaterialId = m.id;
   materialEditSnapshotBefore = snapshotMainFields(m, MATERIAL_DIFF_FIELDS);
   fillMaterialForm(m);
@@ -621,6 +637,7 @@ function startEditMaterial(m){
 }
 
 function startCopyMaterial(m){
+  setMaterialFormOpen(true);
   editingMaterialId = null;
   fillMaterialForm(m);
   document.getElementById('materialFormTitle').innerHTML = `${icon('copy')} Copy of "${escapeHtml(materialLabel(m))}" — review and add as new`;
@@ -650,6 +667,7 @@ function cancelEditMaterial(){
   document.getElementById('btnAddMaterial').textContent = '+ Add to Library';
   document.getElementById('btnCancelEditMaterial').style.display = 'none';
   document.getElementById('materialFormError').textContent = '';
+  setMaterialFormOpen(false);
 }
 
 // Tears down the materials Firestore listener and resets all Materials

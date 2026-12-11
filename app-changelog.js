@@ -990,6 +990,7 @@ export const CHANGELOG = [
   { version: "3.0.948", date: "2026-12-11", note: "Projects: removed the small web-folder button next to Folder" },
   { version: "3.0.949", date: "2026-12-11", note: "Projects: the project folder can be given as a Windows folder path (File Explorer > right-click the folder > Copy as path) -- the Folder button opens it in File Explorer; a OneDrive path works on other PCs too (their own OneDrive folder is used). The web address still works" },
   { version: "3.0.950", date: "2026-12-11", note: "Projects: the Folder button opens the OneDrive link in a new tab again, the same for everyone on any computer (File Explorer opening removed -- it needed each PC to have the same folder layout)" },
+  { version: "3.0.951", date: "2026-12-11", note: "Ingredient Library: the Add New Ingredient form is folded away; it opens with a new Add Ingredient button (or Edit / Copy on a row) and folds again after Save or Cancel" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
