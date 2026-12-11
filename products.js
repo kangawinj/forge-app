@@ -314,7 +314,7 @@ export function mountProductsView(){
       <div class="section-title-display">${icon('package', 24)} Product List</div>
     </div>
     <div class="card">
-      <div class="material-add-form">
+      <div class="material-add-form" id="productAddForm" style="display:none;">
         <div class="card-title" id="productFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Product</div>
         <div class="grid-3">
           <div class="field">
@@ -431,6 +431,7 @@ export function mountProductsView(){
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <input type="text" id="productSearchInput" placeholder="Search products (name / code / sample code / type / factory)..." style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
       </div>
       <div style="overflow-x:auto;">
         <table class="material-table">
@@ -459,6 +460,11 @@ export function mountProductsView(){
   document.getElementById('productSearchInput').addEventListener('input', renderProductTable);
   document.getElementById('btnExportProductsExcel').addEventListener('click', () => exportProductsToExcel(productList));
   document.getElementById('btnCancelEditProduct').addEventListener('click', cancelEditProduct);
+  document.getElementById('btnShowAddProduct').addEventListener('click', () => {
+    setProductFormOpen(true);
+    document.getElementById('pf-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('pf-name').focus();
+  });
   document.getElementById('btnImportLegacyProducts')?.addEventListener('click', importLegacyProducts);
   document.getElementById('btnAddCompositionRow').addEventListener('click', () => {
     compositionRowsEditing.push(blankCompositionRow());
@@ -729,7 +735,17 @@ function fillProductForm(p){
   ['pf-description', 'pf-cookingInstruction', 'pf-remarks'].forEach(id => autoGrowTextarea(document.getElementById(id)));
 }
 
+// The add / edit form is folded away until "Add Product" (or Edit / Copy on a row) opens it, and folds again after Save or Cancel
+function setProductFormOpen(open){
+  const form = document.getElementById('productAddForm');
+  if(form) form.style.display = open ? '' : 'none';
+  const btn = document.getElementById('btnShowAddProduct');
+  if(btn) btn.style.display = open ? 'none' : '';
+  if(open) document.getElementById('btnCancelEditProduct').style.display = 'inline-flex';
+}
+
 function startEditProduct(p){
+  setProductFormOpen(true);
   editingProductId = p.id;
   productEditSnapshotBefore = snapshotMainFields(p, PRODUCT_DIFF_FIELDS);
   fillProductForm(p);
@@ -742,6 +758,7 @@ function startEditProduct(p){
 }
 
 function startCopyProduct(p){
+  setProductFormOpen(true);
   editingProductId = null;
   fillProductForm(p);
   document.getElementById('pf-sampleCode').value = '';
@@ -772,6 +789,7 @@ function cancelEditProduct(){
   document.getElementById('btnAddProduct').textContent = '+ Add to Product List';
   document.getElementById('btnCancelEditProduct').style.display = 'none';
   document.getElementById('productFormError').textContent = '';
+  setProductFormOpen(false);
 }
 
 // Tears down the products Firestore listener and resets all Product List
