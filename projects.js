@@ -4563,7 +4563,10 @@ function projectFolderRelPath(url){
     const u = new URL(url);
     const p = u.searchParams.get('id') || decodeURIComponent(u.pathname);
     const m = p.match(/\/(?:Documents|Shared Documents)\/(.+?)\/?$/i);
-    return m ? m[1].split('/').filter(Boolean).join('\\') : '';
+    if(m) return m[1].split('/').filter(Boolean).join('\\');
+    // another library name (e.g. a translated one): /personal/<user>/<library>/<folders...> or /sites/<site>/<library>/<folders...>
+    const parts = p.split('/').filter(Boolean);
+    return /^(personal|sites|teams)$/i.test(parts[0] || '') && parts.length > 3 ? parts.slice(3).join('\\') : '';
   }catch(e){ return ''; }
 }
 function openProjectFolder(p){
@@ -4580,7 +4583,11 @@ function openProjectFolder(p){
     renderProjectsList();
   }
   const rel = projectFolderRelPath(url);
-  if(!rel){ window.open(url, '_blank', 'noopener'); return; }   // a share link: no path to find on this PC, so the web page opens
+  if(!rel){
+    // a share link ("Copy link") carries no folder path, so there is nothing to find on this PC
+    if(confirm('This link cannot be opened in File Explorer: it is a share link ("Copy link"), which has no folder path.\n\nOK = open it on the web instead.\nCancel = stay here, then click Edit and paste the link from the browser\'s address bar (open the folder in OneDrive on the web and copy the address at the top).')) window.open(url, '_blank', 'noopener');
+    return;
+  }
   if(!localOneDriveRoot() && !askLocalOneDriveRoot()) return;
   // search-ms is Windows' own link type for File Explorer: the browser asks once "Open Windows Explorer?"
   const path = localOneDriveRoot() + '\\' + rel;
