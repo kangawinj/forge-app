@@ -7122,3 +7122,45 @@
 .proj-xl-row > .proj-mu-cell.proj-mu-cell-empty.mu-old{text-align:center;opacity:.7;}
 .proj-xl-row > .proj-mu-cell.mu-latest.proj-mu-cell-empty{background:#fff;font-weight:400;font-size:12px;}
 .proj-xl-header .proj-mu-cell-header-main{flex-wrap:wrap;}
+
+/* Company Directory: types, filter chips and the Factory Profile (reflists-company-profile.js) */
+.rcp-filter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:12px;}
+.rcp-filter-label{color:var(--text-dim);font-size:12px;margin-right:2px;}
+.rcp-filter-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:3px 11px;font:inherit;font-size:12px;cursor:pointer;color:var(--text);}
+.rcp-filter-chip span{color:var(--text-dim);margin-left:3px;}
+.rcp-filter-chip.active{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff;}
+.rcp-filter-chip.active span{color:#dfe6f2;}
+.rcp-type-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0;}
+.rcp-type{font-size:11px;border-radius:999px;padding:2px 9px;background:#eef1f6;color:#33415c;}
+.rcp-type-factory{background:#E1F5EE;color:#085041;}
+.rcp-type-customer{background:#E6F1FB;color:#0C447C;}
+.rcp-type-supplier{background:#FAEEDA;color:#633806;}
+.rcp-profile{margin:6px 0 2px;font-size:13px;}
+.rcp-profile-head{display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:var(--text-dim);font-size:12px;}
+.rcp-fact{display:inline-flex;align-items:center;gap:5px;}
+.rcp-folder{color:var(--primary);text-decoration:none;}
+.rcp-folder:hover{text-decoration:underline;}
+.rcp-certs{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0;}
+.rcp-cert{font-size:11px;background:#E6F1FB;color:#0C447C;border-radius:999px;padding:2px 10px;}
+.rcp-details{margin:6px 0;}
+.rcp-details summary{cursor:pointer;font-size:12px;color:var(--primary);}
+.rcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px;}
+.rcp-block{background:var(--bg);border-radius:8px;padding:9px 12px;}
+.rcp-block-label{font-size:11px;color:var(--text-dim);margin-bottom:2px;}
+.rcp-block-text{white-space:pre-wrap;font-size:13px;}
+.rcp-good{background:#EAF3DE;}
+.rcp-good .rcp-block-label{color:#3B6D11;}
+.rcp-warn{background:#FAEEDA;}
+.rcp-warn .rcp-block-label{color:#854F0B;}
+.rcp-people{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin-top:8px;font-size:12px;}
+.rcp-dim{color:var(--text-dim);}
+.rcp-edit{margin:8px 0;}
+.rcp-edit-types{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px;}
+.rcp-cb{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;}
+.rcp-edit-title{font-weight:700;font-size:13px;margin:8px 0;}
+.rcp-edit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 14px;}
+.rcp-edit-grid .field{margin-bottom:0;}
+.rcp-edit-grid textarea,.rcp-edit-grid input{width:100%;box-sizing:border-box;}
+.rcp-f-productRange,.rcp-f-capacity,.rcp-f-strengths,.rcp-f-challenges,.rcp-f-remarks,.rcp-f-devComments{grid-column:1/-1;}
+.rcf-types{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0;}
+.rcf-types-hint{font-size:12px;color:var(--text-dim);}

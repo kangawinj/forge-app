@@ -1,0 +1,161 @@
+// Company Directory: company types (Customer / Factory / Supplier), the filter chips above the list, and the Factory Profile
+// (what a factory visit report holds: employees, product range, certifications, capacity, strengths, challenges, ...).
+// Stored on the company entry itself as  types: ['Factory', ...]  and  factory: { ... }  -- nothing else in the app reads them yet, so
+// companies saved before this feature simply have neither and keep working. Contacts shown on a factory are the Contact Directory
+// entries whose Company is this company (no extra data to keep in step).
+import { escapeHtml, icon } from './app.js';
+
+export const COMPANY_TYPES = ['Customer', 'Factory', 'Supplier'];
+export const COMMON_CERTIFICATIONS = ['HACCP', 'ISO 9001', 'ISO 22000', 'FSSC 22000', 'BRCGS', 'GMP', 'HALAL', 'MSC', 'ASC', 'BAP', 'IFS'];
+const FACTORY_TEXT_FIELDS = [
+  ['employees', 'Employees', 'e.g. 300 to 400 people, mostly Myanmar nationals', 'input'],
+  ['productRange', 'Product range', 'What the factory makes', 'textarea'],
+  ['capacity', 'Capacity and equipment', 'e.g. 25,000 t/year. Breading line, fryers, steamer', 'textarea'],
+  ['strengths', 'Strengths', 'Characteristics and strengths', 'textarea'],
+  ['challenges', 'Challenges', 'Challenges and threats', 'textarea'],
+  ['remarks', 'Remarks', 'Anything else worth noting', 'textarea'],
+  ['devComments', 'Developer comments', 'Fit with our products, next steps', 'textarea']
+];
+
+export const companyTypes = item => (Array.isArray(item && item.types) ? item.types.filter(t => COMPANY_TYPES.includes(t)) : []);
+export const isFactory = item => companyTypes(item).includes('Factory');
+const certs = f => (Array.isArray(f && f.certifications) ? f.certifications : []);
+
+export const blankFactory = () => ({
+  employees: '', productRange: '', certifications: [], capacity: '', strengths: '', challenges: '', remarks: '',
+  devComments: '', visitDate: '', visitedBy: '', folderUrl: ''
+});
+const cleanFactory = f => ({ ...blankFactory(), ...(f || {}), certifications: certs(f) });
+
+// the unsaved text of the row being edited, so a redraw (adding a location, say) does not wipe what was typed
+let draft = null;
+export function startCompanyDraft(item){
+  draft = { types: companyTypes(item), factory: cleanFactory(item && item.factory) };
+}
+export function clearCompanyDraft(){ draft = null; }
+
+/* ---------- filter chips above the list ---------- */
+export function companyTypeFilterHtml(items, active){
+  const count = t => t === 'all' ? items.length : items.filter(i => companyTypes(i).includes(t)).length;
+  const chip = (key, label) => `<button type="button" class="rcp-filter-chip${active === key ? ' active' : ''}" data-rcp-filter="${key}">${escapeHtml(label)} <span>${count(key)}</span></button>`;
+  return `<div class="rcp-filter"><span class="rcp-filter-label">Type:</span>${chip('all', 'All')}${COMPANY_TYPES.map(t => chip(t, t)).join('')}</div>`;
+}
+
+/* ---------- reading (not editing) ---------- */
+export function companyTypeChipsHtml(item){
+  const t = companyTypes(item);
+  return t.length ? `<div class="rcp-type-chips">${t.map(x => `<span class="rcp-type rcp-type-${x.toLowerCase()}">${escapeHtml(x)}</span>`).join('')}</div>` : '';
+}
+const safeLink = url => /^https:\/\//i.test(String(url || '').trim()) ? String(url).trim() : '';
+const fmtDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? new Date(v + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+
+// contacts: the Contact Directory entries whose Company is this company
+export function companyContacts(item, contactList, nameOf){
+  const name = nameOf(item);
+  return (contactList || []).filter(c => String(c.company || '').trim() === name);
+}
+export function companyProfileViewHtml(item, contacts, nameOf){
+  if(!isFactory(item)) return '';
+  const f = cleanFactory(item.factory);
+  const block = (label, text, cls = '') => String(text || '').trim()
+    ? `<div class="rcp-block ${cls}"><div class="rcp-block-label">${escapeHtml(label)}</div><div class="rcp-block-text">${escapeHtml(text)}</div></div>` : '';
+  const visit = [fmtDate(f.visitDate) ? 'Visited ' + fmtDate(f.visitDate) : '', f.visitedBy ? 'by ' + f.visitedBy : ''].filter(Boolean).join(' ');
+  const folder = safeLink(f.folderUrl);
+  const people = (contacts || []).map(c => {
+    const nick = nameOf(c);
+    const full = [c.firstName, c.lastName].filter(s => String(s || '').trim()).join(' ') || nick;
+    const bits = [c.jobTitle, c.email, c.phone].filter(Boolean).map(escapeHtml).join(' · ');
+    return `<span class="rcp-person"><b>${escapeHtml(full)}</b>${bits ? ' <span class="rcp-dim">' + bits + '</span>' : ''}</span>`;
+  }).join('');
+  const hasBody = [f.productRange, f.capacity, f.strengths, f.challenges, f.remarks, f.devComments].some(s => String(s || '').trim());
+  return `
+    <div class="rcp-profile">
+      <div class="rcp-profile-head">
+        ${f.employees ? `<span class="rcp-fact">${icon('users', 14)} ${escapeHtml(f.employees)}</span>` : ''}
+        ${visit ? `<span class="rcp-fact">${icon('calendar', 14)} ${escapeHtml(visit)}</span>` : ''}
+        ${folder ? `<a class="rcp-fact rcp-folder" href="${escapeHtml(folder)}" target="_blank" rel="noopener">${icon('folder', 14)} Visit photos and reports</a>` : ''}
+      </div>
+      ${certs(f).length ? `<div class="rcp-certs">${certs(f).map(c => `<span class="rcp-cert">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
+      ${hasBody ? `<details class="rcp-details"><summary>Factory profile</summary>
+        <div class="rcp-grid">
+          ${block('Product range', f.productRange)}${block('Capacity and equipment', f.capacity)}
+          ${block('Strengths', f.strengths, 'rcp-good')}${block('Challenges', f.challenges, 'rcp-warn')}
+          ${block('Remarks', f.remarks)}${block('Developer comments', f.devComments)}
+        </div></details>` : ''}
+      ${people ? `<div class="rcp-people"><span class="rcp-dim">Contacts:</span> ${people}</div>` : ''}
+    </div>`;
+}
+
+/* ---------- editing ---------- */
+export function companyProfileEditHtml(item){
+  const d = draft || { types: companyTypes(item), factory: cleanFactory(item && item.factory) };
+  const f = d.factory;
+  return `
+    <div class="rcp-edit">
+      <div class="rcp-edit-types"><span class="rcp-filter-label">Type:</span>
+        ${COMPANY_TYPES.map(t => `<label class="rcp-cb"><input type="checkbox" class="rcp-type-cb" value="${t}" ${d.types.includes(t) ? 'checked' : ''}> ${t}</label>`).join('')}
+      </div>
+      <div class="rcp-edit-factory" style="${d.types.includes('Factory') ? '' : 'display:none;'}">
+        <div class="rcp-edit-title">Factory profile</div>
+        <div class="rcp-edit-grid">
+          ${FACTORY_TEXT_FIELDS.map(([key, label, ph, kind]) => `
+            <div class="field rcp-f-${key}"><label>${label}</label>
+              ${kind === 'input'
+                ? `<input type="text" class="rcp-in" data-rcp="${key}" value="${escapeHtml(f[key])}" placeholder="${escapeHtml(ph)}">`
+                : `<textarea class="rcp-in" data-rcp="${key}" rows="2" placeholder="${escapeHtml(ph)}">${escapeHtml(f[key])}</textarea>`}
+            </div>`).join('')}
+          <div class="field"><label>Certifications</label>
+            <input type="text" class="rcp-in" data-rcp="certifications" list="rcpCertList" value="${escapeHtml(certs(f).join(', '))}" placeholder="Separate with commas, e.g. HACCP, HALAL, MSC">
+            <datalist id="rcpCertList">${COMMON_CERTIFICATIONS.map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}</datalist>
+          </div>
+          <div class="field"><label>Visit date</label><input type="date" class="rcp-in" data-rcp="visitDate" value="${escapeHtml(f.visitDate)}"></div>
+          <div class="field"><label>Visited by</label><input type="text" class="rcp-in" data-rcp="visitedBy" value="${escapeHtml(f.visitedBy)}" placeholder="Names of the people who visited"></div>
+          <div class="field"><label>Visit photos and reports (OneDrive link)</label><input type="text" class="rcp-in" data-rcp="folderUrl" value="${escapeHtml(f.folderUrl)}" placeholder="https://..."></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// reads the edit area of one row (the DOM is the source of truth at save time)
+export function readCompanyProfile(row){
+  const types = [...row.querySelectorAll('.rcp-type-cb:checked')].map(c => c.value);
+  const f = blankFactory();
+  row.querySelectorAll('.rcp-in').forEach(el => {
+    const k = el.dataset.rcp;
+    f[k] = k === 'certifications'
+      ? el.value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean).filter((s, i, a) => a.findIndex(x => x.toLowerCase() === s.toLowerCase()) === i)
+      : el.value.trim();
+  });
+  return { types, factory: f, folderBad: !!f.folderUrl && !safeLink(f.folderUrl) };
+}
+// the extra fields to store: factory data is kept (not erased) when the Factory box is unticked, so ticking it again brings it back
+const factoryKey = f => {
+  const c = cleanFactory(f);
+  return Object.values(c).some(v => Array.isArray(v) ? v.length : String(v || '').trim()) ? JSON.stringify(c) : 'null';
+};
+export function companyProfileExtra(item, read){
+  const factory = read.types.includes('Factory') ? read.factory : item.factory;
+  const extra = { types: read.types };
+  extra.factory = factory && factoryKey(factory) !== 'null' ? cleanFactory(factory) : null;   // null clears it (an update that leaves the field out would keep the old one)
+  return extra;
+}
+export function companyProfileUnchanged(item, read){
+  const extra = companyProfileExtra(item, read);
+  return JSON.stringify(extra.types) === JSON.stringify(companyTypes(item)) && factoryKey(extra.factory) === factoryKey(item.factory);
+}
+
+// keeps the draft current and shows / hides the factory fields when the Factory box changes
+export function bindCompanyProfile(container){
+  container.querySelectorAll('.reflist-item-editing').forEach(row => {
+    const factoryBox = row.querySelector('.rcp-edit-factory');
+    row.querySelectorAll('.rcp-type-cb').forEach(cb => cb.addEventListener('change', () => {
+      if(draft) draft.types = [...row.querySelectorAll('.rcp-type-cb:checked')].map(c => c.value);
+      if(factoryBox) factoryBox.style.display = draft && draft.types.includes('Factory') ? '' : 'none';
+    }));
+    row.querySelectorAll('.rcp-in').forEach(el => el.addEventListener('input', () => {
+      if(!draft) return;
+      const k = el.dataset.rcp;
+      draft.factory[k] = k === 'certifications' ? el.value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean) : el.value;
+    }));
+  });
+}

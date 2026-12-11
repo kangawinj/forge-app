@@ -8,10 +8,15 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { renderTrialCodeGuide, renderFoodAllergensChart, renderProjectPriorityGuide, FOOD_ALLERGEN_COLUMNS } from './reflists-charts.js';
 import { exportRefListsToExcel } from './reflists-excel.js';
+import {
+  COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyProfileEditHtml, companyContacts,
+  readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile
+} from './reflists-company-profile.js';
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
 let refListEditingId = null;
+let companyTypeFilter = 'all';   // Company Directory: 'all' or one of COMPANY_TYPES
 let contactAddOpen = false;
 let companyAddOpen = false;   // Company Directory: the same, its form folded until "+ Add"   // Contact Directory: the new-contact form stays folded until "+ Add" is clicked
 let refListNewContactPhoto = '';   // photo picked in the "+ Add" contact form, saved to contactPhotos once the contact exists
@@ -90,6 +95,10 @@ export function mountRefListsView(){
               <div class="rcf-country"><input type="text" id="rcfCountry" list="destinationDatalist" placeholder="Pick from Destination Countries" autocomplete="off"><span class="rcf-flag" id="rcfFlag"></span></div>
             </div>
           </div>
+        </div>
+        <div class="rcf-types"><span class="rcf-loc-label">Type</span>
+          ${COMPANY_TYPES.map(tp => `<label class="rcp-cb"><input type="checkbox" class="rcf-type-cb" value="${tp}"> ${tp}</label>`).join('')}
+          <span class="rcf-types-hint">Tick Factory, then Edit the company to fill in its factory profile.</span>
         </div>
         <div class="rcf-locations">
           <label class="rcf-loc-label">Locations (optional) -- offices, kitchens, factories</label>
@@ -315,6 +324,7 @@ export function mountRefListsView(){
     ['rcfName', 'rcfAbbr', 'rcfCountry'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('rcfFlag').innerHTML = '';
     document.getElementById('rcfLocList').innerHTML = '';
+    document.querySelectorAll('.rcf-type-cb').forEach(cb => { cb.checked = false; });
     rcfSetLogo('');
   };
   document.getElementById('rcfAddLoc').addEventListener('click', () => {
@@ -359,7 +369,7 @@ export function mountRefListsView(){
     const pairs = [...document.querySelectorAll('#rcfLocList .rcf-loc-row')]
       .map(r => ({ name: r.querySelector('.rcf-loc-name').value.trim(), addr: r.querySelector('.rcf-loc-addr').value.trim() }))
       .filter(p => p.name);
-    addMetaListValue('customers', name, { country, image: rcfLogo, abbr, locations: pairs.map(p => p.name), locationAddresses: pairs.map(p => p.addr) });
+    addMetaListValue('customers', name, { country, image: rcfLogo, abbr, locations: pairs.map(p => p.name), locationAddresses: pairs.map(p => p.addr), types: [...document.querySelectorAll('.rcf-type-cb:checked')].map(cb => cb.value) });
     rcfReset();
     setCompanyAddOpen(false);
     renderRefListItems();
@@ -544,7 +554,16 @@ export function renderRefListItems(){
     container.innerHTML = `<div class="overview-empty">No matches for "${escapeHtml(refListSearch.trim())}" in ${escapeHtml(META_LIST_LABELS[refListActiveTab])}</div>`;
     return;
   }
-  container.innerHTML = items.map(item => {
+  if(!refListEditingId) clearCompanyDraft();
+  const typeChips = isCustomers ? companyTypeFilterHtml(allItems, companyTypeFilter) : '';
+  const shown = isCustomers && companyTypeFilter !== 'all' ? items.filter(i => i.id === refListEditingId || companyTypes(i).includes(companyTypeFilter)) : items;
+  const wireTypeChips = () => container.querySelectorAll('[data-rcp-filter]').forEach(b => b.addEventListener('click', () => { companyTypeFilter = b.dataset.rcpFilter; renderRefListItems(); }));
+  if(shown.length === 0){
+    container.innerHTML = typeChips + `<div class="overview-empty">No ${escapeHtml(companyTypeFilter)} companies${searchText ? ' match the search' : ' yet -- tick the type when you add or edit a company'}</div>`;
+    wireTypeChips();
+    return;
+  }
+  container.innerHTML = typeChips + shown.map(item => {
     const isEditing = item.id === refListEditingId;
     const activity = [];
     if(item.createdBy) activity.push(`Added by ${escapeHtml(item.createdBy)}${item.createdAt ? ' · ' + escapeHtml(formatActivityDateTime(item.createdAt)) : ''}`);
@@ -686,6 +705,7 @@ export function renderRefListItems(){
             }).join('')}
           </div>
         ` : ''}
+        ${isCustomers ? (isEditing ? companyProfileEditHtml(item) : companyTypeChipsHtml(item) + companyProfileViewHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)) : ''}
         ${companyLogoEditHtml}
         ${contactSummaryHtml}
         ${contactEditGridHtml}
@@ -701,6 +721,8 @@ export function renderRefListItems(){
     </div>
   `;
   }).join('');
+  wireTypeChips();
+  if(isCustomers) bindCompanyProfile(container);
 
   if(isProductTypes){
     container.querySelectorAll('.reflist-item').forEach(row => {
@@ -793,6 +815,7 @@ export function renderRefListItems(){
       refListEditingSteps = editingItem ? [...(editingItem.steps || [])] : [];
       refListEditingSubs = editingItem ? [...(editingItem.subs || [])] : [];
       refListEditingNote = editingItem ? (editingItem.note || '') : '';
+      if(isCustomers && editingItem) startCompanyDraft(editingItem);
       refListEditingNoteAdded = !!(editingItem && editingItem.note);
       renderRefListItems();
       const inp = container.querySelector(`.reflist-item[data-id="${CSS.escape(refListEditingId)}"] .reflist-item-name-input`);
@@ -852,20 +875,26 @@ export function renderRefListItems(){
       alert(`"${newCountry}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
       return; // stay in edit mode so the country can be fixed
     }
+    const profile = isCustomers ? readCompanyProfile(row) : null;
+    if(profile && profile.folderBad){
+      alert('The OneDrive link must start with https://');
+      return; // stay in edit mode so the link can be fixed
+    }
     const newCode = isProductTypes ? productTypeCode(newVal) : undefined;
     if(isProductTypes && metaLists.productTypes.some(x => x.id !== id && (x.code || '') === newCode)){
       alert(`The first 3 letters of "${newVal}" give the code "${newCode}", which is already used by another product type. Please use a different name.`);
       return; // stay in edit mode so the name can be fixed
     }
-    const extra = isCustomers ? { country: newCountry, abbr: newAbbr, image: refListEditingCustomerImage, locations: newLocations, locationAddresses: newLocationAddrs } : (isProductTypes ? { code: newCode } : (isContacts ? newContact : (isCookingMethods ? { steps: newSteps, note: newNote } : (isEvaluationCriteria ? { subs: newSubs } : {}))));
+    const extra = isCustomers ? { country: newCountry, abbr: newAbbr, image: refListEditingCustomerImage, locations: newLocations, locationAddresses: newLocationAddrs, ...companyProfileExtra(item, profile) } : (isProductTypes ? { code: newCode } : (isContacts ? newContact : (isCookingMethods ? { steps: newSteps, note: newNote } : (isEvaluationCriteria ? { subs: newSubs } : {}))));
     const contactUnchanged = !isContacts || CONTACT_EXTRA_FIELDS.every(f => newContact[f] === (item[f] || ''));
     const imageUnchanged = !isCustomers || refListEditingCustomerImage === (item.image || '');
+    const profileUnchanged = !isCustomers || companyProfileUnchanged(item, profile);
     const locationsUnchanged = !isCustomers || (JSON.stringify(newLocations) === JSON.stringify(item.locations || [])
       && JSON.stringify(newLocationAddrs) === JSON.stringify((item.locations || []).map((_, i) => (item.locationAddresses || [])[i] || '')));
     const stepsUnchanged = !isCookingMethods || JSON.stringify(newSteps) === JSON.stringify(item.steps || []);
     const noteUnchanged = !isCookingMethods || newNote === (item.note || '');
     const subsUnchanged = !isEvaluationCriteria || JSON.stringify(newSubs) === JSON.stringify(item.subs || []);
-    if(!newVal || (newVal === item.name && (!isCustomers || (newCountry === (item.country || '') && newAbbr === (item.abbr || ''))) && imageUnchanged && contactUnchanged && locationsUnchanged && stepsUnchanged && noteUnchanged && subsUnchanged)){
+    if(!newVal || (newVal === item.name && (!isCustomers || (newCountry === (item.country || '') && newAbbr === (item.abbr || ''))) && imageUnchanged && profileUnchanged && contactUnchanged && locationsUnchanged && stepsUnchanged && noteUnchanged && subsUnchanged)){
       refListEditingId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false; renderRefListItems(); return;
     }
     if(!renameMetaListItem(refListActiveTab, id, newVal, extra)){
