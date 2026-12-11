@@ -984,6 +984,7 @@ export const CHANGELOG = [
   { version: "3.0.942", date: "2026-12-08", note: "Projects by Status (List) and its Excel: Project Code now has its own column right after No. (frozen with No. and Product Name while scrolling sideways) instead of sitting above the name" },
   { version: "3.0.943", date: "2026-12-09", note: "Memo: Save now always updates the Word file of the memo too (one Save button instead of Save in Forge only / Save + Word file). A memo saved on a computer without the Memo folder is marked, and any computer that has the folder writes the Word file for it within seconds -- unless the file was also changed in Word meanwhile (then nothing is overwritten and the list says so). Saving also warns when somebody else saved the same memo after the form was opened" },
   { version: "3.0.944", date: "2026-12-11", note: "Projects by Status (List): month columns are easier to read -- the newest month is wide, tinted and shown in full (4 lines); older months are narrow, grey and 2 lines; cells are flat with thin borders instead of big boxes, and an empty month shows a dash" },
+  { version: "3.0.945", date: "2026-12-11", note: "Projects: each project can link its OneDrive folder -- a Folder button next to Print / Edit / Delete opens it in a new tab (first click asks you to paste the folder link, which is then saved with the project; it can also be changed in Edit under OneDrive folder link)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

@@ -2797,7 +2797,7 @@ export function renderProjectsList(){
             <td data-col="productCount">${productCount === 0 ? '<span class="proj-missing" title="No products yet">0</span>' : productCount}</td>
             <td class="proj-actions-cell" style="white-space:nowrap;">
               ${(isExpanded && !isEditing)
-                ? `<button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
+                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderLink(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
                 : ''}
             </td>
           </tr>
@@ -2973,6 +2973,10 @@ export function renderProjectsList(){
                   <div class="field" style="margin-bottom:0;">
                     <label>Factory</label>
                     <input type="text" class="proj-factory" list="customerDatalist" ${ro} value="${escapeHtml(p.factoryName)}" placeholder="e.g. Rayong Plant 2">
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label>OneDrive folder link</label>
+                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Paste the link of the project folder in OneDrive (https://...)">
                   </div>
                   <div class="field" style="margin-bottom:0;">
                     <label>Initiated by</label>
@@ -3373,6 +3377,7 @@ export function renderProjectsList(){
     // read-only page -- expands the row first if it wasn't already, then
     // scopes @media print (see style.css) to just this project's tbody via
     // the .printing-project marker, cleaning both up once printing ends.
+    block.querySelector('[data-role="open-project-folder"]')?.addEventListener('click', () => openProjectFolder(p));
     block.querySelector('[data-role="print-project"]')?.addEventListener('click', () => {
       projectExpandedIds.add(id);
       renderProjectsList();
@@ -3511,6 +3516,7 @@ export function renderProjectsList(){
         p.factorySalesRep = block.querySelector('.proj-factory-rep').value.trim();
         p.responsiblePerson = block.querySelector('.proj-responsible').value.trim();
         p.factoryName = block.querySelector('.proj-factory').value.trim();
+        p.folderUrl = block.querySelector('.proj-folder-url').value.trim();
         p.initiatedBy = block.querySelector('.proj-initiated-by').value.trim();
         p.cookedStatus = block.querySelector('.proj-cooked').value;
         p.category = block.querySelector('.proj-category').value;
@@ -4526,6 +4532,26 @@ function saveProjMuQuickEdit(){
 // "See more" stops its own click from also triggering that (see its own
 // listener).
 // 'Blocked / On Hold' -> 'blocked-on-hold': the row's data-status, which style.css turns into the colour of its month boxes
+// The OneDrive folder of a project: a web link (https) the person pastes once; the Folder button then opens it in a new tab.
+function projectFolderLink(v){
+  try{ const u = new URL(String(v || '').trim()); return u.protocol === 'https:' ? u.href : ''; }
+  catch(e){ return ''; }
+}
+function openProjectFolder(p){
+  let url = projectFolderLink(p.folderUrl);
+  if(!url){
+    const v = prompt(`Paste the OneDrive folder link of "${p.name || 'this project'}".\n\nOpen the folder in OneDrive on the web, copy the address from the browser's address bar (or use Share > Copy link), and paste it here.`);
+    if(v === null) return;
+    url = projectFolderLink(v);
+    if(!url){ alert('That is not a web link. It must start with https://'); return; }
+    const before = p.folderUrl || '';
+    p.folderUrl = url;
+    scheduleProjectSave(p);
+    logActivityEvent('updated', 'project', p.name || 'Untitled project', [{ field: 'OneDrive folder link', before, after: url }]);
+    renderProjectsList();
+  }
+  window.open(url, '_blank', 'noopener');
+}
 function projStatusSlug(status){
   return String(status || PROJECT_STATUSES[0]).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '');
 }
