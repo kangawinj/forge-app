@@ -15,21 +15,54 @@ const TRIAL_CODE_GUIDE_ROWS = [
   { part: '01', meaning: 'Recipe sequence number, counted separately per product type (ลำดับสูตร นับแยกเฉพาะประเภทสินค้านั้น)', example: '1st Sauce recipe (สูตรซอสลำดับที่ 1)' },
   { part: 'T01', meaning: 'Trial sequence number for the recipe (ลำดับการทดลองของสูตร)', example: 'Trial #1 (การทดลองครั้งที่ 1)' }
 ];
+// Every code the app issues, on one tab: [heading, example, structure line, rows of [part, meaning, example]]
+const CODE_FORMAT_SECTIONS = [
+  { title: 'Trial Code (รหัสการทดลอง)', example: 'TH26-SAU01-T01',
+    structure: 'Code structure: [Country][Year]-[Product Type][Recipe No.]-Trial No. — no dash within a group, only between the 3 groups (โครงสร้างรหัส: [ประเทศ][ปี]-[ประเภทสินค้า][ลำดับสูตร]-ลำดับทดลอง — ไม่มีขีดคั่นภายในกลุ่ม มีขีดคั่นเฉพาะระหว่าง 3 กลุ่มหลัก)',
+    rows: TRIAL_CODE_GUIDE_ROWS.map(r => [r.part, r.meaning, r.example]),
+    note: 'The first two groups on their own (e.g. TH26-SAU01) name the Recipe Series; each new Trial of that recipe only adds the next T number. (สองกลุ่มแรก เช่น TH26-SAU01 คือรหัสชุดสูตร การทดลองครั้งใหม่ของสูตรเดิมจะเพิ่มเฉพาะเลข T)' },
+  { title: 'Project Code (รหัสโปรเจ็ค)', example: 'PJ-2612-01',
+    structure: 'Code structure: PJ-[YYMM]-[No.] (โครงสร้างรหัส: PJ-[ปีเดือน]-[ลำดับ])',
+    rows: [
+      ['PJ', 'Fixed prefix for a project (ตัวอักษรนำหน้าของโปรเจ็ค)', 'PJ'],
+      ['2612', 'Year and month of the project\'s Request Date, YYMM — the month it was created if there is no Request Date (ปีและเดือนของ Request Date ถ้าไม่มีใช้เดือนที่สร้าง)', 'December 2026 (ธันวาคม 2026)'],
+      ['01', 'Running number, restarts at 01 every month, 2 digits (ลำดับ เริ่มใหม่ทุกเดือน 2 หลัก)', '1st project of the month (โปรเจ็คที่ 1 ของเดือน)']
+    ],
+    note: 'Given once when the project is created, never changes and is never issued again, even if the project is deleted. (ออกให้ครั้งเดียวตอนสร้างโปรเจ็ค ไม่เปลี่ยน และไม่ถูกออกซ้ำแม้ลบโปรเจ็คไปแล้ว)' },
+  { title: 'Sample Submission Form No. (เลขที่ใบส่งตัวอย่าง)', example: 'SS-2611-01-S01',
+    structure: 'Code structure: SS-[YYMM]-[No.] for the form, then -S[No.] for each sample in it (โครงสร้างรหัส: SS-[ปีเดือน]-[ลำดับ] สำหรับใบส่ง และต่อด้วย -S[ลำดับ] สำหรับแต่ละตัวอย่างในใบ)',
+    rows: [
+      ['SS', 'Fixed prefix for a Sample Submission (ตัวอักษรนำหน้าของใบส่งตัวอย่าง)', 'SS'],
+      ['2611', 'Year and month the form was created, Bangkok time, YYMM (ปีและเดือนที่สร้างใบส่ง ตามเวลาไทย)', 'November 2026 (พฤศจิกายน 2026)'],
+      ['01', 'Running number of the form, restarts at 01 every month, 2 digits (ลำดับใบส่ง เริ่มใหม่ทุกเดือน 2 หลัก)', '1st form of the month (ใบที่ 1 ของเดือน)'],
+      ['S01', 'Sample number inside that form (ลำดับตัวอย่างในใบส่งนั้น)', '1st sample (ตัวอย่างที่ 1)']
+    ],
+    note: 'Issued by the system when "New Submission" is pressed; it is never typed by hand and a deleted form\'s number is not reused. (ระบบออกให้เมื่อกด New Submission ไม่พิมพ์เอง และเลขของใบที่ลบจะไม่ถูกใช้ซ้ำ)' },
+  { title: 'Product Code (รหัสสินค้าใน Product List)', example: 'PD42',
+    structure: 'Code structure: PD[No.] (โครงสร้างรหัส: PD[ลำดับ])',
+    rows: [
+      ['PD', 'Fixed prefix for a product in the Product List (ตัวอักษรนำหน้าของสินค้าใน Product List)', 'PD'],
+      ['42', 'Running number, the highest existing number + 1, at least 2 digits (ลำดับ คือเลขสูงสุดที่มี + 1 อย่างน้อย 2 หลัก)', '42nd product (สินค้าลำดับที่ 42)']
+    ],
+    note: 'Fixed when the product is added and not recalculated afterwards, so it stays the same when other products are added or removed. (กำหนดตอนเพิ่มสินค้าและไม่คำนวณใหม่ จึงไม่เปลี่ยนเมื่อมีสินค้าอื่นเพิ่มหรือถูกลบ)' }
+];
 export function renderTrialCodeGuide(container){
-  container.innerHTML = `
+  container.innerHTML = CODE_FORMAT_SECTIONS.map(s => `
     <div class="reflist-code-guide">
-      <div class="reflist-code-guide-example">TH26-SAU01-T01</div>
-      <div class="reflist-code-guide-structure">Code structure: [Country][Year]-[Product Type][Recipe No.]-Trial No. — no dash within a group, only between the 3 groups (โครงสร้างรหัส: [ประเทศ][ปี]-[ประเภทสินค้า][ลำดับสูตร]-ลำดับทดลอง — ไม่มีขีดคั่นภายในกลุ่ม มีขีดคั่นเฉพาะระหว่าง 3 กลุ่มหลัก)</div>
+      <div class="reflist-code-guide-title">${escapeHtml(s.title)}</div>
+      <div class="reflist-code-guide-example">${escapeHtml(s.example)}</div>
+      <div class="reflist-code-guide-structure">${escapeHtml(s.structure)}</div>
       <table>
         <thead><tr><th>Component (ส่วนประกอบ)</th><th>Meaning (ความหมาย)</th><th>Example (ตัวอย่าง)</th></tr></thead>
         <tbody>
-          ${TRIAL_CODE_GUIDE_ROWS.map(row => `
-            <tr><td><b>${escapeHtml(row.part)}</b></td><td>${escapeHtml(row.meaning)}</td><td>${escapeHtml(row.example)}</td></tr>
+          ${s.rows.map(row => `
+            <tr><td><b>${escapeHtml(row[0])}</b></td><td>${escapeHtml(row[1])}</td><td>${escapeHtml(row[2])}</td></tr>
           `).join('')}
         </tbody>
       </table>
+      <div class="reflist-code-guide-note">${escapeHtml(s.note)}</div>
     </div>
-  `;
+  `).join('');
 }
 
 // Food Allergens -- a country x allergen-category regulatory labeling

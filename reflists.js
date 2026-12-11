@@ -67,7 +67,7 @@ export function mountRefListsView(){
         <button class="reflist-tab-btn" data-key="cookingMethods">Cooking Method</button>
         <button class="reflist-tab-btn" data-key="storageConditions">Storage Condition</button>
         <button class="reflist-tab-btn" data-key="evaluationCriteria">Evaluation Criteria</button>
-        <button class="reflist-tab-btn" data-key="codeGuide">Trial Code Format</button>
+        <button class="reflist-tab-btn" data-key="codeGuide">Code Format</button>
         <button class="reflist-tab-btn" data-key="foodAllergens">Food Allergens</button>
         <button class="reflist-tab-btn" data-key="projectPriority">Project Priority</button>
       </div>
