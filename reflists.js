@@ -731,7 +731,7 @@ export function renderRefListItems(){
           </div>
         ` : ''}
         ${isCustomers && !isEditing && (item.locations || []).length ? `
-          <div class="reflist-company-locations">
+          <div class="reflist-company-locations rcp-locs">
             ${item.locations.map((loc, i) => {
               const addr = (item.locationAddresses || [])[i] || '';
               return `<div class="reflist-location-item"><span class="reflist-location-chip">${escapeHtml(loc)}</span>${addr ? `<span class="reflist-location-address">${escapeHtml(addr)}</span>` : ''}</div>`;

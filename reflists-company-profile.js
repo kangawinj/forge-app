@@ -3,7 +3,7 @@
 // Stored on the company entry itself as  types: ['Factory', ...]  and  factory: { ... }  -- nothing else in the app reads them yet, so
 // companies saved before this feature simply have neither and keep working. The Main Contact is picked from the Contact Directory
 // entries whose Company is this company; only its name is stored.
-import { escapeHtml, icon } from './app.js';
+import { escapeHtml } from './app.js';
 
 export const COMPANY_TYPES = ['Customer', 'Factory', 'Supplier'];
 export const COMMON_CERTIFICATIONS = ['HACCP', 'ISO 9001', 'ISO 22000', 'FSSC 22000', 'BRCGS', 'GMP', 'HALAL', 'MSC', 'ASC', 'BAP', 'IFS'];
@@ -42,10 +42,13 @@ export function companyTypeFilterHtml(items, active){
 }
 
 /* ---------- reading (not editing) ---------- */
+// one "label: value" line of the company card (value is already safe HTML)
+const cardRow = (label, value) => `<div class="rcp-row"><span class="rcp-k">${label}</span><span class="rcp-v">${value}</span></div>`;
 export function companyTypeChipsHtml(item){
   const t = companyTypes(item);
-  return t.length ? `<div class="rcp-type-chips">${t.map(x => `<span class="rcp-type rcp-type-${x.toLowerCase()}">${escapeHtml(x)}</span>`).join('')}</div>` : '';
+  return t.length ? cardRow('Type', escapeHtml(t.join(', '))) : '';
 }
+
 // contacts: the Contact Directory entries whose Company is this company
 export function companyContacts(item, contactList, nameOf){
   const name = nameOf(item);
@@ -59,22 +62,19 @@ export function companyProfileViewHtml(item, contacts, nameOf){
   const main = String(f.mainContact || '').trim();
   const who = main ? (contacts || [])[findContact(contacts || [], main, nameOf)] : null;
   const bits = who ? [who.jobTitle, who.email, who.phone].filter(Boolean).map(escapeHtml).join(' · ') : '';
-  const mainHtml = main ? `<div class="rcp-people"><span class="rcp-dim">Main contact:</span>
-        <span class="rcp-person"><b>${escapeHtml(who ? contactLabel(who, nameOf) : main)}</b>${bits ? ' <span class="rcp-dim">' + bits + '</span>' : ''}</span></div>` : '';
+  const mainHtml = main ? cardRow('Main contact', `<b>${escapeHtml(who ? contactLabel(who, nameOf) : main)}</b>${bits ? ' <span class="rcp-dim">· ' + bits + '</span>' : ''}`) : '';
   const hasBody = [f.productRange, f.capacity, f.strengths, f.challenges, f.remarks, f.devComments].some(s => String(s || '').trim());
   return `
     <div class="rcp-profile">
-      <div class="rcp-profile-head">
-        ${f.employees ? `<span class="rcp-fact">${icon('users', 14)} ${escapeHtml(f.employees)}</span>` : ''}
-      </div>
-      ${certs(f).length ? `<div class="rcp-certs">${certs(f).map(c => `<span class="rcp-cert">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
+      ${certs(f).length ? cardRow('Certifications', escapeHtml(certs(f).join(', '))) : ''}
+      ${f.employees ? cardRow('Employees', escapeHtml(f.employees)) : ''}
+      ${mainHtml}
       ${hasBody ? `<details class="rcp-details"><summary>Factory profile</summary>
         <div class="rcp-grid">
           ${block('Product range', f.productRange)}${block('Capacity and equipment', f.capacity)}
           ${block('Strengths', f.strengths, 'rcp-good')}${block('Challenges', f.challenges, 'rcp-warn')}
           ${block('Remarks', f.remarks)}${block('Developer comments', f.devComments)}
         </div></details>` : ''}
-      ${mainHtml}
     </div>`;
 }
 
