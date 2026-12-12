@@ -7230,12 +7230,11 @@
   .rce .reflist-location-fields textarea{width:100%;}
 }
 
-/* Location Type chips under the location's kind field (company add and edit forms) */
+/* Location Type dropdown (company add and edit forms); the text field below it shows only for "Other..." */
 .loc-kind{display:flex;flex-direction:column;gap:6px;}
-.loc-types{display:flex;gap:5px;flex-wrap:wrap;}
-.loc-type{border:1px solid var(--border);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;color:var(--text);cursor:pointer;white-space:nowrap;}
-.loc-type:hover{border-color:var(--primary);}
-.loc-type.active{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff;}
-.rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:0 0 260px;}
+.loc-kind [hidden]{display:none !important;}
+.loc-kind select.loc-type{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 10px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.loc-kind select.loc-type:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,64,128,.12);}
+.rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:0 0 220px;}
 .rce .reflist-location-fields .loc-kind input.reflist-location-input,.rcf-loc-row .loc-kind input.rcf-loc-name{flex:none;width:100%;max-width:none;box-sizing:border-box;}
 @media (max-width:640px){.rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:none;width:100%;}}

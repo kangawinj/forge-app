@@ -171,25 +171,31 @@ export function bindCompanyProfile(container){
   });
 }
 
-/* ---------- Location Type: the usual kinds of location, one click to fill the field (free text is still allowed) ---------- */
+/* ---------- Location Type: a dropdown of the usual kinds of location. The text field keeps the value that is saved;
+   it only shows for "Other..." (or a name already saved that is not one of the types) ---------- */
 export const LOCATION_TYPES = ['Head Office', 'Factory', 'Sales Office'];
-const sameType = (a, b) => String(a || '').trim().toLowerCase() === b.toLowerCase();
-export const locationTypeChipsHtml = value => `<div class="loc-types">${LOCATION_TYPES.map(t =>
-  `<button type="button" class="loc-type${sameType(value, t) ? ' active' : ''}" data-loctype="${t}">${t}</button>`).join('')}</div>`;
+const locationType = value => LOCATION_TYPES.find(t => t.toLowerCase() === String(value || '').trim().toLowerCase()) || '';
+export const locationIsCustom = value => !!String(value || '').trim() && !locationType(value);
+export const locationTypeSelectHtml = value => {
+  const picked = locationType(value) || (locationIsCustom(value) ? 'other' : '');
+  const option = (v, label) => `<option value="${v}"${v === picked ? ' selected' : ''}>${label}</option>`;
+  return `<select class="loc-type" aria-label="Location type">${option('', '- Select type -')}${LOCATION_TYPES.map(t => option(t, t)).join('')}${option('other', 'Other...')}</select>`;
+};
 // bound once on a list that stays put while its rows are redrawn or added
 export function bindLocationTypes(root){
   if(!root || root.dataset.locTypes) return;
   root.dataset.locTypes = '1';
-  root.addEventListener('click', e => {
-    const chip = e.target.closest('[data-loctype]');
-    if(!chip) return;
-    const input = chip.closest('.loc-kind').querySelector('input');
-    input.value = chip.dataset.loctype;
+  root.addEventListener('change', e => {
+    const select = e.target.closest('select.loc-type');
+    if(!select) return;
+    const input = select.closest('.loc-kind').querySelector('input');
+    const other = select.value === 'other';
+    input.hidden = !other;
+    if(other){
+      if(locationType(input.value)) input.value = '';
+      input.focus();
+    } else input.value = select.value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  root.addEventListener('input', e => {
-    const box = e.target.closest('.loc-kind');
-    if(box) box.querySelectorAll('[data-loctype]').forEach(c => c.classList.toggle('active', sameType(e.target.value, c.dataset.loctype)));
   });
 }

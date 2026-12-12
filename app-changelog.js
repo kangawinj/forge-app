@@ -1010,6 +1010,7 @@ export const CHANGELOG = [
   { version: "3.0.968", date: "2026-12-12", note: "Company Directory edit form: back to the previous rows, only widened to the full card (action icons moved into the top-right corner)" },
   { version: "3.0.969", date: "2026-12-12", note: "Company Directory edit form, Locations: each location is one line -- its kind on the left, the address on the right" },
   { version: "3.0.970", date: "2026-12-12", note: "Company Directory: Location Type chips -- Head Office, Factory, Sales Office -- under each location, one click to fill the field (typing something else still works)" },
+  { version: "3.0.971", date: "2026-12-12", note: "Company Directory: Location Type is now a dropdown (Head Office, Factory, Sales Office, Other...); saving stops if a location has an address but no type, instead of dropping it" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

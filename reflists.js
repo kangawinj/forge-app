@@ -10,7 +10,7 @@ import { renderTrialCodeGuide, renderFoodAllergensChart, renderProjectPriorityGu
 import { exportRefListsToExcel } from './reflists-excel.js';
 import {
   COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
-  readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeChipsHtml, bindLocationTypes
+  readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeSelectHtml, locationIsCustom, bindLocationTypes
 } from './reflists-company-profile.js';
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
@@ -307,7 +307,7 @@ export function mountRefListsView(){
   const rcfLocRow = (name = '', addr = '') => {
     const row = document.createElement('div');
     row.className = 'rcf-loc-row';
-    row.innerHTML = `<div class="loc-kind"><input type="text" class="rcf-loc-name" placeholder="Pick below or type" autocomplete="off">${locationTypeChipsHtml(name)}</div><textarea class="rcf-loc-addr" rows="2" placeholder="Address of this location (optional)"></textarea><button type="button" class="icon-btn" title="Remove">${icon('x')}</button>`;
+    row.innerHTML = `<div class="loc-kind">${locationTypeSelectHtml(name)}<input type="text" class="rcf-loc-name" placeholder="e.g. Kitchen, Factory 2" autocomplete="off"${locationIsCustom(name) ? '' : ' hidden'}></div><textarea class="rcf-loc-addr" rows="2" placeholder="Address of this location (optional)"></textarea><button type="button" class="icon-btn" title="Remove">${icon('x')}</button>`;
     row.querySelector('.rcf-loc-name').value = name;
     row.querySelector('.rcf-loc-addr').value = addr;
     row.querySelector('.icon-btn').addEventListener('click', () => row.remove());
@@ -331,7 +331,7 @@ export function mountRefListsView(){
   document.getElementById('rcfAddLoc').addEventListener('click', () => {
     const row = rcfLocRow();
     document.getElementById('rcfLocList').appendChild(row);
-    row.querySelector('.rcf-loc-name').focus();
+    row.querySelector('.loc-type').focus();
   });
   document.getElementById('rcfLogoInput').addEventListener('change', async e => {
     const file = e.target.files[0];
@@ -369,7 +369,11 @@ export function mountRefListsView(){
     }
     const pairs = [...document.querySelectorAll('#rcfLocList .rcf-loc-row')]
       .map(r => ({ name: r.querySelector('.rcf-loc-name').value.trim(), addr: r.querySelector('.rcf-loc-addr').value.trim() }))
-      .filter(p => p.name);
+      .filter(p => p.name || p.addr);
+    if(pairs.some(p => !p.name)){
+      alert('Pick a Location Type for every location that has an address.');
+      return;
+    }
     addMetaListValue('customers', name, { country, image: rcfLogo, abbr, locations: pairs.map(p => p.name), locationAddresses: pairs.map(p => p.addr), types: [...document.querySelectorAll('.rcf-type-cb:checked')].map(cb => cb.value) });
     rcfReset();
     setCompanyAddOpen(false);
@@ -690,7 +694,7 @@ export function renderRefListItems(){
             <div class="reflist-location-edit-row">
               <span class="trial-string-list-num">${idx + 1}.</span>
               <div class="reflist-location-fields">
-                <div class="loc-kind"><input type="text" class="reflist-location-input" value="${escapeHtml(name)}" placeholder="Pick below or type">${locationTypeChipsHtml(name)}</div>
+                <div class="loc-kind">${locationTypeSelectHtml(name)}<input type="text" class="reflist-location-input" value="${escapeHtml(name)}" placeholder="e.g. Kitchen, Factory 2"${locationIsCustom(name) ? '' : ' hidden'}></div>
                 <textarea class="reflist-location-address-input" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
               </div>
               <button type="button" class="icon-btn" data-role="remove-company-location" data-idx="${idx}" title="Remove">${icon('x')}</button>
@@ -905,6 +909,11 @@ export function renderRefListItems(){
     if(isCustomers && newCountry && !metaLists.destinationCountries.some(x => metaItemName(x) === newCountry)){
       alert(`"${newCountry}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
       return; // stay in edit mode so the country can be fixed
+    }
+    if(isCustomers && [...row.querySelectorAll('.reflist-location-edit-row')].some(r =>
+      r.querySelector('.reflist-location-address-input').value.trim() && !r.querySelector('.reflist-location-input').value.trim())){
+      alert('Pick a Location Type for every location that has an address.');
+      return; // stay in edit mode -- saving would drop that address
     }
     const profile = isCustomers ? readCompanyProfile(row) : null;
     if(profile && profile.folderBad){
