@@ -81,6 +81,40 @@ export function companyProfileViewHtml(item, contacts, nameOf){
 }
 
 /* ---------- editing ---------- */
+// Certifications: a dropdown of tick boxes, several can be picked; anything not on the list is typed under "Other".
+// The hidden field carries the value that is saved, as a comma list.
+const sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
+function certPickerHtml(list){
+  const known = c => COMMON_CERTIFICATIONS.some(k => sameText(k, c));
+  return `
+    <div class="field rcp-cert-field"><label>Certifications</label>
+      <details class="rcp-cert-dd">
+        <summary><span class="rcp-cert-picked">${escapeHtml(list.join(', ') || '- Select -')}</span></summary>
+        <div class="rcp-cert-menu">
+          <div class="rcp-cert-opts">${COMMON_CERTIFICATIONS.map(k => `<label class="rcp-cert-opt"><input type="checkbox" class="rcp-cert-cb" value="${escapeHtml(k)}" ${list.some(c => sameText(k, c)) ? 'checked' : ''}> ${escapeHtml(k)}</label>`).join('')}</div>
+          <input type="text" class="rcp-cert-other" value="${escapeHtml(list.filter(c => !known(c)).join(', '))}" placeholder="Other (separate with commas)">
+        </div>
+      </details>
+      <input type="hidden" class="rcp-in" data-rcp="certifications" value="${escapeHtml(list.join(', '))}">
+    </div>`;
+}
+function bindCertPicker(field){
+  const dd = field.querySelector('.rcp-cert-dd');
+  const out = field.querySelector('[data-rcp="certifications"]');
+  const sync = () => {
+    out.value = [...[...field.querySelectorAll('.rcp-cert-cb:checked')].map(c => c.value),
+      ...field.querySelector('.rcp-cert-other').value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)].join(', ');
+    field.querySelector('.rcp-cert-picked').textContent = out.value || '- Select -';
+    out.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  field.querySelectorAll('.rcp-cert-cb').forEach(c => c.addEventListener('change', sync));
+  field.querySelector('.rcp-cert-other').addEventListener('input', sync);
+  field.addEventListener('keydown', e => { if(e.key === 'Escape'){ dd.open = false; dd.querySelector('summary').focus(); } });
+}
+// a click anywhere else closes the dropdown
+if(typeof document !== 'undefined') document.addEventListener('click', e => {
+  document.querySelectorAll('.rcp-cert-dd[open]').forEach(dd => { if(!dd.contains(e.target)) dd.open = false; });
+});
 const draftOf = item => draft || { types: companyTypes(item), factory: cleanFactory(item && item.factory) };
 export function companyTypesEditHtml(item){
   const d = draftOf(item);
@@ -107,10 +141,7 @@ export function companyFactoryEditHtml(item, contacts, nameOf){
           <datalist id="rcpContactList">${people.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
         </div>
         ${text(field('employees'))}
-        <div class="field"><label>Certifications</label>
-          <input type="text" class="rcp-in" data-rcp="certifications" list="rcpCertList" value="${escapeHtml(certs(f).join(', '))}" placeholder="e.g. HACCP, HALAL, MSC">
-          <datalist id="rcpCertList">${COMMON_CERTIFICATIONS.map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}</datalist>
-        </div>
+        ${certPickerHtml(certs(f))}
         ${text(field('productRange'))}${text(field('capacity'))}
       </div>
       <div class="rce-subtitle">Assessment</div>
@@ -152,6 +183,7 @@ export function companyProfileUnchanged(item, read){
 export function bindCompanyProfile(container){
   container.querySelectorAll('.reflist-item-editing').forEach(row => {
     const factoryBox = row.querySelector('.rcp-edit-factory');
+    row.querySelectorAll('.rcp-cert-field').forEach(bindCertPicker);
     row.querySelectorAll('.rcp-type-cb').forEach(cb => cb.addEventListener('change', () => {
       if(draft) draft.types = [...row.querySelectorAll('.rcp-type-cb:checked')].map(c => c.value);
       if(factoryBox) factoryBox.style.display = draft && draft.types.includes('Factory') ? '' : 'none';

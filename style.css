@@ -7244,3 +7244,16 @@
 .reflist-item input[readonly],
 .reflist-item input[readonly]:hover,
 .reflist-item input[readonly]:focus{caret-color:transparent;cursor:default;border-color:transparent;background:transparent;box-shadow:none;outline:none;}
+
+/* Factory profile, Certifications: a dropdown with a tick box per certification */
+.rcp-cert-field{position:relative;}
+.rcp-cert-dd summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 10px;font-size:13px;color:var(--text);cursor:pointer;}
+.rcp-cert-dd summary::-webkit-details-marker{display:none;}
+.rcp-cert-dd summary::after{content:'\25BE';color:var(--text-dim);}
+.rcp-cert-dd[open] summary{border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,64,128,.12);}
+.rcp-cert-picked{min-width:0;overflow-wrap:anywhere;}
+.rcp-cert-menu{position:absolute;left:0;right:0;z-index:20;margin-top:4px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);padding:10px;}
+.rcp-cert-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:2px 8px;margin-bottom:8px;}
+.rcp-cert-field label.rcp-cert-opt{display:flex;align-items:center;gap:8px;margin:0;padding:6px;border-radius:6px;font-size:13px;font-weight:400;color:var(--text);text-transform:none;letter-spacing:normal;cursor:pointer;}
+.rcp-cert-field label.rcp-cert-opt:hover{background:#F1F5F9;}
+.rcp-cert-field label.rcp-cert-opt input{width:auto;margin:0;flex:none;}

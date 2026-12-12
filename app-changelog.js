@@ -1015,6 +1015,7 @@ export const CHANGELOG = [
   { version: "3.0.973", date: "2026-12-12", note: "Company Directory: added Head Office & Factory to the Location Type dropdown" },
   { version: "3.0.974", date: "2026-12-12", note: "Reference Lists: clicking a name no longer shows a text cursor or box until the row is being edited" },
   { version: "3.0.975", date: "2026-12-12", note: "Company Directory Factory profile: added a Main Contact field (suggests this company's contacts, or type a name); shown on the company card and in the Excel export" },
+  { version: "3.0.976", date: "2026-12-12", note: "Company Directory Factory profile: Certifications is a dropdown with tick boxes, pick as many as apply; others can be typed" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
