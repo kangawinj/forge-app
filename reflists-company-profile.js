@@ -98,6 +98,49 @@ function certPickerHtml(list){
       <input type="hidden" class="rcp-in" data-rcp="certifications" value="${escapeHtml(list.join(', '))}">
     </div>`;
 }
+// Main Contact: pick one of this company's Contact Directory entries (listed as title, first name, last name) and see
+// everything recorded about them; "Other..." takes a typed name. The text field carries the value that is saved.
+const joined = parts => parts.map(s => String(s || '').trim()).filter(Boolean).join(' ');
+const contactLabel = (c, nameOf) => (joined([c.firstName, c.lastName]) ? joined([c.prefix, c.firstName, c.lastName]) : String(c.nickname || '').trim() || nameOf(c));
+function contactPickerHtml(value, contacts, nameOf){
+  const same = s => !!s && sameText(String(s).trim(), String(value || '').trim());
+  const picked = contacts.findIndex(c => [contactLabel(c, nameOf), joined([c.firstName, c.lastName]), c.nickname, nameOf(c)].some(same));
+  const other = picked < 0 && !!String(value || '').trim();
+  const info = (c, i) => {
+    const nick = String(c.nickname || '').trim() || nameOf(c);
+    const initials = (joined([c.firstName, c.lastName]) || nick).split(/\s+/).map(w => w.charAt(0)).join('').slice(0, 2).toUpperCase() || '?';
+    const rows = [['Nickname', nick], ['Contact type', c.contactType], ['Job title', c.jobTitle], ['Department', c.department],
+      ['Company', c.company], ['Country', c.country], ['Email', c.email], ['Phone', c.phone]].filter(r => String(r[1] || '').trim());
+    return `<div class="rcp-contact-info" data-i="${i}"${i === picked ? '' : ' hidden'}>
+        <span class="contact-avatar contact-avatar-big" data-cid="${escapeHtml(c.id)}" data-initials="${escapeHtml(initials)}">${escapeHtml(initials)}</span>
+        <div class="rcp-contact-body"><div class="rcp-contact-title">${escapeHtml(contactLabel(c, nameOf))}</div>
+          <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Email' ? `<a href="mailto:${escapeHtml(v)}">${escapeHtml(v)}</a>` : escapeHtml(v)}</dd></div>`).join('')}</dl></div>
+      </div>`;
+  };
+  return `
+    <div class="field rcp-wide rcp-contact-field"><label>Main Contact</label>
+      <select class="rcp-contact-select" aria-label="Main Contact">
+        <option value="">- Select -</option>
+        ${contacts.map((c, i) => `<option value="${i}"${i === picked ? ' selected' : ''}>${escapeHtml(contactLabel(c, nameOf))}</option>`).join('')}
+        <option value="other"${other ? ' selected' : ''}>Other...</option>
+      </select>
+      <input type="text" class="rcp-in rcp-contact-name" data-rcp="mainContact" value="${escapeHtml(value)}" placeholder="Name of the contact person" autocomplete="off"${other ? '' : ' hidden'}>
+      ${contacts.length ? '' : '<div class="rcp-contact-empty">No one in Contact Directory has this company yet. Add them there to pick from this list.</div>'}
+      ${contacts.map(info).join('')}
+    </div>`;
+}
+function bindContactPicker(field){
+  const select = field.querySelector('.rcp-contact-select');
+  const input = field.querySelector('.rcp-contact-name');
+  select.addEventListener('change', () => {
+    const other = select.value === 'other';
+    const picked = other || !select.value ? null : select.options[select.selectedIndex].textContent;
+    input.hidden = !other;
+    if(other){ input.value = ''; input.focus(); } else input.value = picked || '';
+    field.querySelectorAll('.rcp-contact-info').forEach(el => { el.hidden = el.dataset.i !== select.value; });
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
 function bindCertPicker(field){
   const dd = field.querySelector('.rcp-cert-dd');
   const out = field.querySelector('[data-rcp="certifications"]');
@@ -130,16 +173,12 @@ export function companyFactoryEditHtml(item, contacts, nameOf){
         : `<textarea class="rcp-in" data-rcp="${key}" rows="2" placeholder="${escapeHtml(ph)}">${escapeHtml(f[key])}</textarea>`}
     </div>`;
   const field = key => FACTORY_TEXT_FIELDS.find(x => x[0] === key);
-  const people = (contacts || []).map(c => [c.firstName, c.lastName].filter(s => String(s || '').trim()).join(' ') || nameOf(c)).filter(Boolean);
   return `
     <div class="rce-sec rcp-edit-factory" style="${d.types.includes('Factory') ? '' : 'display:none;'}">
       <div class="rce-sec-title">Factory profile</div>
       <div class="rce-subtitle">The factory</div>
       <div class="rcp-edit-grid">
-        <div class="field rcp-wide"><label>Main Contact</label>
-          <input type="text" class="rcp-in" data-rcp="mainContact" list="rcpContactList" value="${escapeHtml(f.mainContact)}" placeholder="Who to contact at this factory" autocomplete="off">
-          <datalist id="rcpContactList">${people.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
-        </div>
+        ${contactPickerHtml(f.mainContact, contacts || [], nameOf)}
         ${text(field('employees'))}
         ${certPickerHtml(certs(f))}
         ${text(field('productRange'))}${text(field('capacity'))}
@@ -184,6 +223,7 @@ export function bindCompanyProfile(container){
   container.querySelectorAll('.reflist-item-editing').forEach(row => {
     const factoryBox = row.querySelector('.rcp-edit-factory');
     row.querySelectorAll('.rcp-cert-field').forEach(bindCertPicker);
+    row.querySelectorAll('.rcp-contact-field').forEach(bindContactPicker);
     row.querySelectorAll('.rcp-type-cb').forEach(cb => cb.addEventListener('change', () => {
       if(draft) draft.types = [...row.querySelectorAll('.rcp-type-cb:checked')].map(c => c.value);
       if(factoryBox) factoryBox.style.display = draft && draft.types.includes('Factory') ? '' : 'none';

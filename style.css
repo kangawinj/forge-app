@@ -7257,3 +7257,18 @@
 .rcp-cert-field label.rcp-cert-opt{display:flex;align-items:center;gap:8px;margin:0;padding:6px;border-radius:6px;font-size:13px;font-weight:400;color:var(--text);text-transform:none;letter-spacing:normal;cursor:pointer;}
 .rcp-cert-field label.rcp-cert-opt:hover{background:#F1F5F9;}
 .rcp-cert-field label.rcp-cert-opt input{width:auto;margin:0;flex:none;}
+
+/* Factory profile, Main Contact: dropdown, then the chosen person's details */
+.rcp-contact-field [hidden]{display:none !important;}
+.rcp-contact-field select.rcp-contact-select{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 10px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.rcp-contact-field select.rcp-contact-select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,64,128,.12);}
+.rcp-contact-field .rcp-contact-name{margin-top:6px;}
+.rcp-contact-empty{font-size:11.5px;color:var(--text-dim);margin-top:4px;}
+.rcp-contact-info{display:flex;gap:14px;align-items:flex-start;margin-top:8px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:#F8FAFC;}
+.rcp-contact-info .contact-avatar{flex:none;}
+.rcp-contact-body{min-width:0;flex:1;}
+.rcp-contact-title{font-weight:700;font-size:13.5px;margin-bottom:6px;}
+.rcp-contact-info dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px;margin:0;}
+.rcp-contact-info dl div{display:flex;gap:6px;font-size:12.5px;min-width:0;}
+.rcp-contact-info dt{color:var(--text-dim);flex:none;}
+.rcp-contact-info dd{margin:0;overflow-wrap:anywhere;}

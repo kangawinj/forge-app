@@ -758,6 +758,10 @@ export function renderRefListItems(){
   }).join('');
   wireTypeChips();
   if(isCustomers){ bindCompanyProfile(container); bindLocationTypes(container); }
+  if(isCustomers && container.querySelector('.contact-avatar[data-cid]')){   // the Main Contact's photo, in the company edit form
+    watchContactPhotos();
+    container.querySelectorAll('.contact-avatar[data-cid]').forEach(paintContactAvatar);
+  }
 
   if(isProductTypes){
     container.querySelectorAll('.reflist-item').forEach(row => {
