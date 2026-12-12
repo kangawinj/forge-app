@@ -7238,3 +7238,9 @@
 .rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:0 0 220px;}
 .rce .reflist-location-fields .loc-kind input.reflist-location-input,.rcf-loc-row .loc-kind input.rcf-loc-name{flex:none;width:100%;max-width:none;box-sizing:border-box;}
 @media (max-width:640px){.rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:none;width:100%;}}
+
+/* Reference Lists, not editing: name and country are read-only fields that must look like plain text -- no caret, no
+   typing pointer and no focus box when clicked (they can still be dragged over to copy) */
+.reflist-item input[readonly],
+.reflist-item input[readonly]:hover,
+.reflist-item input[readonly]:focus{caret-color:transparent;cursor:default;border-color:transparent;background:transparent;box-shadow:none;outline:none;}

@@ -711,10 +711,10 @@ export function renderRefListItems(){
         ${companyEditHtml}
         ${companyEditHtml ? '' : `
         ${isCustomers && isEditing ? '<div class="rcp-name-row">' : ''}
-        <input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly'}${isContacts ? ' style="display:none;"' : ''}>
+        <input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly tabindex="-1"'}${isContacts ? ' style="display:none;"' : ''}>
         ${isCustomers && isEditing ? `<input type="text" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
         ${isCustomers && isEditing ? '</div>' : ''}
-        ${isCustomers ? `<input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly'}>` : ''}
+        ${isCustomers ? `<input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly tabindex="-1"'}>` : ''}
         ${isCustomers && isEditing ? `
           <div class="reflist-locations-edit">
             <label class="reflist-locations-label">Locations (optional)</label>
