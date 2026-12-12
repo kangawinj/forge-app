@@ -1007,6 +1007,7 @@ export const CHANGELOG = [
   { version: "3.0.965", date: "2026-12-11", note: "Company Directory: the Edit form is laid out in labelled sections -- logo with name / abbreviation / country, type pills, locations, and (for factories) the factory profile split into the visit, the factory and the assessment" },
   { version: "3.0.966", date: "2026-12-11", note: "Company Directory edit form: the Type pills moved up beside the logo, under Abbreviation and Country" },
   { version: "3.0.967", date: "2026-12-12", note: "Company Directory edit form uses the full card: action icons in the top-right corner, Abbreviation / Country / Type on one row, each location on one line, long factory fields side by side" },
+  { version: "3.0.968", date: "2026-12-12", note: "Company Directory edit form: back to the previous rows, only widened to the full card (action icons moved into the top-right corner)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
