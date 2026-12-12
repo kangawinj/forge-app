@@ -7210,3 +7210,31 @@
 .rce-logo .attach-note{font-size:10px;line-height:1.35;text-align:center;margin:0;}
 
 .rce-type{grid-column:1/-1;}
+
+/* Company edit form: use the whole card. Action icons sit in the top-right corner beside the name; Abbreviation, Country and Type share a row;
+   each location is one line (name, address); long factory fields pair up side by side. */
+.reflist-item-editing:has(.rce){position:relative;}
+.reflist-item-editing:has(.rce) .reflist-item-main{flex:1 1 100%;width:100%;}
+.rce-actions{position:absolute;top:36px;right:14px;display:flex;gap:4px;}
+.rce-fields{grid-template-columns:minmax(100px,140px) minmax(140px,210px) 1fr;}
+.rce .rce-type .rcp-edit-types{flex-wrap:wrap;gap:6px;}
+.rce .rce-type .rcp-cb{padding:7px 11px;white-space:nowrap;gap:5px;}
+.rce-name{margin-right:160px;}
+.rce-type{grid-column:auto;}
+.rce .reflist-location-edit-row{display:flex;align-items:flex-start;gap:10px;}
+.rce .reflist-location-edit-row .trial-string-list-num{padding-top:9px;}
+.rce .reflist-location-fields{flex-direction:row;align-items:flex-start;min-width:0;}
+.rce .reflist-location-fields input.reflist-location-input{flex:0 0 240px;width:240px;}
+.rce .reflist-location-fields textarea{flex:1;min-width:0;min-height:36px;field-sizing:content;resize:vertical;}
+.rce .rcp-edit-grid .rcp-wide,.rce .rcp-f-productRange,.rce .rcp-f-capacity,.rce .rcp-f-strengths,.rce .rcp-f-challenges,.rce .rcp-f-remarks,.rce .rcp-f-devComments{grid-column:auto;}
+.rce .rcp-edit-grid:has(.rcp-wide){grid-template-columns:170px 1fr 1.6fr;}
+@media (max-width:900px){.rce-fields{grid-template-columns:1fr 1fr;}.rce-type{grid-column:1/-1;}}
+@media (max-width:640px){
+  .rce-fields,.rce .rcp-edit-grid,.rce .rcp-edit-grid:has(.rcp-wide){grid-template-columns:1fr;}
+  .rce-actions{top:10px;}
+  .reflist-item-editing:has(.rce){padding-top:52px;}
+  .rce-name{margin-right:0;}
+  .rce .reflist-location-fields{flex-direction:column;}
+  .rce .reflist-location-fields input.reflist-location-input{flex:none;width:100%;}
+  .rce .reflist-location-fields textarea{width:100%;}
+}

@@ -690,7 +690,7 @@ export function renderRefListItems(){
               <span class="trial-string-list-num">${idx + 1}.</span>
               <div class="reflist-location-fields">
                 <input type="text" class="reflist-location-input" value="${escapeHtml(name)}" placeholder="e.g. Head office, Kitchen, Factory 1">
-                <textarea class="reflist-location-address-input" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
+                <textarea class="reflist-location-address-input" rows="1" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
               </div>
               <button type="button" class="icon-btn" data-role="remove-company-location" data-idx="${idx}" title="Remove">${icon('x')}</button>
             </div>`).join('')}
@@ -743,9 +743,11 @@ export function renderRefListItems(){
         ${activity.length ? `<div class="reflist-item-meta">${activity.join(' &nbsp;|&nbsp; ')}</div>` : ''}
       </div>
       ${isProductTypes ? `<span class="reflist-code-badge" data-code-badge>${escapeHtml(item.code || productTypeCode(item.name))}</span>` : ''}
+      ${companyEditHtml ? '<div class="rce-actions">' : ''}
       ${isEditing
         ? `<button class="icon-btn" title="Save" data-role="save">${icon('save')}</button><button class="icon-btn" title="Cancel" data-role="cancel">${icon('undo-2')}</button><button class="icon-btn" title="Duplicate" data-role="duplicate">${icon('copy')}</button><button class="icon-btn" title="Delete" data-role="delete">${icon('x')}</button>`
         : `<button class="icon-btn" title="Edit" data-role="edit">${icon('pencil')}</button>`}
+      ${companyEditHtml ? '</div>' : ''}
     </div>
   `;
   }).join('');
