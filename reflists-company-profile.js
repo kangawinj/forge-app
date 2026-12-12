@@ -23,7 +23,7 @@ const certs = f => (Array.isArray(f && f.certifications) ? f.certifications : []
 
 export const blankFactory = () => ({
   employees: '', productRange: '', certifications: [], capacity: '', strengths: '', challenges: '', remarks: '',
-  devComments: ''
+  devComments: '', mainContact: ''
 });
 const cleanFactory = f => ({ ...blankFactory(), ...(f || {}), certifications: certs(f) });
 
@@ -66,6 +66,7 @@ export function companyProfileViewHtml(item, contacts, nameOf){
   return `
     <div class="rcp-profile">
       <div class="rcp-profile-head">
+        ${f.mainContact ? `<span class="rcp-fact">${icon('user', 14)} Main contact: ${escapeHtml(f.mainContact)}</span>` : ''}
         ${f.employees ? `<span class="rcp-fact">${icon('users', 14)} ${escapeHtml(f.employees)}</span>` : ''}
       </div>
       ${certs(f).length ? `<div class="rcp-certs">${certs(f).map(c => `<span class="rcp-cert">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
@@ -85,7 +86,7 @@ export function companyTypesEditHtml(item){
   const d = draftOf(item);
   return `<div class="rcp-edit-types">${COMPANY_TYPES.map(t => `<label class="rcp-cb rcp-cb-${t.toLowerCase()}"><input type="checkbox" class="rcp-type-cb" value="${t}" ${d.types.includes(t) ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
 }
-export function companyFactoryEditHtml(item){
+export function companyFactoryEditHtml(item, contacts, nameOf){
   const d = draftOf(item);
   const f = d.factory;
   const text = ([key, label, ph, kind]) => `
@@ -95,11 +96,16 @@ export function companyFactoryEditHtml(item){
         : `<textarea class="rcp-in" data-rcp="${key}" rows="2" placeholder="${escapeHtml(ph)}">${escapeHtml(f[key])}</textarea>`}
     </div>`;
   const field = key => FACTORY_TEXT_FIELDS.find(x => x[0] === key);
+  const people = (contacts || []).map(c => [c.firstName, c.lastName].filter(s => String(s || '').trim()).join(' ') || nameOf(c)).filter(Boolean);
   return `
     <div class="rce-sec rcp-edit-factory" style="${d.types.includes('Factory') ? '' : 'display:none;'}">
       <div class="rce-sec-title">Factory profile</div>
       <div class="rce-subtitle">The factory</div>
       <div class="rcp-edit-grid">
+        <div class="field rcp-wide"><label>Main Contact</label>
+          <input type="text" class="rcp-in" data-rcp="mainContact" list="rcpContactList" value="${escapeHtml(f.mainContact)}" placeholder="Who to contact at this factory" autocomplete="off">
+          <datalist id="rcpContactList">${people.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
+        </div>
         ${text(field('employees'))}
         <div class="field"><label>Certifications</label>
           <input type="text" class="rcp-in" data-rcp="certifications" list="rcpCertList" value="${escapeHtml(certs(f).join(', '))}" placeholder="e.g. HACCP, HALAL, MSC">

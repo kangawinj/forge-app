@@ -701,7 +701,7 @@ export function renderRefListItems(){
             </div>`).join('')}
           <button type="button" class="btn btn-sm add-row-btn" data-role="add-company-location">+ Add location</button>
         </div>
-        ${companyFactoryEditHtml(item)}
+        ${companyFactoryEditHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)}
       </div>` : '';
     return `
     <div class="reflist-item${isEditing ? ' reflist-item-editing' : ''}" data-id="${escapeHtml(item.id)}">
