@@ -23,7 +23,7 @@ const certs = f => (Array.isArray(f && f.certifications) ? f.certifications : []
 
 export const blankFactory = () => ({
   employees: '', productRange: '', certifications: [], capacity: '', strengths: '', challenges: '', remarks: '',
-  devComments: '', visitDate: '', visitedBy: '', folderUrl: ''
+  devComments: ''
 });
 const cleanFactory = f => ({ ...blankFactory(), ...(f || {}), certifications: certs(f) });
 
@@ -46,9 +46,6 @@ export function companyTypeChipsHtml(item){
   const t = companyTypes(item);
   return t.length ? `<div class="rcp-type-chips">${t.map(x => `<span class="rcp-type rcp-type-${x.toLowerCase()}">${escapeHtml(x)}</span>`).join('')}</div>` : '';
 }
-const safeLink = url => /^https:\/\//i.test(String(url || '').trim()) ? String(url).trim() : '';
-const fmtDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? new Date(v + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-
 // contacts: the Contact Directory entries whose Company is this company
 export function companyContacts(item, contactList, nameOf){
   const name = nameOf(item);
@@ -59,8 +56,6 @@ export function companyProfileViewHtml(item, contacts, nameOf){
   const f = cleanFactory(item.factory);
   const block = (label, text, cls = '') => String(text || '').trim()
     ? `<div class="rcp-block ${cls}"><div class="rcp-block-label">${escapeHtml(label)}</div><div class="rcp-block-text">${escapeHtml(text)}</div></div>` : '';
-  const visit = [fmtDate(f.visitDate) ? 'Visited ' + fmtDate(f.visitDate) : '', f.visitedBy ? 'by ' + f.visitedBy : ''].filter(Boolean).join(' ');
-  const folder = safeLink(f.folderUrl);
   const people = (contacts || []).map(c => {
     const nick = nameOf(c);
     const full = [c.firstName, c.lastName].filter(s => String(s || '').trim()).join(' ') || nick;
@@ -72,8 +67,6 @@ export function companyProfileViewHtml(item, contacts, nameOf){
     <div class="rcp-profile">
       <div class="rcp-profile-head">
         ${f.employees ? `<span class="rcp-fact">${icon('users', 14)} ${escapeHtml(f.employees)}</span>` : ''}
-        ${visit ? `<span class="rcp-fact">${icon('calendar', 14)} ${escapeHtml(visit)}</span>` : ''}
-        ${folder ? `<a class="rcp-fact rcp-folder" href="${escapeHtml(folder)}" target="_blank" rel="noopener">${icon('folder', 14)} Visit photos and reports</a>` : ''}
       </div>
       ${certs(f).length ? `<div class="rcp-certs">${certs(f).map(c => `<span class="rcp-cert">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
       ${hasBody ? `<details class="rcp-details"><summary>Factory profile</summary>
@@ -105,12 +98,6 @@ export function companyFactoryEditHtml(item){
   return `
     <div class="rce-sec rcp-edit-factory" style="${d.types.includes('Factory') ? '' : 'display:none;'}">
       <div class="rce-sec-title">Factory profile</div>
-      <div class="rce-subtitle">The visit</div>
-      <div class="rcp-edit-grid">
-        <div class="field"><label>Visit date</label><input type="date" class="rcp-in" data-rcp="visitDate" value="${escapeHtml(f.visitDate)}"></div>
-        <div class="field"><label>Visited by</label><input type="text" class="rcp-in" data-rcp="visitedBy" value="${escapeHtml(f.visitedBy)}" placeholder="Names of the people who visited"></div>
-        <div class="field rcp-wide"><label>Visit photos and reports (OneDrive link)</label><input type="text" class="rcp-in" data-rcp="folderUrl" value="${escapeHtml(f.folderUrl)}" placeholder="https://..."></div>
-      </div>
       <div class="rce-subtitle">The factory</div>
       <div class="rcp-edit-grid">
         ${text(field('employees'))}
@@ -137,7 +124,7 @@ export function readCompanyProfile(row){
       ? el.value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean).filter((s, i, a) => a.findIndex(x => x.toLowerCase() === s.toLowerCase()) === i)
       : el.value.trim();
   });
-  return { types, factory: f, folderBad: !!f.folderUrl && !safeLink(f.folderUrl) };
+  return { types, factory: f };
 }
 // the extra fields to store: factory data is kept (not erased) when the Factory box is unticked, so ticking it again brings it back
 const factoryKey = f => {
@@ -145,7 +132,7 @@ const factoryKey = f => {
   return Object.values(c).some(v => Array.isArray(v) ? v.length : String(v || '').trim()) ? JSON.stringify(c) : 'null';
 };
 export function companyProfileExtra(item, read){
-  const factory = read.types.includes('Factory') ? read.factory : item.factory;
+  const factory = read.types.includes('Factory') ? { ...(item.factory || {}), ...read.factory } : item.factory;
   const extra = { types: read.types };
   extra.factory = factory && factoryKey(factory) !== 'null' ? cleanFactory(factory) : null;   // null clears it (an update that leaves the field out would keep the old one)
   return extra;

@@ -916,10 +916,6 @@ export function renderRefListItems(){
       return; // stay in edit mode -- saving would drop that address
     }
     const profile = isCustomers ? readCompanyProfile(row) : null;
-    if(profile && profile.folderBad){
-      alert('The OneDrive link must start with https://');
-      return; // stay in edit mode so the link can be fixed
-    }
     const newCode = isProductTypes ? productTypeCode(newVal) : undefined;
     if(isProductTypes && metaLists.productTypes.some(x => x.id !== id && (x.code || '') === newCode)){
       alert(`The first 3 letters of "${newVal}" give the code "${newCode}", which is already used by another product type. Please use a different name.`);

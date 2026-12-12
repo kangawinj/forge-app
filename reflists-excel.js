@@ -44,10 +44,10 @@ function activityText(item){
 const SHEETS = [
   {
     title: 'Company Directory', key: 'customers',
-    columns: [{ header: 'Name', width: 26 }, { header: 'Abbreviation', width: 14 }, { header: 'Country', width: 16 }, { header: 'Locations', width: 30 }, { header: 'Type', width: 20 }, { header: 'Employees', width: 18 }, { header: 'Certifications', width: 24 }, { header: 'Product range', width: 36 }, { header: 'Capacity and equipment', width: 36 }, { header: 'Strengths', width: 36 }, { header: 'Challenges', width: 36 }, { header: 'Visited', width: 14 }],
+    columns: [{ header: 'Name', width: 26 }, { header: 'Abbreviation', width: 14 }, { header: 'Country', width: 16 }, { header: 'Locations', width: 30 }, { header: 'Type', width: 20 }, { header: 'Employees', width: 18 }, { header: 'Certifications', width: 24 }, { header: 'Product range', width: 36 }, { header: 'Capacity and equipment', width: 36 }, { header: 'Strengths', width: 36 }, { header: 'Challenges', width: 36 }],
     row: item => [metaItemName(item), item.abbr || '', item.country || '', (item.locations || []).map((loc, i) => { const a = (item.locationAddresses || [])[i]; return a ? `${loc} - ${a}` : loc; }).join('; '),
       (item.types || []).join(', '), (item.factory || {}).employees || '', ((item.factory || {}).certifications || []).join(', '), (item.factory || {}).productRange || '',
-      (item.factory || {}).capacity || '', (item.factory || {}).strengths || '', (item.factory || {}).challenges || '', (item.factory || {}).visitDate || '']
+      (item.factory || {}).capacity || '', (item.factory || {}).strengths || '', (item.factory || {}).challenges || '']
   },
   {
     title: 'Contact Directory', key: 'salesReps',
