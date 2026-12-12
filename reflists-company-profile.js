@@ -160,7 +160,7 @@ export function bindCompanyProfile(container){
 
 /* ---------- Location Type: a dropdown of the usual kinds of location. The text field keeps the value that is saved;
    it only shows for "Other..." (or a name already saved that is not one of the types) ---------- */
-export const LOCATION_TYPES = ['Head Office', 'Factory', 'Sales Office'];
+export const LOCATION_TYPES = ['Head Office', 'Factory', 'Head Office & Factory', 'Sales Office'];
 const locationType = value => LOCATION_TYPES.find(t => t.toLowerCase() === String(value || '').trim().toLowerCase()) || '';
 export const locationIsCustom = value => !!String(value || '').trim() && !locationType(value);
 export const locationTypeSelectHtml = value => {

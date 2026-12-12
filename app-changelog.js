@@ -1012,6 +1012,7 @@ export const CHANGELOG = [
   { version: "3.0.970", date: "2026-12-12", note: "Company Directory: Location Type chips -- Head Office, Factory, Sales Office -- under each location, one click to fill the field (typing something else still works)" },
   { version: "3.0.971", date: "2026-12-12", note: "Company Directory: Location Type is now a dropdown (Head Office, Factory, Sales Office, Other...); saving stops if a location has an address but no type, instead of dropping it" },
   { version: "3.0.972", date: "2026-12-12", note: "Company Directory Factory profile: the visit section (visit date, visited by, OneDrive link) was removed from the form, the company card and the Excel export" },
+  { version: "3.0.973", date: "2026-12-12", note: "Company Directory: added Head Office & Factory to the Location Type dropdown" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
