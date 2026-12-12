@@ -1017,6 +1017,7 @@ export const CHANGELOG = [
   { version: "3.0.975", date: "2026-12-12", note: "Company Directory Factory profile: added a Main Contact field (suggests this company's contacts, or type a name); shown on the company card and in the Excel export" },
   { version: "3.0.976", date: "2026-12-12", note: "Company Directory Factory profile: Certifications is a dropdown with tick boxes, pick as many as apply; others can be typed" },
   { version: "3.0.977", date: "2026-12-12", note: "Company Directory Factory profile: Main Contact is a dropdown of the company contacts (title, first name, last name); picking one shows their details" },
+  { version: "3.0.978", date: "2026-12-12", note: "Company Directory card: shows the Main Contact only (name, job title, email, phone) instead of everyone at the company" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

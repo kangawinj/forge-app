@@ -1,8 +1,8 @@
 // Company Directory: company types (Customer / Factory / Supplier), the filter chips above the list, and the Factory Profile
 // (what a factory visit report holds: employees, product range, certifications, capacity, strengths, challenges, ...).
 // Stored on the company entry itself as  types: ['Factory', ...]  and  factory: { ... }  -- nothing else in the app reads them yet, so
-// companies saved before this feature simply have neither and keep working. Contacts shown on a factory are the Contact Directory
-// entries whose Company is this company (no extra data to keep in step).
+// companies saved before this feature simply have neither and keep working. The Main Contact is picked from the Contact Directory
+// entries whose Company is this company; only its name is stored.
 import { escapeHtml, icon } from './app.js';
 
 export const COMPANY_TYPES = ['Customer', 'Factory', 'Supplier'];
@@ -56,17 +56,15 @@ export function companyProfileViewHtml(item, contacts, nameOf){
   const f = cleanFactory(item.factory);
   const block = (label, text, cls = '') => String(text || '').trim()
     ? `<div class="rcp-block ${cls}"><div class="rcp-block-label">${escapeHtml(label)}</div><div class="rcp-block-text">${escapeHtml(text)}</div></div>` : '';
-  const people = (contacts || []).map(c => {
-    const nick = nameOf(c);
-    const full = [c.firstName, c.lastName].filter(s => String(s || '').trim()).join(' ') || nick;
-    const bits = [c.jobTitle, c.email, c.phone].filter(Boolean).map(escapeHtml).join(' · ');
-    return `<span class="rcp-person"><b>${escapeHtml(full)}</b>${bits ? ' <span class="rcp-dim">' + bits + '</span>' : ''}</span>`;
-  }).join('');
+  const main = String(f.mainContact || '').trim();
+  const who = main ? (contacts || [])[findContact(contacts || [], main, nameOf)] : null;
+  const bits = who ? [who.jobTitle, who.email, who.phone].filter(Boolean).map(escapeHtml).join(' · ') : '';
+  const mainHtml = main ? `<div class="rcp-people"><span class="rcp-dim">Main contact:</span>
+        <span class="rcp-person"><b>${escapeHtml(who ? contactLabel(who, nameOf) : main)}</b>${bits ? ' <span class="rcp-dim">' + bits + '</span>' : ''}</span></div>` : '';
   const hasBody = [f.productRange, f.capacity, f.strengths, f.challenges, f.remarks, f.devComments].some(s => String(s || '').trim());
   return `
     <div class="rcp-profile">
       <div class="rcp-profile-head">
-        ${f.mainContact ? `<span class="rcp-fact">${icon('user', 14)} Main contact: ${escapeHtml(f.mainContact)}</span>` : ''}
         ${f.employees ? `<span class="rcp-fact">${icon('users', 14)} ${escapeHtml(f.employees)}</span>` : ''}
       </div>
       ${certs(f).length ? `<div class="rcp-certs">${certs(f).map(c => `<span class="rcp-cert">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
@@ -76,7 +74,7 @@ export function companyProfileViewHtml(item, contacts, nameOf){
           ${block('Strengths', f.strengths, 'rcp-good')}${block('Challenges', f.challenges, 'rcp-warn')}
           ${block('Remarks', f.remarks)}${block('Developer comments', f.devComments)}
         </div></details>` : ''}
-      ${people ? `<div class="rcp-people"><span class="rcp-dim">Contacts:</span> ${people}</div>` : ''}
+      ${mainHtml}
     </div>`;
 }
 
@@ -102,9 +100,13 @@ function certPickerHtml(list){
 // everything recorded about them; "Other..." takes a typed name. The text field carries the value that is saved.
 const joined = parts => parts.map(s => String(s || '').trim()).filter(Boolean).join(' ');
 const contactLabel = (c, nameOf) => (joined([c.firstName, c.lastName]) ? joined([c.prefix, c.firstName, c.lastName]) : String(c.nickname || '').trim() || nameOf(c));
-function contactPickerHtml(value, contacts, nameOf){
+// which entry a saved Main Contact name refers to (with or without the title, or the nickname); -1 = typed by hand
+function findContact(contacts, value, nameOf){
   const same = s => !!s && sameText(String(s).trim(), String(value || '').trim());
-  const picked = contacts.findIndex(c => [contactLabel(c, nameOf), joined([c.firstName, c.lastName]), c.nickname, nameOf(c)].some(same));
+  return contacts.findIndex(c => [contactLabel(c, nameOf), joined([c.firstName, c.lastName]), c.nickname, nameOf(c)].some(same));
+}
+function contactPickerHtml(value, contacts, nameOf){
+  const picked = findContact(contacts, value, nameOf);
   const other = picked < 0 && !!String(value || '').trim();
   const info = (c, i) => {
     const nick = String(c.nickname || '').trim() || nameOf(c);
