@@ -1018,6 +1018,7 @@ export const CHANGELOG = [
   { version: "3.0.976", date: "2026-12-12", note: "Company Directory Factory profile: Certifications is a dropdown with tick boxes, pick as many as apply; others can be typed" },
   { version: "3.0.977", date: "2026-12-12", note: "Company Directory Factory profile: Main Contact is a dropdown of the company contacts (title, first name, last name); picking one shows their details" },
   { version: "3.0.978", date: "2026-12-12", note: "Company Directory card: shows the Main Contact only (name, job title, email, phone) instead of everyone at the company" },
+  { version: "3.0.979", date: "2026-12-12", note: "Company Directory card: the logo and flag sit at the top edge instead of the middle" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
