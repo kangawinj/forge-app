@@ -62,7 +62,7 @@ export function companyProfileViewHtml(item, contacts, nameOf){
   const main = String(f.mainContact || '').trim();
   const who = main ? (contacts || [])[findContact(contacts || [], main, nameOf)] : null;
   const bits = who ? [who.jobTitle, who.email, who.phone].filter(Boolean).map(escapeHtml).join(' · ') : '';
-  const mainHtml = main ? cardRow('Main contact', `<b>${escapeHtml(who ? contactLabel(who, nameOf) : main)}</b>${bits ? ' <span class="rcp-dim">· ' + bits + '</span>' : ''}`) : '';
+  const mainHtml = main ? cardRow('Main contact', `${escapeHtml(who ? contactLabel(who, nameOf) : main)}${bits ? ' <span class="rcp-dim">· ' + bits + '</span>' : ''}`) : '';
   const hasBody = [f.productRange, f.capacity, f.strengths, f.challenges, f.remarks, f.devComments].some(s => String(s || '').trim());
   return `
     <div class="rcp-profile">

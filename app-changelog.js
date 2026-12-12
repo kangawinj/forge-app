@@ -1020,6 +1020,7 @@ export const CHANGELOG = [
   { version: "3.0.978", date: "2026-12-12", note: "Company Directory card: shows the Main Contact only (name, job title, email, phone) instead of everyone at the company" },
   { version: "3.0.979", date: "2026-12-12", note: "Company Directory card: the logo and flag sit at the top edge instead of the middle" },
   { version: "3.0.980", date: "2026-12-12", note: "Company Directory card: locations, type, certifications and main contact are laid out as a plain label / value table instead of pill badges" },
+  { version: "3.0.981", date: "2026-12-12", note: "Company Directory card: the Main contact name is no longer bold" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
