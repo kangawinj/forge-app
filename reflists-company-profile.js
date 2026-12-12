@@ -170,3 +170,26 @@ export function bindCompanyProfile(container){
     }));
   });
 }
+
+/* ---------- Location Type: the usual kinds of location, one click to fill the field (free text is still allowed) ---------- */
+export const LOCATION_TYPES = ['Head Office', 'Factory', 'Sales Office'];
+const sameType = (a, b) => String(a || '').trim().toLowerCase() === b.toLowerCase();
+export const locationTypeChipsHtml = value => `<div class="loc-types">${LOCATION_TYPES.map(t =>
+  `<button type="button" class="loc-type${sameType(value, t) ? ' active' : ''}" data-loctype="${t}">${t}</button>`).join('')}</div>`;
+// bound once on a list that stays put while its rows are redrawn or added
+export function bindLocationTypes(root){
+  if(!root || root.dataset.locTypes) return;
+  root.dataset.locTypes = '1';
+  root.addEventListener('click', e => {
+    const chip = e.target.closest('[data-loctype]');
+    if(!chip) return;
+    const input = chip.closest('.loc-kind').querySelector('input');
+    input.value = chip.dataset.loctype;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  root.addEventListener('input', e => {
+    const box = e.target.closest('.loc-kind');
+    if(box) box.querySelectorAll('[data-loctype]').forEach(c => c.classList.toggle('active', sameType(e.target.value, c.dataset.loctype)));
+  });
+}

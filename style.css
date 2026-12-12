@@ -7229,3 +7229,13 @@
   .rce .reflist-location-fields input.reflist-location-input{flex:none;width:100%;}
   .rce .reflist-location-fields textarea{width:100%;}
 }
+
+/* Location Type chips under the location's kind field (company add and edit forms) */
+.loc-kind{display:flex;flex-direction:column;gap:6px;}
+.loc-types{display:flex;gap:5px;flex-wrap:wrap;}
+.loc-type{border:1px solid var(--border);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;color:var(--text);cursor:pointer;white-space:nowrap;}
+.loc-type:hover{border-color:var(--primary);}
+.loc-type.active{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff;}
+.rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:0 0 260px;}
+.rce .reflist-location-fields .loc-kind input.reflist-location-input,.rcf-loc-row .loc-kind input.rcf-loc-name{flex:none;width:100%;max-width:none;box-sizing:border-box;}
+@media (max-width:640px){.rce .reflist-location-fields .loc-kind,.rcf-loc-row .loc-kind{flex:none;width:100%;}}
