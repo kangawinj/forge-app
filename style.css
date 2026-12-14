@@ -7289,3 +7289,15 @@
 .ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3){z-index:2;}
 .ssub-sample-grid thead th:nth-child(3){z-index:5;}
 @media print{.ssub-sample-grid thead th:nth-child(3),.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3){position:static;box-shadow:none;}}
+
+/* Samples table, Expand button: the table fills the whole app window (above the navbar, below the password window) */
+.ssub-samples-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px;}
+.ssub-full-label{display:none;}
+.ssub-full{position:fixed;inset:0;z-index:200;background:#fff;padding:12px 16px;display:flex;flex-direction:column;}
+.ssub-full .ssub-samples-head{margin:0 0 10px;}
+.ssub-full .ssub-full-label{display:inline;}
+.ssub-full .ssub-sample-scroll{flex:1 1 auto;min-height:0;max-height:none;}
+.ssub-full > .add-row-btn{align-self:flex-start;flex:0 0 auto;}
+body:has(.ssub-full){overflow:hidden;}
+body:has(.ssub-full) .ssample-suggestions{z-index:210;}
+@media print{.ssub-full{position:static;padding:0;display:block;}.ssub-samples-head button{display:none;}}

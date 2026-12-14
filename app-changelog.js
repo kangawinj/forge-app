@@ -1023,6 +1023,7 @@ export const CHANGELOG = [
   { version: "3.0.981", date: "2026-12-12", note: "Company Directory card: the Main contact name is no longer bold" },
   { version: "3.0.982", date: "2026-12-14", note: "Sample Submissions samples table: Product Code column removed; column headings stay at the top and the left-right scrollbar stays in view" },
   { version: "3.0.983", date: "2026-12-14", note: "Sample Submissions samples table: the Product column stays in place while scrolling sideways" },
+  { version: "3.0.984", date: "2026-12-14", note: "Sample Submissions samples table: Expand button fills the whole app window; Collapse or Esc goes back" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

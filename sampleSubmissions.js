@@ -25,6 +25,14 @@ import { wireGridKeys } from './sampleSubmissions-nav.js';
 let submissions = [];
 let submissionExpandedIds = new Set();
 let submissionEditingId = null;
+let samplesFullId = null;   // submission whose samples table is shown over the whole app window (the Expand button)
+const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand';
+const ICON_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Collapse';
+// Esc leaves the full-window table, unless a pop-up on top of it is what should close
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape' || document.querySelector('.modal-overlay.open, .ssub-allergen-pop, .ssample-suggestions.open')) return;
+  document.querySelector('.ssub-full [data-role="samples-fullscreen"]')?.click();
+});
 let unsubscribeSubmissions = null;
 let submissionsLoaded = false;
 // docs (see blankDocs/normalizeDocs below) is a checklist object, not a
@@ -63,6 +71,7 @@ function locationSelectOptionsHtml(companyName, current){
 
 
 export function mountSampleSubmissionsView(){
+  samplesFullId = null;
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
@@ -361,7 +370,11 @@ export function renderSubmissionsList(){
 
           <div style="margin-top:14px;">${headerField('Purpose', 'purpose')}</div>
 
-          <div class="card-title" style="font-size:13px;margin-top:20px;">Samples included in this submission</div>
+          <div class="ssub-samples-wrap${samplesFullId === s.id ? ' ssub-full' : ''}">
+          <div class="ssub-samples-head">
+            <div class="card-title" style="font-size:13px;margin:0;">Samples included in this submission<span class="ssub-full-label"> — ${escapeHtml(submissionLabel(s))}</span></div>
+            <button type="button" class="btn btn-sm" data-role="samples-fullscreen" title="Fill the whole app window (Esc to go back)">${samplesFullId === s.id ? ICON_COLLAPSE : ICON_EXPAND}</button>
+          </div>
           <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
           <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
             <table class="compare-table ssub-sample-grid">
@@ -370,6 +383,7 @@ export function renderSubmissionsList(){
             </table>
           </div>
           ${isEditing ? `<button class="btn btn-sm add-row-btn" data-role="add-sample" style="margin-top:8px;">+ Add Sample</button>` : ''}
+          </div>
 
           <div class="field" style="margin-top:14px;">
             <label>Notes</label>
@@ -529,6 +543,14 @@ export function renderSubmissionsList(){
         renderSubmissionsList();
       });
     }
+
+    block.querySelector('[data-role="samples-fullscreen"]')?.addEventListener('click', e => {
+      const on = samplesFullId !== s.id;
+      samplesFullId = on ? s.id : null;
+      closeProductSuggestBox();
+      e.currentTarget.closest('.ssub-samples-wrap').classList.toggle('ssub-full', on);
+      e.currentTarget.innerHTML = on ? ICON_COLLAPSE : ICON_EXPAND;
+    });
 
     block.querySelectorAll('[data-role="remove-sample"]').forEach(btn => {
       btn.addEventListener('click', () => {
