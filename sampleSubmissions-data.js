@@ -54,7 +54,7 @@ export function blankSample(){
     requestedQty: '', actualQtySent: '', netWtPerBag: '', storage: '', remarks: '',
     taste: '', texture: '', appearance: '', convenience: '',
     decision: '', feedback: '', owner: '', dueDate: '', nextAction: '',
-    certification: '', currency: '', leadTime: '', customerComment: '', unitValue: '', spec: {}
+    certification: '', currency: '', leadTime: '', customerComment: '', unitValue: '', photo: '', spec: {}
   };
 }
 

@@ -3,8 +3,9 @@ import {
   playContentTransition, mainFeatureView, diffMainFields, requestAuthConfirm,
   formatActivityDateTime, sampleSubmissionsCol, showCloudError,
   productList, compositionSummaryText, isCurrentUserAdmin, metaLists, metaItemName, bangkokTodayStr,
-  moveToTrash, canDeleteRecord, deleteNotAllowedMessage
+  moveToTrash, canDeleteRecord, deleteNotAllowedMessage, resizeImageFile
 } from './app.js';
+import { openLogoLightbox } from './reflists.js';
 import { wireSuggestKeys } from './suggest-keys.js';
 import {
   onSnapshot, doc, deleteDoc
@@ -30,7 +31,7 @@ const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none"
 const ICON_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Collapse';
 // Esc leaves the full-window table, unless a pop-up on top of it is what should close
 document.addEventListener('keydown', e => {
-  if(e.key !== 'Escape' || document.querySelector('.modal-overlay.open, .ssub-allergen-pop, .ssample-suggestions.open')) return;
+  if(e.key !== 'Escape' || document.querySelector('.modal-overlay.open, .ssub-allergen-pop, .ssample-suggestions.open, #logoLightbox')) return;
   document.querySelector('.ssub-full [data-role="samples-fullscreen"]')?.click();
 });
 let unsubscribeSubmissions = null;
@@ -303,7 +304,10 @@ export function renderSubmissionsList(){
         : area
         ? `<td><textarea class="ssample-spec" data-spec="${key}" rows="3" ${ro}>${escapeHtml(sp[key])}</textarea></td>`
         : `<td><input type="text" class="ssample-spec" data-spec="${key}" value="${escapeHtml(sp[key])}" ${list ? `list="${list}"` : ''} ${ro}></td>`;
-      const img = p && (p.rmImage || p.ideaMenuImage);
+      const img = row.photo || (p && (p.rmImage || p.ideaMenuImage));
+      const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" title="Click to see it large">` : (isEditing ? '' : '-')}${isEditing
+        ? `<div class="ssub-photo-actions"><label class="ssub-photo-btn" title="${img ? 'Replace the photo' : 'Upload a photo'}">${img ? 'Change' : '+ Photo'}<input type="file" class="ssub-photo-input" accept="image/*" hidden></label>${row.photo ? `<button type="button" class="ssub-photo-btn" data-role="remove-photo" title="Remove the uploaded photo">${icon('x')}</button>` : ''}</div>`
+        : ''}`;
       const hint = p ? 'Linked to the Product List' : (row.productId ? 'Linked product not found (deleted?)' : 'No Product List item linked — using the manually typed name');
       return `
         <tr data-sample-id="${escapeHtml(row.id)}">
@@ -311,7 +315,7 @@ export function renderSubmissionsList(){
           <td><input type="text" value="${escapeHtml(sampleIdFor(ms, row))}" readonly></td>
           <td><input type="text" class="ssample-product-input" value="${escapeHtml(pickerValue)}" placeholder="Search Product List or type a name..." ${ro} autocomplete="off" title="${escapeHtml(hint)}"></td>
           ${spec('sampleCode')}
-          <td class="ssub-ro">${img ? `<img class="ssub-spec-img" src="${escapeHtml(img)}" alt="">` : '-'}</td>
+          <td class="ssub-ro ssub-img-cell">${imgCell}</td>
           <td>${isEditing
             ? `<select class="ssample-field" data-field="developmentStatus"><option value="">-</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
             : `<input type="text" value="${escapeHtml(row.developmentStatus || '-')}" readonly>`}</td>
@@ -551,6 +555,35 @@ export function renderSubmissionsList(){
       e.currentTarget.closest('.ssub-samples-wrap').classList.toggle('ssub-full', on);
       e.currentTarget.innerHTML = on ? ICON_COLLAPSE : ICON_EXPAND;
     });
+
+    // Image column: upload / replace / remove the sample's own photo, click a picture to see it large
+    const sampleOf = el => s.samples.find(x => x.id === el.closest('[data-sample-id]').dataset.sampleId);
+    block.querySelectorAll('.ssub-photo-input').forEach(inp => inp.addEventListener('change', async () => {
+      const sample = sampleOf(inp), file = inp.files[0];
+      if(!sample || !file) return;
+      try{
+        const photo = await resizeImageFile(file, 360);
+        // the whole submission is one record and the database caps a record at 1 MB
+        const size = new TextEncoder().encode(JSON.stringify(s)).length - (sample.photo || '').length + photo.length;
+        if(size > 950000){ alert('This submission has no room for more photos. Remove one first, or put the rest in another submission.'); return; }
+        sample.photo = photo;
+        scheduleSubmissionSave(s);
+        renderSubmissionsList();
+      }catch(err){
+        alert(err.message || 'Could not read that image file');
+      }
+    }));
+    block.querySelectorAll('[data-role="remove-photo"]').forEach(btn => btn.addEventListener('click', () => {
+      const sample = sampleOf(btn);
+      if(!sample || !confirm('Remove this photo?')) return;
+      sample.photo = '';
+      scheduleSubmissionSave(s);
+      renderSubmissionsList();
+    }));
+    block.querySelectorAll('.ssub-photo').forEach(img => img.addEventListener('click', () => {
+      const sample = sampleOf(img);
+      openLogoLightbox(img.src, sample ? sampleProductName(sample) : '');
+    }));
 
     block.querySelectorAll('[data-role="remove-sample"]').forEach(btn => {
       btn.addEventListener('click', () => {

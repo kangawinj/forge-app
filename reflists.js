@@ -445,7 +445,7 @@ export function mountRefListsView(){
 const CONTACT_PREFIXES = ['Mr.', 'Ms.', 'Mrs.', 'Dr.'];
 const CONTACT_EXTRA_FIELDS = ['prefix', 'firstName', 'lastName', 'nickname', 'contactType', 'company', 'country', 'jobTitle', 'department', 'email', 'phone'];
 
-function openLogoLightbox(src, caption){
+export function openLogoLightbox(src, caption){
   document.getElementById('logoLightbox')?.remove();
   const box = document.createElement('div');
   box.id = 'logoLightbox';

@@ -133,7 +133,7 @@ function submissionFormHtml(s){
   const rowsHtml = samples.map((r, i) => {
     const req = toNum(r.requestedQty), act = toNum(r.actualQtySent);
     const p = linkedProduct(r), sp = sampleSpec(r);
-    const img = p && (p.rmImage || p.ideaMenuImage);
+    const img = r.photo || (p && (p.rmImage || p.ideaMenuImage));
     const c = v => `<td>${escapeHtml(v)}</td>`;
     return `<tr><td class="c">${i + 1}</td>${c(sampleIdFor(s, r))}${c(sampleProductName(r) || '-')}${c(r.developmentStatus)}${c(r.lotNo)}<td class="r">${req ?? ''}</td><td class="r">${act ?? ''}</td>${c(r.netWtPerBag)}${c(r.storage)}${c(r.remarks)}${c(sp.code)}<td class="c">${img ? `<img class="ssdoc-cell-img" src="${escapeHtml(img)}" alt="">` : ''}</td>${c(sp.cookingInstruction)}${c(sp.composition)}${c(sp.allergens)}${c(sp.processedArea)}${c(sp.factory)}${c(r.certification)}${c(sp.packingStyle)}${c(sp.size)}${c(sp.moq)}${c(r.currency)}<td class="r">${escapeHtml(sp.exwPrice ? formatMoney(sp.exwPrice, r.currency) : '')}</td><td class="r">${escapeHtml(sp.salesPrice ? formatMoney(sp.salesPrice, r.currency) : '')}</td>${c(r.leadTime)}${c(sp.remarks)}${c(r.customerComment)}</tr>`;
   }).join('');
