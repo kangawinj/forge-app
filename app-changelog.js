@@ -1025,6 +1025,7 @@ export const CHANGELOG = [
   { version: "3.0.983", date: "2026-12-14", note: "Sample Submissions samples table: the Product column stays in place while scrolling sideways" },
   { version: "3.0.984", date: "2026-12-14", note: "Sample Submissions samples table: Expand button fills the whole app window; Collapse or Esc goes back" },
   { version: "3.0.985", date: "2026-12-14", note: "Sample Submissions samples table: Sample Code moved to sit right after Product" },
+  { version: "3.0.986", date: "2026-12-14", note: "Sample Submissions samples table: Sample Code stays in place next to Product while scrolling sideways" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

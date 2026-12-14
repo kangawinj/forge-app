@@ -7301,3 +7301,17 @@
 body:has(.ssub-full){overflow:hidden;}
 body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 @media print{.ssub-full{position:static;padding:0;display:block;}.ssub-samples-head button{display:none;}}
+
+/* Sample Code (4th) stays too, just right of Product (whose column is 240px wide, .w-product) */
+.ssub-sample-grid thead th:nth-child(4),
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(4){position:sticky;left:240px;box-shadow:inset 0 -1px 0 #d3d8e1;}
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(4){z-index:2;}
+.ssub-sample-grid thead th:nth-child(4){z-index:5;}
+.ssub-sample-grid thead th:nth-child(4)::after,
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(4)::after{content:'';position:absolute;top:0;bottom:0;right:0;width:2px;background:#bfc6d2;}
+.ssub-sample-grid thead th:nth-child(3)::after,
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3)::after{width:1px;}
+/* a phone screen has no room for both */
+@media (max-width:640px){.ssub-sample-grid thead th:nth-child(4),.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(4){position:static;}
+  .ssub-sample-grid thead th:nth-child(4){position:sticky;top:0;left:auto;z-index:3;}}
+@media print{.ssub-sample-grid thead th:nth-child(4),.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(4){position:static;box-shadow:none;}}
