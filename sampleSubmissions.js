@@ -285,9 +285,9 @@ export function renderSubmissionsList(){
     // the few details that belong to this submission); the table scrolls sideways.
     const ro = isEditing ? '' : 'readonly';
     const SAMPLE_COLS = [
-      ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
+      ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
       ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'], ['Remarks', 'w-lg'],
-      ['Sample Code', 'w-md'], ['Image', 'w-sm'], ['Approved Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
+      ['Image', 'w-sm'], ['Approved Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
       ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-md'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
       ['Standards / Packing Style', 'w-lg'], ['Size', 'w-md'], ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
       ['Lead Time', 'w-md'], ['Product Remarks', 'w-lg'], ['Customer Comment / Selling Point', 'w-lg']
@@ -310,6 +310,7 @@ export function renderSubmissionsList(){
           <td class="ssub-ro">${idx + 1}</td>
           <td><input type="text" value="${escapeHtml(sampleIdFor(ms, row))}" readonly></td>
           <td><input type="text" class="ssample-product-input" value="${escapeHtml(pickerValue)}" placeholder="Search Product List or type a name..." ${ro} autocomplete="off" title="${escapeHtml(hint)}"></td>
+          ${spec('sampleCode')}
           <td>${isEditing
             ? `<select class="ssample-field" data-field="developmentStatus"><option value="">-</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
             : `<input type="text" value="${escapeHtml(row.developmentStatus || '-')}" readonly>`}</td>
@@ -319,7 +320,6 @@ export function renderSubmissionsList(){
           <td>${inp('netWtPerBag')}</td>
           <td>${inp('storage', null, null, 'storageConditionDatalist')}</td>
           <td>${inp('remarks')}</td>
-          ${spec('sampleCode')}
           <td class="ssub-ro">${img ? `<img class="ssub-spec-img" src="${escapeHtml(img)}" alt="">` : '-'}</td>
           ${spec('cookingInstruction', null, true)}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
           <td>${inp('certification')}</td>
