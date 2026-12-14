@@ -1021,6 +1021,7 @@ export const CHANGELOG = [
   { version: "3.0.979", date: "2026-12-12", note: "Company Directory card: the logo and flag sit at the top edge instead of the middle" },
   { version: "3.0.980", date: "2026-12-12", note: "Company Directory card: locations, type, certifications and main contact are laid out as a plain label / value table instead of pill badges" },
   { version: "3.0.981", date: "2026-12-12", note: "Company Directory card: the Main contact name is no longer bold" },
+  { version: "3.0.982", date: "2026-12-14", note: "Sample Submissions samples table: Product Code column removed; column headings stay at the top and the left-right scrollbar stays in view" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

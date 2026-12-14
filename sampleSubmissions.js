@@ -140,7 +140,7 @@ export function renderSubmissionsList(){
   const sorted = [...submissions].sort((a,b) => b.updatedAt - a.updatedAt);
   // a redraw (e.g. after choosing a product) must not throw the table back to the left or take the cursor away
   const keepScroll = {};
-  container.querySelectorAll('.ssub-sample-scroll').forEach(w => { keepScroll[w.dataset.sid] = w.scrollLeft; });
+  container.querySelectorAll('.ssub-sample-scroll').forEach(w => { keepScroll[w.dataset.sid] = [w.scrollLeft, w.scrollTop]; });
   const fa = document.activeElement;
   const keepFocus = fa && container.contains(fa) && fa.closest('[data-sample-id]') && fa.closest('.ssub-sample-grid') ? {
     sid: fa.closest('[data-submission-id]')?.dataset.submissionId, sample: fa.closest('[data-sample-id]').dataset.sampleId,
@@ -278,7 +278,7 @@ export function renderSubmissionsList(){
     const SAMPLE_COLS = [
       ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
       ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'], ['Remarks', 'w-lg'],
-      ['Product Code', 'w-sm'], ['Sample Code', 'w-md'], ['Image', 'w-sm'], ['Approved Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
+      ['Sample Code', 'w-md'], ['Image', 'w-sm'], ['Approved Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
       ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-md'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
       ['Standards / Packing Style', 'w-lg'], ['Size', 'w-md'], ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
       ['Lead Time', 'w-md'], ['Product Remarks', 'w-lg'], ['Customer Comment / Selling Point', 'w-lg']
@@ -310,7 +310,7 @@ export function renderSubmissionsList(){
           <td>${inp('netWtPerBag')}</td>
           <td>${inp('storage', null, null, 'storageConditionDatalist')}</td>
           <td>${inp('remarks')}</td>
-          ${spec('code')}${spec('sampleCode')}
+          ${spec('sampleCode')}
           <td class="ssub-ro">${img ? `<img class="ssub-spec-img" src="${escapeHtml(img)}" alt="">` : '-'}</td>
           ${spec('cookingInstruction', null, true)}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
           <td>${inp('certification')}</td>
@@ -363,7 +363,7 @@ export function renderSubmissionsList(){
 
           <div class="card-title" style="font-size:13px;margin-top:20px;">Samples included in this submission</div>
           <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
-          <div style="overflow-x:auto;" class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
+          <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
             <table class="compare-table ssub-sample-grid">
               <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-xs"></th>' : ''}</tr></thead>
               <tbody id="ssubSamplesBody-${escapeHtml(s.id)}">${samplesRowsHtml || `<tr><td colspan="${SAMPLE_COLS.length + (isEditing ? 1 : 0)}"><div class="overview-empty">No samples added yet</div></td></tr>`}</tbody>
@@ -397,7 +397,7 @@ export function renderSubmissionsList(){
       </div>
     `;
   }).join('');
-  container.querySelectorAll('.ssub-sample-scroll').forEach(w => { if(keepScroll[w.dataset.sid]) w.scrollLeft = keepScroll[w.dataset.sid]; });
+  container.querySelectorAll('.ssub-sample-scroll').forEach(w => { const at = keepScroll[w.dataset.sid]; if(at){ w.scrollLeft = at[0]; w.scrollTop = at[1]; } });
   if(keepFocus && keepFocus.sel){
     const again = container.querySelector(`.part-block[data-submission-id="${CSS.escape(keepFocus.sid || '')}"] [data-sample-id="${CSS.escape(keepFocus.sample)}"] ${keepFocus.sel}`);
     if(again){ again.focus({ preventScroll: true }); if(again.setSelectionRange && again.type === 'text'){ try{ again.setSelectionRange(again.value.length, again.value.length); }catch(e){ /* not a text box */ } } }
