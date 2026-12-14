@@ -7280,3 +7280,12 @@
 @media print{.ssub-sample-scroll{overflow:visible;max-height:none;}.ssub-sample-grid thead th{position:static;}}
 .ssub-sample-grid thead th:first-child{z-index:4;}
 @media print{.ssub-sample-grid thead th:first-child{position:static;}}
+
+/* ...and the Product column (3rd) stays at the left edge while the other columns scroll under it */
+.ssub-sample-grid thead th:nth-child(3),
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3){position:sticky;left:0;box-shadow:inset 0 -1px 0 #d3d8e1;}
+.ssub-sample-grid thead th:nth-child(3)::after,
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3)::after{content:'';position:absolute;top:0;bottom:0;right:0;width:2px;background:#bfc6d2;}
+.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3){z-index:2;}
+.ssub-sample-grid thead th:nth-child(3){z-index:5;}
+@media print{.ssub-sample-grid thead th:nth-child(3),.ssub-sample-grid tbody tr[data-sample-id] td:nth-child(3){position:static;box-shadow:none;}}
