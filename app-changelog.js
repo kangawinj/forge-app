@@ -1035,6 +1035,7 @@ export const CHANGELOG = [
   { version: "3.0.993", date: "2026-12-15", note: "Sample Submissions Excel: the file name now includes the customer name" },
   { version: "3.0.994", date: "2026-12-15", note: "Sample Submissions: the column heading \"Approved Cooking Instruction\" is now \"Cooking Instruction\" (page and Excel)" },
   { version: "3.0.995", date: "2026-12-15", note: "Sample Submissions: Cooking Instruction has a dropdown of the Cooking Methods (Reference Lists) that fills in the method's steps" },
+  { version: "3.0.996", date: "2026-12-15", note: "Sample Submissions Allergen Statement: tick as many as needed, then press OK; the list no longer closes until OK or Cancel" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

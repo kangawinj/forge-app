@@ -6951,6 +6951,7 @@
 .ssub-allergen-opt{display:flex;align-items:center;gap:7px;padding:3px 4px;font-size:12px;font-weight:400;cursor:pointer;border-radius:6px;}
 .ssub-allergen-opt:hover{background:var(--primary-light);}
 .ssub-allergen-opt input{width:auto;margin:0;}
+.ssub-allergen-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
 
 /* ===== samples table: compact, Excel-like grid ===== */
 .ssub-sample-grid{border-collapse:collapse;border:1px solid #bfc6d2;font-size:12px;}
