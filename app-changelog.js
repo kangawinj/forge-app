@@ -1033,6 +1033,7 @@ export const CHANGELOG = [
   { version: "3.0.991", date: "2026-12-15", note: "Sample Submissions Excel: one sheet laid out like the page (form, samples table with pictures, Notes, Acknowledgement)" },
   { version: "3.0.992", date: "2026-12-15", note: "Sample Submissions samples table: up / down buttons beside the remove button to reorder samples while editing" },
   { version: "3.0.993", date: "2026-12-15", note: "Sample Submissions Excel: the file name now includes the customer name" },
+  { version: "3.0.994", date: "2026-12-15", note: "Sample Submissions: the column heading \"Approved Cooking Instruction\" is now \"Cooking Instruction\" (page and Excel)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

@@ -288,7 +288,7 @@ export function renderSubmissionsList(){
     const SAMPLE_COLS = [
       ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Image', 'w-sm'], ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
       ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'], ['Remarks', 'w-lg'],
-      ['Approved Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
+      ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
       ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-md'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
       ['Standards / Packing Style', 'w-lg'], ['Size', 'w-md'], ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
       ['Lead Time', 'w-md'], ['Product Remarks', 'w-lg'], ['Customer Comment / Selling Point', 'w-lg']
