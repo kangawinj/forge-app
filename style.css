@@ -7327,3 +7327,8 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 .ssub-photo-btn:hover{border-color:var(--primary);}
 .ssub-photo-btn svg{width:11px;height:11px;}
 @media print{.ssub-photo-actions{display:none;}}
+
+/* Sample Submissions: move a sample up / down (next to the remove button) */
+.ssub-sample-grid .w-act{width:104px;}
+.ssub-sample-grid td.ssub-row-actions{white-space:nowrap;text-align:center;}
+.ssub-sample-grid td.ssub-row-actions .icon-btn:disabled{opacity:.3;cursor:default;}

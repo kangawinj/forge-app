@@ -1031,6 +1031,7 @@ export const CHANGELOG = [
   { version: "3.0.989", date: "2026-12-14", note: "Sample Submissions Image column: the whole picture fills the cell; Change photo and Remove photo now appear after clicking the picture" },
   { version: "3.0.990", date: "2026-12-15", note: "Sample Submissions: an Excel button on each submission downloads its details and the samples table (all columns, with pictures)" },
   { version: "3.0.991", date: "2026-12-15", note: "Sample Submissions Excel: one sheet laid out like the page (form, samples table with pictures, Notes, Acknowledgement)" },
+  { version: "3.0.992", date: "2026-12-15", note: "Sample Submissions samples table: up / down buttons beside the remove button to reorder samples while editing" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

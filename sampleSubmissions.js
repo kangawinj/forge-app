@@ -333,7 +333,7 @@ export function renderSubmissionsList(){
           <td>${inp('leadTime')}</td>
           ${spec('remarks', null, true)}
           <td>${inp('customerComment')}</td>
-          ${isEditing ? `<td class="ssub-ro"><button class="icon-btn" data-role="remove-sample" title="Remove this sample">${icon('x')}</button></td>` : ''}
+          ${isEditing ? `<td class="ssub-ro ssub-row-actions"><button class="icon-btn" data-role="move-sample" data-dir="-1" title="Move this sample up" ${idx === 0 ? 'disabled' : ''}>${icon('chevron-up')}</button><button class="icon-btn" data-role="move-sample" data-dir="1" title="Move this sample down" ${idx === ms.samples.length - 1 ? 'disabled' : ''}>${icon('chevron-down')}</button><button class="icon-btn" data-role="remove-sample" title="Remove this sample">${icon('x')}</button></td>` : ''}
         </tr>`;
     }).join('');
 
@@ -383,7 +383,7 @@ export function renderSubmissionsList(){
           <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
           <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
             <table class="compare-table ssub-sample-grid">
-              <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-xs"></th>' : ''}</tr></thead>
+              <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-act"></th>' : ''}</tr></thead>
               <tbody id="ssubSamplesBody-${escapeHtml(s.id)}">${samplesRowsHtml || `<tr><td colspan="${SAMPLE_COLS.length + (isEditing ? 1 : 0)}"><div class="overview-empty">No samples added yet</div></td></tr>`}</tbody>
             </table>
           </div>
@@ -602,6 +602,17 @@ export function renderSubmissionsList(){
       img.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); open(); } });
     });
 
+    // move a sample up / down the table (its Sample ID stays with it; only the order, and so the No., changes)
+    block.querySelectorAll('[data-role="move-sample"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const at = s.samples.findIndex(x => x.id === btn.closest('[data-sample-id]').dataset.sampleId);
+        const to = at + Number(btn.dataset.dir);
+        if(at < 0 || to < 0 || to >= s.samples.length) return;
+        [s.samples[at], s.samples[to]] = [s.samples[to], s.samples[at]];
+        scheduleSubmissionSave(s);
+        renderSubmissionsList();
+      });
+    });
     block.querySelectorAll('[data-role="remove-sample"]').forEach(btn => {
       btn.addEventListener('click', () => {
         const row = btn.closest('[data-sample-id]');
