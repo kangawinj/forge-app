@@ -308,6 +308,8 @@ export function renderSubmissionsList(){
       const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" tabindex="0" title="${isEditing ? 'Click to see it large, change or remove it' : 'Click to see it large'}">` : (isEditing ? '' : '-')}${isEditing
         ? `<div class="ssub-photo-actions"><label class="ssub-photo-btn" title="${img ? 'Replace the photo' : 'Upload a photo'}">${img ? 'Change' : '+ Photo'}<input type="file" class="ssub-photo-input" accept="image/*" hidden></label>${row.photo ? `<button type="button" class="ssub-photo-btn" data-role="remove-photo" title="Remove the uploaded photo">${icon('x')}</button>` : ''}</div>`
         : ''}`;
+      // Cooking Instruction: while editing, a dropdown of the Cooking Methods (Reference Lists) fills the box with that method's steps
+      const cookingCell = `<td>${isEditing ? `<select class="ssample-cookpick" title="Pick a Cooking Method (Reference Lists) to fill in its steps"><option value="">— Cooking Method —</option>${metaLists.cookingMethods.map(m => `<option value="${escapeHtml(metaItemName(m))}">${escapeHtml(metaItemName(m))}</option>`).join('')}</select>` : ''}<textarea class="ssample-spec" data-spec="cookingInstruction" rows="3" ${ro}>${escapeHtml(sp.cookingInstruction)}</textarea></td>`;
       const hint = p ? 'Linked to the Product List' : (row.productId ? 'Linked product not found (deleted?)' : 'No Product List item linked — using the manually typed name');
       return `
         <tr data-sample-id="${escapeHtml(row.id)}">
@@ -325,7 +327,7 @@ export function renderSubmissionsList(){
           <td>${inp('netWtPerBag')}</td>
           <td>${inp('storage', null, null, 'storageConditionDatalist')}</td>
           <td>${inp('remarks')}</td>
-          ${spec('cookingInstruction', null, true)}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
+          ${cookingCell}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
           <td>${inp('certification')}</td>
           ${spec('packingStyle')}${spec('size')}${spec('moq')}
           <td>${inp('currency', null, 'THB', 'ssubCurrencyList')}</td>
@@ -665,6 +667,20 @@ export function renderSubmissionsList(){
         scheduleSubmissionSave(s);
       });
     });
+
+    // Cooking Method dropdown: fills Cooking Instruction with the method's steps (or its name when it has none), then resets
+    block.querySelectorAll('.ssample-cookpick').forEach(sel => sel.addEventListener('change', () => {
+      const row = sel.closest('[data-sample-id]');
+      const sample = s.samples.find(x => x.id === row.dataset.sampleId);
+      const method = metaLists.cookingMethods.find(m => metaItemName(m) === sel.value);
+      if(!sample || !method) return;
+      const text = (method.steps || []).length ? method.steps.map((st, i) => `${i + 1}. ${st}`).join('\n') : metaItemName(method);
+      const box = row.querySelector('[data-spec="cookingInstruction"]');
+      box.value = text;
+      sample.spec = { ...(sample.spec || {}), cookingInstruction: text };
+      scheduleSubmissionSave(s);
+      sel.value = '';
+    }));
 
     block.querySelectorAll('.ssample-field').forEach(el => {
       el.addEventListener('change', () => {

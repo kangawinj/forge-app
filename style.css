@@ -7332,3 +7332,6 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 .ssub-sample-grid .w-act{width:104px;}
 .ssub-sample-grid td.ssub-row-actions{white-space:nowrap;text-align:center;}
 .ssub-sample-grid td.ssub-row-actions .icon-btn:disabled{opacity:.3;cursor:default;}
+
+/* Sample Submissions: Cooking Method dropdown above the Cooking Instruction box */
+.ssub-sample-grid .ssample-cookpick{width:100%;margin-bottom:4px;}
