@@ -7,7 +7,7 @@
 // row), not something that reads well squeezed into one cell per
 // submission the way Comment/Improvement text summaries do elsewhere.
 import { datedFileName } from './file-names.js';
-import { sampleProductName, sampleIdFor, linkedProduct, sampleSpec, moneyNumber } from './sampleSubmissions-data.js';
+import { submissionLabel, sampleProductName, sampleIdFor, linkedProduct, sampleSpec, moneyNumber } from './sampleSubmissions-data.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -177,8 +177,8 @@ export async function exportSampleSubmissionsToExcel(submissions){
   URL.revokeObjectURL(url);
 }
 
-// ---- One submission -> Excel: the header details on one sheet, and the samples table exactly as it is on screen (same
-// columns, same order, the picture of each sample in its own cell) on the other. ----
+// ---- One submission -> Excel: one sheet laid out like the page (the form on top, then the samples table with the same
+// columns in the same order and each sample's picture in its cell, then Notes and Acknowledgement). ----
 const SAMPLE_SHEET_COLUMNS = [
   ['No.', 6, (s, r, i) => i + 1],
   ['Sample ID', 18, (s, r) => sampleIdFor(s, r)],
@@ -214,7 +214,7 @@ function numOrText(v, money){
   return n === null ? String(v ?? '') : n;
 }
 
-export async function exportSubmissionToExcel(s){
+export async function exportSubmissionToExcel(s, activity = []){
   if(!window.ExcelJS){
     alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
@@ -222,54 +222,160 @@ export async function exportSubmissionToExcel(s){
   const wb = new window.ExcelJS.Workbook();
   wb.creator = 'Forge';
   wb.created = new Date();
-  const title = s.formNo || 'Sample Submission';
+  const label = submissionLabel(s);
+  const ws = wb.addWorksheet((s.formNo || 'Submission').slice(0, 31), { views: [{ showGridLines: false }] });
+  ws.columns = SAMPLE_SHEET_COLUMNS.map(c => ({ width: c[1] }));
+  const NCOL = SAMPLE_SHEET_COLUMNS.length;
+  const INFO_END = 12;                                  // the form part above the table uses the first 12 columns
+  const GROUPS = [[1, 3], [4, 6], [7, 10], [11, 12]];   // the four "boxes" of the page's information grid
+  const span = (a, b) => [GROUPS[a][0], GROUPS[b][1]];
+  const FIELD_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: xlArgb('#f1f3f0') } };
+  const box = () => ({ top: xlThinBorder(), bottom: xlThinBorder(), left: xlThinBorder(), right: xlThinBorder() });
+  const date = v => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/.exec(String(v || ''));
+    return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ' ' + m[4] : ''}` : String(v || '');
+  };
+  let r = 0;
+  const merged = (row, c1, c2) => { if(c2 > c1) ws.mergeCells(row, c1, row, c2); return ws.getCell(row, c1); };
+  const lines = (text, width) => String(text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / width)), 0);
+  const heading = text => {
+    r += 1;
+    const c = merged(r, 1, INFO_END); c.value = text;
+    c.font = { bold: true, size: 12, color: { argb: XL_COLORS.groupText } };
+    ws.getRow(r).height = 22;
+  };
+  // one boxed field: small label above, the value below
+  const field = (labelText, value, from, to, rows) => {
+    const lc = ws.getCell(r + 1, from);
+    merged(r + 1, from, to).value = labelText;
+    lc.font = { size: 9, color: { argb: xlArgb('#5b6577') } };
+    lc.alignment = { vertical: 'bottom' };
+    const vr = r + 2;
+    const vc = merged(vr, from, to);
+    vc.value = value === undefined || value === null ? '' : value;
+    for(let c = from; c <= to; c++){ const cell = ws.getCell(vr, c); cell.fill = FIELD_FILL; cell.border = box(); }
+    vc.font = { size: 11, color: { argb: XL_COLORS.text } };
+    vc.alignment = { vertical: 'top', wrapText: true };
+    ws.getRow(vr).height = Math.max(ws.getRow(vr).height || 0, rows ? rows * 15 + 6 : 21);
+  };
+  const fieldRow = items => {   // items: [label, value, firstGroup, lastGroup?, rows?]
+    const rows = Math.max(...items.map(i => i[4] || 1));
+    items.forEach(([l, v, a, b]) => { const [from, to] = span(a, b === undefined ? a : b); field(l, v, from, to, rows > 1 ? rows : 0); });
+    r += 3;
+  };
 
-  // sheet 1: the details of the submission, one per line
-  const ws1 = wb.addWorksheet('Submission');
-  ws1.columns = [{ width: 26 }, { width: 60 }];
-  addSectionTitleBar(ws1, title, 2);
-  const details = [
-    ['Form No.', s.formNo], ['Doc. Date', s.docDate], ['Customer', s.customer], ['Destination', s.destination],
-    ['Present. Date', s.presentDate], ['Project Lead', s.projectLead], ['Coordinator', s.coordinator],
-    ['Expected Receipt', s.expectedReceipt], ['Samples Delivery Company', s.deliveryCompany], ['Samples Delivery Location', s.deliveryLocation],
-    ['Courier', s.courier], ['Tracking No.', s.trackingNo], ['Docs Request', docsText(s.docs)], ['Purpose', s.purpose], ['Notes', s.notes],
-    ['Prepared by', personDateText(s.preparedByName, s.docDate || s.preparedByDate)], ['Received by', personDateText(s.receivedByName, s.receivedByDate)],
-    ['Samples', (s.samples || []).length]
-  ];
-  details.forEach(([k, v]) => {
-    const row = ws1.addRow([k, v ?? '']);
-    styleDataRow(row);
-    row.getCell(1).font = { bold: true, size: 11, color: { argb: XL_COLORS.groupText } };
-    row.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_COLORS.groupFill } };
+  // title
+  r = 1;
+  const t = merged(1, 1, INFO_END);
+  t.value = label;
+  t.font = { bold: true, size: 14, color: { argb: XL_COLORS.headerText } };
+  t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_COLORS.headerFill } };
+  t.alignment = { vertical: 'middle', indent: 1 };
+  for(let c = 1; c <= INFO_END; c++) ws.getCell(1, c).fill = t.fill;
+  ws.getRow(1).height = 28;
+  const n = (s.samples || []).length;
+  const count = merged(2, 1, INFO_END);
+  count.value = `${n} sample${n === 1 ? '' : 's'}`;
+  count.font = { size: 10, color: { argb: xlArgb('#5b6577') } };
+  r = 2;
+
+  heading('Document and delivery information');
+  fieldRow([['Form No.', s.formNo || '', 0], ['Customer', s.customer || '', 1], ['Destination', s.destination || '', 2], ['Present. Date', date(s.presentDate), 3]]);
+  fieldRow([['Project Lead', s.projectLead || '', 0], ['Coordinator', s.coordinator || '', 1], ['Expected Receipt', date(s.expectedReceipt), 3]]);
+  fieldRow([['Samples Delivery Company', s.deliveryCompany || '', 0, 1], ['Samples Delivery Location', s.deliveryLocation || '', 2, 3]]);
+
+  // Docs Request, ticked / unticked like the page
+  const d = s.docs || {};
+  const tick = (on, text) => `${on ? '☑' : '☐'} ${text}`;
+  fieldRow([['Docs Request', [tick(d.specification, 'Specification'), tick(d.quotation, 'Quotation'), tick(d.taxInvoice, 'Tax Invoice'), tick(d.other, 'Other Documents')].join('      '), 0, 3]]);
+  const ti = d.taxInvoiceDetails || {};
+  if(d.taxInvoice){
+    fieldRow([['Carrier / Shipper Name', ti.carrierName || '', 0], ['Flight No.', ti.flightNo || '', 1], ['Port of Loading', ti.portOfLoading || '', 2]]);
+    fieldRow([['Port of Destination', ti.portOfDestination || '', 0], ['Departure Date & Time (Origin Country)', date(ti.departureDateTime), 1, 2], ['Arrival Date & Time (Destination Country)', date(ti.arrivalDateTime), 3]]);
+  }
+  if(d.other) fieldRow([['Other Documents Details', d.otherDetails || '', 0, 3]]);
+
+  // Shipping documents (only the ones that are switched on)
+  const SHIP = [['shipperName', 'Shipper (ship from)'], ['consigneeName', 'Consignee (ship to)'], ['shipperAddress', 'Shipper address / contact'], ['consigneeAddress', 'Consignee address / contact'],
+    ['cartons', 'Cartons'], ['grossWeightKg', 'Gross Weight (kg)'], ['cartonSize', 'Carton Size'], ['hsCode', 'HS Code'], ['countryOfOrigin', 'Country of Origin'], ['invoiceCurrency', 'Invoice Currency'], ['exportReason', 'Reason for Export']];
+  const shipOn = s.shipDocsOn === undefined ? (SHIP.some(([k]) => s[k]) || (s.samples || []).some(x => x.unitValue)) : !!s.shipDocsOn;
+  r += 1;
+  const sc = merged(r, 1, INFO_END);
+  sc.value = tick(shipOn, 'Shipping documents (Packing List / Sample Invoice)');
+  sc.font = { bold: true, size: 11, color: { argb: XL_COLORS.groupText } };
+  r -= 0;
+  if(shipOn){
+    const has = SHIP.filter(([k]) => s[k]);
+    for(let i = 0; i < has.length; i += 2){
+      const pair = has.slice(i, i + 2);
+      fieldRow(pair.map(([k, l], j) => [l, s[k], j * 2, j * 2 + 1, /address/i.test(k) ? Math.max(2, lines(s[k], 50)) : 1]));
+    }
+  } else r += 0;
+  if(activity.length){
+    r += 1;
+    const ac = merged(r, 1, INFO_END);
+    ac.value = activity.join('   |   ');
+    ac.font = { size: 9, color: { argb: xlArgb('#5b6577') } };
+  }
+  r += 1;
+  fieldRow([['Purpose', s.purpose || '', 0, 3, Math.max(1, lines(s.purpose, 150))]]);
+
+  // the samples table: same columns, same order as the page
+  r += 1;
+  const sh = merged(r, 1, INFO_END);
+  sh.value = 'Samples included in this submission';
+  sh.font = { bold: true, size: 12, color: { argb: XL_COLORS.groupText } };
+  ws.getRow(r).height = 22;
+  r += 1;
+  const head = ws.getRow(r);
+  SAMPLE_SHEET_COLUMNS.forEach((c, i) => {
+    const cell = head.getCell(i + 1);
+    cell.value = c[0].toUpperCase();
+    cell.font = { bold: true, size: 10, color: { argb: xlArgb('#5b6577') } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_COLORS.groupFill } };
+    cell.border = box();
+    cell.alignment = { vertical: 'middle', wrapText: true };
   });
-
-  // sheet 2: the samples
-  const ws2 = wb.addWorksheet('Samples');
-  ws2.columns = SAMPLE_SHEET_COLUMNS.map(c => ({ width: c[1] }));
-  addSectionTitleBar(ws2, `${title} -- samples`, SAMPLE_SHEET_COLUMNS.length);
-  addHeaderRow(ws2, SAMPLE_SHEET_COLUMNS.map(c => ({ header: c[0] })));
+  head.height = 30;
   const imageCol = SAMPLE_SHEET_COLUMNS.findIndex(c => c[0] === 'Image');
-  (s.samples || []).forEach((r, i) => {
-    const p = linkedProduct(r), sp = sampleSpec(r);
-    const row = ws2.addRow(SAMPLE_SHEET_COLUMNS.map(c => c[2](s, r, i, sp)));
-    styleDataRow(row);
-    SAMPLE_SHEET_COLUMNS.forEach((c, ci) => { if(PRICE_COLUMNS.includes(c[0]) && typeof row.getCell(ci + 1).value === 'number') row.getCell(ci + 1).numFmt = '#,##0.00'; });
-    const src = r.photo || (p && (p.rmImage || p.ideaMenuImage)) || '';
+  (s.samples || []).forEach((smp, i) => {
+    const p = linkedProduct(smp), sp = sampleSpec(smp);
+    r += 1;
+    const row = ws.getRow(r);
+    SAMPLE_SHEET_COLUMNS.forEach((c, ci) => {
+      const cell = row.getCell(ci + 1);
+      cell.value = c[2](s, smp, i, sp);
+      cell.font = { size: 11, color: { argb: XL_COLORS.text } };
+      cell.alignment = { wrapText: true, vertical: 'middle' };
+      cell.border = box();
+      if(PRICE_COLUMNS.includes(c[0]) && typeof cell.value === 'number') cell.numFmt = '#,##0.00';
+    });
+    row.height = 64;
+    const src = smp.photo || (p && (p.rmImage || p.ideaMenuImage)) || '';
     const m = /^data:image\/(png|jpe?g|gif);base64,/i.exec(src);
     if(m){
       const id = wb.addImage({ base64: src, extension: m[1].toLowerCase().startsWith('jp') ? 'jpeg' : m[1].toLowerCase() });
-      row.height = 64;
-      ws2.addImage(id, { tl: { col: imageCol + 0.08, row: row.number - 1 + 0.06 }, ext: { width: 80, height: 76 } });
+      ws.addImage(id, { tl: { col: imageCol + 0.08, row: r - 1 + 0.06 }, ext: { width: 80, height: 76 } });
     }
   });
-  ws2.views = [{ state: 'frozen', xSplit: 4, ySplit: 2 }];   // headings, and No. / Sample ID / Product / Sample Code, stay in view
+  if(!n){ r += 1; const e = merged(r, 1, NCOL); e.value = 'No samples added yet'; e.font = { italic: true, color: { argb: xlArgb('#5b6577') } }; }
 
+  r += 1;
+  fieldRow([['Notes', s.notes || '', 0, 3, Math.max(2, lines(s.notes, 150))]]);
+
+  heading('Acknowledgement');
+  r += 1;
+  const pb = merged(r, 1, 6); pb.value = 'Prepared by'; pb.font = { bold: true, size: 11, color: { argb: XL_COLORS.groupText } };
+  const rb = merged(r, 7, INFO_END); rb.value = 'Received by'; rb.font = pb.font;
+  fieldRow([['Name', s.preparedByName || '', 0], ['Date', date(s.docDate || s.preparedByDate), 1], ['Name', s.receivedByName || '', 2], ['Date', date(s.receivedByDate), 3]]);
+
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = datedFileName(`${title}.xlsx`);
+  a.download = datedFileName(`${s.formNo || 'Sample Submission'}.xlsx`);
   a.click();
   URL.revokeObjectURL(url);
 }
