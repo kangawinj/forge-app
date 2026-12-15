@@ -7336,3 +7336,9 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 
 /* Sample Submissions: Cooking Method dropdown above the Cooking Instruction box */
 .ssub-sample-grid .ssample-cookpick{width:100%;margin-bottom:4px;}
+
+/* Sample Submissions: Excel-style fill handle */
+.ssub-sample-grid td.ssub-sel{box-shadow:inset 0 0 0 2px var(--primary);}
+.ssub-fill-handle{position:absolute;right:1px;bottom:1px;width:9px;height:9px;background:var(--primary);border:1px solid #fff;cursor:crosshair;z-index:6;}
+.ssub-sample-grid td.ssub-fillrange{background:var(--primary-light) !important;box-shadow:inset 0 0 0 1px var(--primary);}
+.ssub-sample-grid td.ssub-fillrange input,.ssub-sample-grid td.ssub-fillrange textarea,.ssub-sample-grid td.ssub-fillrange select{pointer-events:none;}

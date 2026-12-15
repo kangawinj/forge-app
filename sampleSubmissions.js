@@ -624,6 +624,81 @@ export function renderSubmissionsList(){
       });
     });
 
+    // Fill handle, like Excel: click a cell and a small square shows at its bottom-right corner; drag it up or down to copy that
+    // cell's value into the cells of the same column it passes over. (Not for No., Sample ID, Product and Image.)
+    if(isEditing){
+      const wrap = block.querySelector('.ssub-sample-scroll');
+      const handle = document.createElement('div');
+      handle.className = 'ssub-fill-handle';
+      handle.title = 'Drag up or down to copy this cell';
+      let selected = null;
+      const keyOf = td => {
+        const el = td.querySelector('.ssample-field[data-field], .ssample-spec[data-spec]');
+        if(el) return el.dataset.field ? { kind: 'field', key: el.dataset.field } : { kind: 'spec', key: el.dataset.spec };
+        return td.classList.contains('ssub-allergen') ? { kind: 'spec', key: 'allergens' } : null;
+      };
+      const sampleOfRow = tr => s.samples.find(x => x.id === tr.dataset.sampleId);
+      const read = (sample, k) => k.kind === 'field' ? (sample[k.key] ?? '') : (sampleSpec(sample)[k.key] ?? '');
+      const select = td => {
+        if(selected) selected.classList.remove('ssub-sel');
+        selected = td;
+        if(!td){ handle.remove(); return; }
+        td.classList.add('ssub-sel');
+        if(getComputedStyle(td).position === 'static') td.style.position = 'relative';
+        td.appendChild(handle);
+      };
+      wrap.addEventListener('focusin', e => {
+        const td = e.target.closest('td');
+        if(td && td.closest('tr[data-sample-id]') && keyOf(td)) select(td);
+        else if(td && td !== selected) select(null);
+      });
+      handle.addEventListener('mousedown', e => {
+        if(!selected) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const srcTd = selected, k = keyOf(srcTd), col = srcTd.cellIndex;
+        const rows = [...wrap.querySelectorAll('tbody tr[data-sample-id]')];
+        const from = rows.indexOf(srcTd.closest('tr'));
+        let to = from;
+        const mark = () => rows.forEach((tr, i) => tr.cells[col]?.classList.toggle('ssub-fillrange', i >= Math.min(from, to) && i <= Math.max(from, to) && i !== from));
+        let lastY = 0;
+        const move = ev => {
+          lastY = ev.clientY;
+          const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('tr[data-sample-id]');
+          const at = under ? rows.indexOf(under) : -1;
+          if(at >= 0) to = at;
+          mark();
+        };
+        // keep scrolling while the pointer is held near the top / bottom edge of the table
+        const tick = setInterval(() => {
+          const r = wrap.getBoundingClientRect();
+          if(lastY > r.bottom - 30) wrap.scrollTop += 18; else if(lastY < r.top + 40) wrap.scrollTop -= 18; else return;
+          const under = document.elementFromPoint(r.left + r.width / 2, Math.min(Math.max(lastY, r.top + 45), r.bottom - 5))?.closest('tr[data-sample-id]');
+          const at = under ? rows.indexOf(under) : -1;
+          if(at >= 0){ to = at; mark(); }
+        }, 60);
+        const up = () => {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+          clearInterval(tick);
+          rows.forEach(tr => tr.cells[col]?.classList.remove('ssub-fillrange'));
+          if(to === from) return;
+          const value = read(sampleOfRow(rows[from]), k);
+          let changed = 0;
+          for(let i = Math.min(from, to); i <= Math.max(from, to); i++){
+            const smp = sampleOfRow(rows[i]);
+            if(!smp || i === from) continue;
+            if(k.kind === 'field') smp[k.key] = value;
+            else smp.spec = { ...(smp.spec || {}), [k.key]: value };
+            changed++;
+          }
+          if(changed){ scheduleSubmissionSave(s); renderSubmissionsList(); }
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      });
+    }
+
     // Allergen cell: chips + "+ Add" (tick several from the Food Allergens list, or type your own)
     block.querySelectorAll('.ssub-allergen').forEach(td => {
       const sample = s.samples.find(x => x.id === td.closest('[data-sample-id]').dataset.sampleId);
