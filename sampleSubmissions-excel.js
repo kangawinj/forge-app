@@ -7,7 +7,7 @@
 // row), not something that reads well squeezed into one cell per
 // submission the way Comment/Improvement text summaries do elsewhere.
 import { datedFileName } from './file-names.js';
-import { sampleProductName } from './sampleSubmissions-data.js';
+import { sampleProductName, sampleIdFor, linkedProduct, sampleSpec, moneyNumber } from './sampleSubmissions-data.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -173,6 +173,103 @@ export async function exportSampleSubmissionsToExcel(submissions){
   const a = document.createElement('a');
   a.href = url;
   a.download = datedFileName('Sample Submissions.xlsx');
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---- One submission -> Excel: the header details on one sheet, and the samples table exactly as it is on screen (same
+// columns, same order, the picture of each sample in its own cell) on the other. ----
+const SAMPLE_SHEET_COLUMNS = [
+  ['No.', 6, (s, r, i) => i + 1],
+  ['Sample ID', 18, (s, r) => sampleIdFor(s, r)],
+  ['Product', 30, (s, r) => sampleProductName(r)],
+  ['Sample Code', 16, (s, r, i, sp) => sp.sampleCode],
+  ['Image', 16, () => ''],
+  ['Sample Status', 16, (s, r) => r.developmentStatus || ''],
+  ['Lot No.', 14, (s, r) => r.lotNo || ''],
+  ['Requested Qty (bags)', 14, (s, r) => numOrText(r.requestedQty)],
+  ['Actual Qty Sent (bags)', 14, (s, r) => numOrText(r.actualQtySent)],
+  ['Net Wt./Bag (g)', 14, (s, r) => r.netWtPerBag || ''],
+  ['Storage', 16, (s, r) => r.storage || ''],
+  ['Remarks', 24, (s, r) => r.remarks || ''],
+  ['Approved Cooking Instruction', 40, (s, r, i, sp) => sp.cookingInstruction],
+  ['Composition (Approx.)', 40, (s, r, i, sp) => sp.composition],
+  ['Allergen Statement', 28, (s, r, i, sp) => sp.allergens],
+  ['Country of Origin', 16, (s, r, i, sp) => sp.processedArea],
+  ['Factory', 24, (s, r, i, sp) => sp.factory],
+  ['Certification / Standard', 18, (s, r) => r.certification || ''],
+  ['Standards / Packing Style', 24, (s, r, i, sp) => sp.packingStyle],
+  ['Size', 14, (s, r, i, sp) => sp.size],
+  ['MOQ (ctn)', 10, (s, r, i, sp) => numOrText(sp.moq)],
+  ['Currency', 10, (s, r) => r.currency || ''],
+  ['EXW Price', 12, (s, r, i, sp) => numOrText(sp.exwPrice, true)],
+  ['Sales Price', 12, (s, r, i, sp) => numOrText(sp.salesPrice, true)],
+  ['Lead Time', 14, (s, r) => r.leadTime || ''],
+  ['Product Remarks', 28, (s, r, i, sp) => sp.remarks],
+  ['Customer Comment / Selling Point', 28, (s, r) => r.customerComment || '']
+];
+const PRICE_COLUMNS = ['EXW Price', 'Sales Price'];
+function numOrText(v, money){
+  const n = moneyNumber(v);
+  return n === null ? String(v ?? '') : n;
+}
+
+export async function exportSubmissionToExcel(s){
+  if(!window.ExcelJS){
+    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    return;
+  }
+  const wb = new window.ExcelJS.Workbook();
+  wb.creator = 'Forge';
+  wb.created = new Date();
+  const title = s.formNo || 'Sample Submission';
+
+  // sheet 1: the details of the submission, one per line
+  const ws1 = wb.addWorksheet('Submission');
+  ws1.columns = [{ width: 26 }, { width: 60 }];
+  addSectionTitleBar(ws1, title, 2);
+  const details = [
+    ['Form No.', s.formNo], ['Doc. Date', s.docDate], ['Customer', s.customer], ['Destination', s.destination],
+    ['Present. Date', s.presentDate], ['Project Lead', s.projectLead], ['Coordinator', s.coordinator],
+    ['Expected Receipt', s.expectedReceipt], ['Samples Delivery Company', s.deliveryCompany], ['Samples Delivery Location', s.deliveryLocation],
+    ['Courier', s.courier], ['Tracking No.', s.trackingNo], ['Docs Request', docsText(s.docs)], ['Purpose', s.purpose], ['Notes', s.notes],
+    ['Prepared by', personDateText(s.preparedByName, s.docDate || s.preparedByDate)], ['Received by', personDateText(s.receivedByName, s.receivedByDate)],
+    ['Samples', (s.samples || []).length]
+  ];
+  details.forEach(([k, v]) => {
+    const row = ws1.addRow([k, v ?? '']);
+    styleDataRow(row);
+    row.getCell(1).font = { bold: true, size: 11, color: { argb: XL_COLORS.groupText } };
+    row.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_COLORS.groupFill } };
+  });
+
+  // sheet 2: the samples
+  const ws2 = wb.addWorksheet('Samples');
+  ws2.columns = SAMPLE_SHEET_COLUMNS.map(c => ({ width: c[1] }));
+  addSectionTitleBar(ws2, `${title} -- samples`, SAMPLE_SHEET_COLUMNS.length);
+  addHeaderRow(ws2, SAMPLE_SHEET_COLUMNS.map(c => ({ header: c[0] })));
+  const imageCol = SAMPLE_SHEET_COLUMNS.findIndex(c => c[0] === 'Image');
+  (s.samples || []).forEach((r, i) => {
+    const p = linkedProduct(r), sp = sampleSpec(r);
+    const row = ws2.addRow(SAMPLE_SHEET_COLUMNS.map(c => c[2](s, r, i, sp)));
+    styleDataRow(row);
+    SAMPLE_SHEET_COLUMNS.forEach((c, ci) => { if(PRICE_COLUMNS.includes(c[0]) && typeof row.getCell(ci + 1).value === 'number') row.getCell(ci + 1).numFmt = '#,##0.00'; });
+    const src = r.photo || (p && (p.rmImage || p.ideaMenuImage)) || '';
+    const m = /^data:image\/(png|jpe?g|gif);base64,/i.exec(src);
+    if(m){
+      const id = wb.addImage({ base64: src, extension: m[1].toLowerCase().startsWith('jp') ? 'jpeg' : m[1].toLowerCase() });
+      row.height = 64;
+      ws2.addImage(id, { tl: { col: imageCol + 0.08, row: row.number - 1 + 0.06 }, ext: { width: 80, height: 76 } });
+    }
+  });
+  ws2.views = [{ state: 'frozen', xSplit: 4, ySplit: 2 }];   // headings, and No. / Sample ID / Product / Sample Code, stay in view
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = datedFileName(`${title}.xlsx`);
   a.click();
   URL.revokeObjectURL(url);
 }

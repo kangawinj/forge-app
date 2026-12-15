@@ -445,7 +445,8 @@ export function mountRefListsView(){
 const CONTACT_PREFIXES = ['Mr.', 'Ms.', 'Mrs.', 'Dr.'];
 const CONTACT_EXTRA_FIELDS = ['prefix', 'firstName', 'lastName', 'nickname', 'contactType', 'company', 'country', 'jobTitle', 'department', 'email', 'phone'];
 
-export function openLogoLightbox(src, caption){
+// actions: optional [label, onClick] buttons under the picture; the click also closes the view
+export function openLogoLightbox(src, caption, actions = []){
   document.getElementById('logoLightbox')?.remove();
   const box = document.createElement('div');
   box.id = 'logoLightbox';
@@ -455,6 +456,19 @@ export function openLogoLightbox(src, caption){
       <img src="${escapeHtml(src)}" alt="${escapeHtml(caption)}">
       ${caption ? `<div class="logo-lightbox-caption">${escapeHtml(caption)}</div>` : ''}
     </div>`;
+  if(actions.length){
+    const bar = document.createElement('div');
+    bar.className = 'logo-lightbox-actions';
+    actions.forEach(([label, run]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-sm';
+      b.textContent = label;
+      b.addEventListener('click', run);
+      bar.appendChild(b);
+    });
+    box.firstElementChild.appendChild(bar);
+  }
   const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if(e.key === 'Escape') close(); };
   box.addEventListener('click', close);

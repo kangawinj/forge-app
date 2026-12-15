@@ -1028,6 +1028,8 @@ export const CHANGELOG = [
   { version: "3.0.986", date: "2026-12-14", note: "Sample Submissions samples table: Sample Code stays in place next to Product while scrolling sideways" },
   { version: "3.0.987", date: "2026-12-14", note: "Sample Submissions samples table: Image moved to sit right after Sample Code" },
   { version: "3.0.988", date: "2026-12-14", note: "Sample Submissions samples table: upload a photo into the Image cell while editing (change, remove, click to enlarge); the printed form shows it too" },
+  { version: "3.0.989", date: "2026-12-14", note: "Sample Submissions Image column: the whole picture fills the cell; Change photo and Remove photo now appear after clicking the picture" },
+  { version: "3.0.990", date: "2026-12-15", note: "Sample Submissions: an Excel button on each submission downloads its details and the samples table (all columns, with pictures)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

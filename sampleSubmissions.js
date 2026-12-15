@@ -18,7 +18,7 @@ import {
   getSharedProductSuggestBox, closeProductSuggestBox, toNum, computeQuantitySummary,
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
-import { exportSampleSubmissionsToExcel } from './sampleSubmissions-excel.js';
+import { exportSampleSubmissionsToExcel, exportSubmissionToExcel } from './sampleSubmissions-excel.js';
 import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-docs.js';
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
@@ -305,7 +305,7 @@ export function renderSubmissionsList(){
         ? `<td><textarea class="ssample-spec" data-spec="${key}" rows="3" ${ro}>${escapeHtml(sp[key])}</textarea></td>`
         : `<td><input type="text" class="ssample-spec" data-spec="${key}" value="${escapeHtml(sp[key])}" ${list ? `list="${list}"` : ''} ${ro}></td>`;
       const img = row.photo || (p && (p.rmImage || p.ideaMenuImage));
-      const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" title="Click to see it large">` : (isEditing ? '' : '-')}${isEditing
+      const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" tabindex="0" title="${isEditing ? 'Click to see it large, change or remove it' : 'Click to see it large'}">` : (isEditing ? '' : '-')}${isEditing
         ? `<div class="ssub-photo-actions"><label class="ssub-photo-btn" title="${img ? 'Replace the photo' : 'Upload a photo'}">${img ? 'Change' : '+ Photo'}<input type="file" class="ssub-photo-input" accept="image/*" hidden></label>${row.photo ? `<button type="button" class="ssub-photo-btn" data-role="remove-photo" title="Remove the uploaded photo">${icon('x')}</button>` : ''}</div>`
         : ''}`;
       const hint = p ? 'Linked to the Product List' : (row.productId ? 'Linked product not found (deleted?)' : 'No Product List item linked — using the manually typed name');
@@ -346,6 +346,7 @@ export function renderSubmissionsList(){
           <span class="part-header-summary">${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
           ${isEditing ? `<button class="btn btn-sm" data-role="save-submission">${icon('save')} Save</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
           <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
+          <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
           ${shipOn ? `
           <button class="btn btn-sm" data-role="ship-doc" data-kind="packing" title="Packing List for this shipment">${icon('clipboard-check')} Packing List</button>
           <button class="btn btn-sm" data-role="ship-doc" data-kind="invoice" title="Sample Invoice (proforma, no commercial value) for customs">${icon('clipboard-check')} Sample Invoice</button>
@@ -466,6 +467,13 @@ export function renderSubmissionsList(){
 
     // Print = the clean A4 form (see sampleSubmissions-docs.js), not the on-screen editor
     block.querySelector('[data-role="print-submission"]').addEventListener('click', () => openShipDoc(migrateSubmission(s), 'form'));
+    block.querySelector('[data-role="excel-submission"]').addEventListener('click', async e => {
+      const btn = e.currentTarget, label = btn.innerHTML;
+      btn.disabled = true;
+      try{ await exportSubmissionToExcel(migrateSubmission(s)); }
+      catch(err){ console.error('Forge: submission Excel failed', err); alert('Could not make the Excel file: ' + (err.message || err)); }
+      finally{ btn.disabled = false; btn.innerHTML = label; }
+    });
 
     block.querySelector('.ssub-shipdocs-check')?.addEventListener('change', e => {
       s.shipDocsOn = e.target.checked;
@@ -580,10 +588,19 @@ export function renderSubmissionsList(){
       scheduleSubmissionSave(s);
       renderSubmissionsList();
     }));
-    block.querySelectorAll('.ssub-photo').forEach(img => img.addEventListener('click', () => {
-      const sample = sampleOf(img);
-      openLogoLightbox(img.src, sample ? sampleProductName(sample) : '');
-    }));
+    block.querySelectorAll('.ssub-photo').forEach(img => {
+      const open = () => {
+        const sample = sampleOf(img), cell = img.parentElement;
+        // Change / Remove live in the large view; they press the cell's own (hidden) controls
+        const change = cell.querySelector('.ssub-photo-input'), remove = cell.querySelector('[data-role="remove-photo"]');
+        const actions = [];
+        if(change) actions.push(['Change photo', () => change.click()]);
+        if(remove) actions.push(['Remove photo', () => remove.click()]);
+        openLogoLightbox(img.src, sample ? sampleProductName(sample) : '', actions);
+      };
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); open(); } });
+    });
 
     block.querySelectorAll('[data-role="remove-sample"]').forEach(btn => {
       btn.addEventListener('click', () => {
