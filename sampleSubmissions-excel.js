@@ -327,7 +327,7 @@ export async function exportSubmissionToExcel(s){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = datedFileName(`${[s.formNo || 'Sample Submission', s.customer].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '')}.xlsx`);
+  a.download = datedFileName(`${[s.formNo, 'Sample Submission', s.customer].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '')}.xlsx`);
   a.click();
   URL.revokeObjectURL(url);
 }

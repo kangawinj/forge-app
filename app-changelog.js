@@ -1060,6 +1060,7 @@ export const CHANGELOG = [
   { version: "3.0.1018", date: "2026-12-21", note: "Sample Submission print form and Excel: the Code column now shows the Sample Code" },
   { version: "3.0.1019", date: "2026-12-21", note: "Sample Submissions: Composition shows one ingredient per line (form, print form and Excel)" },
   { version: "3.0.1020", date: "2026-12-21", note: "Sample Submission print form: signature lines moved down, right above Prepared by / Received by" },
+  { version: "3.0.1021", date: "2026-12-21", note: "Sample Submission Excel: file name now has \"Sample Submission\" before the customer name" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
