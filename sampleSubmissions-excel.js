@@ -186,7 +186,7 @@ const price = v => { const n = moneyNumber(v); return v === '' || v == null ? ''
 // [heading, width (characters), value of a sample, alignment]
 const FORM_COLUMNS = [
   ['No.', 5, (s, r, i) => i + 1, 'center'], ['Sample ID', 13, (s, r) => sampleIdFor(s, r)], ['Product', 16, (s, r) => sampleProductName(r) || '-'],
-  ['Code', 8, (s, r, i, sp) => sp.code], ['Image', 12, () => '', 'center'],
+  ['Sample code', 9, (s, r, i, sp) => sp.sampleCode], ['Image', 12, () => '', 'center'],
   ['Cooking instruction', 24, (s, r, i, sp) => sp.cookingInstruction], ['Composition', 22, (s, r, i, sp) => sp.composition], ['Allergen', 14, (s, r, i, sp) => sp.allergens],
   ['Origin', 9, (s, r, i, sp) => sp.processedArea], ['Factory', 14, (s, r, i, sp) => sp.factory],
   ['Certif. / standard', 10, (s, r) => r.certification || ''], ['Packing style', 14, (s, r, i, sp) => sp.packingStyle], ['Size', 8, (s, r, i, sp) => sp.size],

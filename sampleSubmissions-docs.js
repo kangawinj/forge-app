@@ -123,7 +123,7 @@ function submissionFormHtml(s){
   // One row per sample with everything side by side (sample details, then its product information, then the details of this
   // submission) -- printed on A4 landscape in a small type so all the columns fit.
   const COLS = [
-    ['No.', 22], ['Sample ID', 62], ['Product', 70], ['Code', 40], ['Image', 32],
+    ['No.', 22], ['Sample ID', 62], ['Product', 70], ['Sample code', 44], ['Image', 32],
     ['Cooking instruction', 90], ['Composition', 90], ['Allergen', 62], ['Origin', 44], ['Factory', 48],
     ['Certif. / standard', 46], ['Packing style', 48], ['Size', 36],
     ['Status', 40], ['Lot no.', 36], ['Req.', 30], ['Sent', 30], ['Net/bag (g)', 42], ['Storage', 46],
@@ -139,7 +139,7 @@ function submissionFormHtml(s){
     // the cells by column heading, put in the order of COLS above
     const cells = {
       'No.': `<td class="c">${i + 1}</td>`, 'Sample ID': c(sampleIdFor(s, r)), 'Product': c(sampleProductName(r) || '-'),
-      'Code': c(sp.code), 'Image': `<td class="c">${img ? `<img class="ssdoc-cell-img" src="${escapeHtml(img)}" alt="">` : ''}</td>`,
+      'Sample code': c(sp.sampleCode), 'Image': `<td class="c">${img ? `<img class="ssdoc-cell-img" src="${escapeHtml(img)}" alt="">` : ''}</td>`,
       'Cooking instruction': `<td>${lines(sp.cookingInstruction)}</td>`, 'Composition': c(sp.composition), 'Allergen': c(sp.allergens), 'Origin': c(sp.processedArea), 'Factory': c(sp.factory),
       'Certif. / standard': c(r.certification), 'Packing style': c(sp.packingStyle), 'Size': c(sp.size),
       'Status': c(r.developmentStatus), 'Lot no.': c(r.lotNo), 'Req.': `<td class="r">${req ?? ''}</td>`, 'Sent': `<td class="r">${act ?? ''}</td>`,
