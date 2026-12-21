@@ -7353,3 +7353,6 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 /* Sample Submission print form: the signature line sits right above the names (the space to sign is above the line) */
 .ssdoc-sign.ssdoc-sign-tight{margin-top:60px;}
 .ssdoc-sign.ssdoc-sign-tight .ssdoc-sign-line{height:0;margin-bottom:6px;}
+
+/* Sample Submissions, samples table: even tighter columns (headings break onto 2 lines) */
+.ssub-sample-grid .w-nr{width:70px;} .ssub-sample-grid .w-qty{width:82px;}

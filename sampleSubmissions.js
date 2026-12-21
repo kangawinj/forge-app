@@ -312,12 +312,12 @@ export function renderSubmissionsList(){
       // the same order as the printed Sample Submission Form (sampleSubmissions-docs.js)
       ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Image', 'w-sm'],
       ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
-      ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-md'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
-      ['Standards / Packing Style', 'w-lg'], ['Size', 'w-md'],
-      ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
-      ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'],
-      ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
-      ['Lead Time', 'w-md'], ['Remarks', 'w-lg'], ['Customer Comment', 'w-lg']
+      ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-sm'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
+      ['Standards / Packing Style', 'w-lg'], ['Size', 'w-sm'],
+      ['Sample Status', 'w-nr'], ['Lot No.', 'w-nr'],
+      ['Requested Qty (bags)', 'w-qty'], ['Actual Qty Sent (bags)', 'w-qty'], ['Net Wt./Bag (g)', 'w-qty'], ['Storage', 'w-nr'],
+      ['MOQ (ctn)', 'w-nr'], ['Currency', 'w-nr'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
+      ['Lead Time', 'w-nr'], ['Remarks', 'w-lg'], ['Customer Comment', 'w-lg']
     ];
     const samplesRowsHtml = ms.samples.map((row, idx) => {
       const p = linkedProduct(row);
