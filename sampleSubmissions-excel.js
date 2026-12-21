@@ -218,11 +218,8 @@ export async function exportSubmissionToExcel(s){
 
   // title
   r += 1;
-  let c = merged(r, 1, N); c.value = 'SAMPLE SUBMISSION FORM'; c.font = { bold: true, size: 20, color: { argb: xlArgb('#111111') } }; c.alignment = { horizontal: 'center', vertical: 'middle' };
+  let c = merged(r, 1, N); c.value = 'SAMPLE SUBMISSION'; c.font = { bold: true, size: 20, color: { argb: xlArgb('#111111') } }; c.alignment = { horizontal: 'center', vertical: 'middle' };
   ws.getRow(r).height = 34;
-  r += 1;
-  c = merged(r, 1, N); c.value = s.formNo || ''; c.font = { size: 12, color: { argb: xlArgb('#444444') } }; c.alignment = { horizontal: 'center' };
-  ws.getRow(r).height = 20;
   const heading = text => {
     r += 2;
     const h = merged(r, 1, N); h.value = text; h.font = { bold: true, size: 13 }; h.alignment = { vertical: 'bottom' };
@@ -231,7 +228,7 @@ export async function exportSubmissionToExcel(s){
   };
 
   // document and delivery information: three label / value pairs per row, laid over the columns of the samples table below
-  heading('Document and delivery information');
+  heading('Document information');
   const total = FORM_COLUMNS.reduce((a, x) => a + x[1], 0);
   const targets = [0.09, 0.33, 0.42, 0.66, 0.75, 1].map(f => f * total);
   const edges = []; let cum = 0, ti = 0;
