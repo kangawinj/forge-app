@@ -1053,6 +1053,7 @@ export const CHANGELOG = [
   { version: "3.0.1011", date: "2026-12-21", note: "Sample Submissions entry table: same column order as the printed form (Prod. remarks column removed, Remarks next to Customer Comment)" },
   { version: "3.0.1012", date: "2026-12-21", note: "Sample Submissions samples table: narrower, more compact columns" },
   { version: "3.0.1013", date: "2026-12-21", note: "Sample Submissions samples table: heading \"Customer Comment / Selling Point\" shortened to \"Customer Comment\"" },
+  { version: "3.0.1014", date: "2026-12-21", note: "Sample Submission print form: Cooking instruction steps print one per line (1. 2. 3.)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
