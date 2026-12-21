@@ -367,7 +367,7 @@ export function renderSubmissionsList(){
         <div class="part-header" style="margin-bottom:12px;">
           <button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this submission">${icon('chevron-right')}</button>
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
-          <span class="part-header-summary">${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
+          <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
           ${isEditing ? `<button class="btn btn-sm" data-role="save-submission">${icon('save')} Save</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
           <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
           <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
