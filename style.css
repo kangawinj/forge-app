@@ -7349,3 +7349,7 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 /* Sample Submissions, samples table: more compact columns (the Product column is 210px, so Sample Code sticks at left:210px) */
 .ssub-sample-grid .w-xs{width:36px;} .ssub-sample-grid .w-sm{width:74px;} .ssub-sample-grid .w-md{width:100px;} .ssub-sample-grid .w-lg{width:130px;}
 .ssub-sample-grid .w-xl{width:210px;} .ssub-sample-grid .w-id{width:118px;} .ssub-sample-grid .w-product{width:210px;}
+
+/* Sample Submission print form: the signature line sits right above the names (the space to sign is above the line) */
+.ssdoc-sign.ssdoc-sign-tight{margin-top:60px;}
+.ssdoc-sign.ssdoc-sign-tight .ssdoc-sign-line{height:0;margin-bottom:6px;}

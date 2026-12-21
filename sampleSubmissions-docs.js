@@ -164,7 +164,7 @@ function submissionFormHtml(s){
     <thead><tr>${COLS.map(([l]) => `<th>${l}</th>`).join('')}</tr></thead>
     <tbody>${rowsHtml || `<tr><td colspan="${COLS.length}" class="c">No samples added</td></tr>`}</tbody></table>
     ${s.notes ? `<div class="ssdoc-note"><b>Notes:</b> ${lines(s.notes)}</div>` : ''}
-    <div class="ssdoc-sign">
+    <div class="ssdoc-sign ssdoc-sign-tight">
       <div><div class="ssdoc-sign-line"></div>Prepared by: ${escapeHtml(s.preparedByName) || '&nbsp;'}<br>Date: ${escapeHtml(fmtDate(s.docDate || s.preparedByDate)) || '&nbsp;'}</div>
       <div><div class="ssdoc-sign-line"></div>Received by: ${escapeHtml(s.receivedByName) || '&nbsp;'}<br>Date: ${escapeHtml(fmtDate(s.receivedByDate)) || '&nbsp;'}</div>
     </div>`;
