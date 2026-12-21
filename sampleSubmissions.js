@@ -502,7 +502,7 @@ export function renderSubmissionsList(){
     block.querySelector('[data-role="excel-submission"]').addEventListener('click', async e => {
       const btn = e.currentTarget, label = btn.innerHTML;
       btn.disabled = true;
-      try{ await exportSubmissionToExcel(migrateSubmission(s), [s.createdBy && `Created by ${s.createdBy}${s.createdAt ? ' · ' + formatActivityDateTime(s.createdAt) : ''}`, s.updatedBy && s.updatedAt !== s.createdAt && `Last edited by ${s.updatedBy}${s.updatedAt ? ' · ' + formatActivityDateTime(s.updatedAt) : ''}`].filter(Boolean)); }
+      try{ await exportSubmissionToExcel(migrateSubmission(s)); }
       catch(err){ console.error('Forge: submission Excel failed', err); alert('Could not make the Excel file: ' + (err.message || err)); }
       finally{ btn.disabled = false; btn.innerHTML = label; }
     });

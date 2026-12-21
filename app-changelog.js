@@ -1046,6 +1046,7 @@ export const CHANGELOG = [
   { version: "3.0.1004", date: "2026-12-21", note: "Products: Factory is one list again -- a company with several factories / locations is listed once per location as \"Company - Location\"; the separate Which factory dropdown was removed" },
   { version: "3.0.1005", date: "2026-12-21", note: "Sample Submissions Product box: clicking it opens the whole Product List to pick from (typing narrows it); the list no longer closes when its scroll bar is pressed" },
   { version: "3.0.1006", date: "2026-12-21", note: "Sample Submission print form: the Doc. date cell was removed" },
+  { version: "3.0.1007", date: "2026-12-21", note: "Sample Submissions Excel: the file now looks like the printed Sample Submission Form (same layout, columns and pictures)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
