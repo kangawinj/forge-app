@@ -19,6 +19,7 @@ import {
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
 import { exportSampleSubmissionsToExcel, exportSubmissionToExcel } from './sampleSubmissions-excel.js';
+import { submissionDirReady, saveSubmissionToDrive } from './sampleSubmissions-drive.js';
 import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-docs.js';
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
@@ -371,7 +372,7 @@ export function renderSubmissionsList(){
           <button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this submission">${icon('chevron-right')}</button>
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
           <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
-          ${isEditing ? `<button class="btn btn-sm" data-role="save-submission">${icon('save')} Save</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
+          ${isEditing ? `<button class="btn btn-sm" data-role="save-submission" title="Save in Forge and write the submission's Excel file into the Drive folder on this computer">${icon('save')} Save to Drive</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
           <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
           <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
           ${shipOn ? `
@@ -468,6 +469,10 @@ export function renderSubmissionsList(){
         const btn = e.currentTarget;
         btn.disabled = true;
         try{
+          // ask for the Drive folder first, while the click still counts as the person's own action (the browser requires that)
+          let dir = null, folderError = '';
+          try{ dir = await submissionDirReady(); }
+          catch(err){ folderError = err.name === 'AbortError' ? 'No folder was chosen.' : (err.message || String(err)); }
           // Backfill for a submission created before Form No. was
           // system-issued (see formNoField above) -- everything created
           // through "+ New Submission" already has one by now.
@@ -475,10 +480,27 @@ export function renderSubmissionsList(){
             s.formNo = await issueSubmissionFormNo();
             scheduleSubmissionSave(s);
           }
+          // the Excel file: in the Drive folder (or a download where the browser cannot pick a folder); the submission is saved
+          // in Forge either way
+          let note = '';
+          if(!folderError){
+            try{
+              const r = await saveSubmissionToDrive(migrateSubmission(s), dir);
+              s.driveFile = r.driveFile; s.driveFolder = r.driveFolder; s.driveSavedAt = r.driveSavedAt; s.driveSignature = r.driveSignature;
+              note = r.how === 'copy' ? `Rows or columns were added to the Excel file in the folder, so it was not overwritten. The submission was saved into a copy:\n${r.driveFile}`
+                : r.how === 'download' ? `Your browser cannot save into a folder, so the Excel file was downloaded:\n${r.driveFile}` : '';
+            }catch(err){
+              console.error('Forge: submission Excel file', err);
+              folderError = err.message || String(err);
+            }
+          }
+          if(folderError) note = `The submission is saved in Forge, but its Excel file was not written: ${folderError}`;
+          scheduleSubmissionSave(s);
           submissionEditingId = null;
           logActivityEvent('updated', 'sample submission', submissionLabel(s), diffMainFields(submissionEditSnapshotBefore, s, SUBMISSION_DIFF_FIELDS));
           submissionEditSnapshotBefore = null;
           renderSubmissionsList();
+          if(note) alert(note);
         } finally {
           btn.disabled = false;
         }

@@ -197,11 +197,36 @@ const FORM_COLUMNS = [
   ['Lead time', 8, (s, r) => r.leadTime || ''], ['Remarks', 12, (s, r) => r.remarks || ''], ['Cust. comment', 14, (s, r) => r.customerComment || '']
 ];
 
-export async function exportSubmissionToExcel(s){
-  if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
-    return;
+// the shape of a sheet laid out by buildSubmissionExcel -- the sample table's headings and how many samples it holds, and the
+// last row / column that has anything in it. Used to tell a file whose cells were only typed over from one that got rows or
+// columns added (see sampleSubmissions-drive.js).
+export function sheetSignature(ws){
+  let lastRow = 0, lastCol = 0, hdrRow = 0;
+  ws.eachRow({ includeEmpty: false }, (row, rn) => {
+    row.eachCell({ includeEmpty: false }, (cell, cn) => {
+      if(cell.master !== cell) return;   // the covered cells of a merged range
+      const v = cell.value;
+      if(v === null || v === undefined || v === '') return;
+      if(rn > lastRow) lastRow = rn;
+      if(cn > lastCol) lastCol = cn;
+      if(!hdrRow && cn === 1 && String(v) === 'No.') hdrRow = rn;
+    });
+  });
+  const hdr = [];
+  let samples = 0;
+  if(hdrRow){
+    ws.getRow(hdrRow).eachCell({ includeEmpty: false }, c => hdr.push(String(c.value ?? '')));
+    for(let rn = hdrRow + 1; rn <= lastRow; rn++){
+      const v = ws.getRow(rn).getCell(1).value;
+      if(v !== null && v !== undefined && v !== '' && isFinite(Number(v))) samples++; else break;
+    }
   }
+  return JSON.stringify({ hdr, samples, lastRow, lastCol });
+}
+
+// the Excel file of a submission: { blob, fileName, signature }, or null when ExcelJS did not load
+export async function buildSubmissionExcel(s){
+  if(!window.ExcelJS) return null;
   const wb = new window.ExcelJS.Workbook();
   wb.creator = 'Forge';
   wb.created = new Date();
@@ -324,10 +349,20 @@ export async function exportSubmissionToExcel(s){
   ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } };
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const url = URL.createObjectURL(blob);
+  const fileName = datedFileName(`${[s.formNo, 'Sample Submission', s.customer].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '')}.xlsx`);
+  return { blob, fileName, signature: sheetSignature(ws) };
+}
+
+export async function exportSubmissionToExcel(s){
+  const built = await buildSubmissionExcel(s);
+  if(!built){
+    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    return;
+  }
+  const url = URL.createObjectURL(built.blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = datedFileName(`${[s.formNo, 'Sample Submission', s.customer].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '')}.xlsx`);
+  a.download = built.fileName;
   a.click();
   URL.revokeObjectURL(url);
 }

@@ -1061,6 +1061,7 @@ export const CHANGELOG = [
   { version: "3.0.1019", date: "2026-12-21", note: "Sample Submissions: Composition shows one ingredient per line (form, print form and Excel)" },
   { version: "3.0.1020", date: "2026-12-21", note: "Sample Submission print form: signature lines moved down, right above Prepared by / Received by" },
   { version: "3.0.1021", date: "2026-12-21", note: "Sample Submission Excel: file name now has \"Sample Submission\" before the customer name" },
+  { version: "3.0.1022", date: "2026-12-21", note: "Sample Submissions: Save is now Save to Drive -- saves in Forge and writes the submission\u0027s Excel file into the Drive folder on the computer (picked once, like Memo). Rows/columns added in Excel are never overwritten: the save goes into a copy" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
