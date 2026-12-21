@@ -316,7 +316,7 @@ export function renderSubmissionsList(){
       ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
       ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'],
       ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
-      ['Lead Time', 'w-md'], ['Remarks', 'w-lg'], ['Customer Comment / Selling Point', 'w-lg']
+      ['Lead Time', 'w-md'], ['Remarks', 'w-lg'], ['Customer Comment', 'w-lg']
     ];
     const samplesRowsHtml = ms.samples.map((row, idx) => {
       const p = linkedProduct(row);
