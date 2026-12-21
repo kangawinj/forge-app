@@ -1063,6 +1063,7 @@ export const CHANGELOG = [
   { version: "3.0.1021", date: "2026-12-21", note: "Sample Submission Excel: file name now has \"Sample Submission\" before the customer name" },
   { version: "3.0.1022", date: "2026-12-21", note: "Sample Submissions: Save is now Save to Drive -- saves in Forge and writes the submission\u0027s Excel file into the Drive folder on the computer (picked once, like Memo). Rows/columns added in Excel are never overwritten: the save goes into a copy" },
   { version: "3.0.1023", date: "2026-12-21", note: "Sample Submissions: what is typed over in the Excel file in the Drive folder comes back into Forge (on Edit, Save to Drive, or the new Load from Excel button); rows/columns added in Excel are not read" },
+  { version: "3.0.1024", date: "2026-12-21", note: "Sample Submissions: the printed form and the Excel file no longer show the EXW price column (still entered and kept in the table on screen)." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
