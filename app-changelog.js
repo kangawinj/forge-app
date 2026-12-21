@@ -1043,6 +1043,7 @@ export const CHANGELOG = [
   { version: "3.0.1001", date: "2026-12-21", note: "Products: Factory now comes before Processed Area; the Factory list shows the Company Directory factories, and picking one fills Processed Area with its country (form, detail view, Excel)" },
   { version: "3.0.1002", date: "2026-12-21", note: "Products: the Factory dropdown list is refreshed each time the box is used (it was empty when the Company Directory loaded after the form)" },
   { version: "3.0.1003", date: "2026-12-21", note: "Products: under Factory, a dropdown to pick which of the company's factories makes the product (from its Company Directory locations); shown in the detail view and Excel" },
+  { version: "3.0.1004", date: "2026-12-21", note: "Products: Factory is one list again -- a company with several factories / locations is listed once per location as \"Company - Location\"; the separate Which factory dropdown was removed" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

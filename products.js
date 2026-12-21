@@ -112,7 +112,7 @@ function renderAllergenChips(){
 const PRODUCT_FORM_FIELD_IDS = [
   'pf-name', 'pf-sampleCode', 'pf-productType', 'pf-ideaMenuName', 'pf-description',
   'pf-cookingInstruction', 'pf-processedArea',
-  'pf-factory', 'pf-factoryLocation', 'pf-size', 'pf-packingStyle', 'pf-moq', 'pf-exwPrice', 'pf-exwPriceVat', 'pf-salesPrice', 'pf-remarks'
+  'pf-factory', 'pf-size', 'pf-packingStyle', 'pf-moq', 'pf-exwPrice', 'pf-exwPriceVat', 'pf-salesPrice', 'pf-remarks'
 ];
 // composition is deliberately not in PRODUCT_DIFF_FIELDS -- it's a
 // structured array of rows now (see getComposition below), and
@@ -122,7 +122,7 @@ const PRODUCT_FORM_FIELD_IDS = [
 const PRODUCT_DIFF_FIELDS = {
   name: 'Product Name', sampleCode: 'Sample Code', productType: 'Product Type',
   ideaMenuName: 'Product (Idea Menu)', description: 'Description', cookingInstruction: 'Cooking Instruction',
-  allergens: 'Allergens', processedArea: 'Processed Area', factory: 'Factory', factoryLocation: 'Factory Location',
+  allergens: 'Allergens', processedArea: 'Processed Area', factory: 'Factory',
   size: 'Size', packingStyle: 'Standards/Packing Style', moq: 'MOQ', exwPrice: 'EXW Price (THB) - Not Included VAT 7%', exwPriceVat: 'EXW Price (THB) - Included VAT 7%',
   salesPrice: 'Sales Price', remarks: 'Remarks'
 };
@@ -242,35 +242,33 @@ export function renderProductTable(){
   });
 }
 
-// Factory: the companies of the Company Directory marked as a Factory (all companies when none is marked yet)
-function productFactoryOptionsHtml(){
+// Factory: ONE list. The companies of the Company Directory marked as a Factory (all companies when none is marked yet); a company with
+// several factories / locations is split into one entry per location, written "Company - Location".
+function productFactoryChoices(){
   const all = metaLists.customers || [];
   const factories = all.filter(c => companyTypes(c).includes('Factory'));
-  return (factories.length ? factories : all).map(c => `<option value="${escapeHtml(metaItemName(c))}"></option>`).join('');
+  const choices = [];
+  (factories.length ? factories : all).forEach(c => {
+    const name = metaItemName(c);
+    const locs = (c.locations || []).map((kind, i) => ({ kind: String(kind || '').trim(), addr: String((c.locationAddresses || [])[i] || '').trim() })).filter(l => l.kind || l.addr);
+    const sites = locs.filter(l => /factory/i.test(l.kind));
+    const use = sites.length ? sites : locs;
+    if(use.length < 2){ choices.push({ value: name, company: c }); return; }
+    use.forEach(l => {
+      const dup = use.filter(x => x.kind === l.kind).length > 1;   // two sites with the same name: tell them apart by address
+      choices.push({ value: `${name} - ${l.kind || l.addr}${dup && l.kind && l.addr ? ` (${l.addr})` : ''}`, company: c });
+    });
+  });
+  return choices;
 }
-// A company can have several factories: its Directory locations that are a Factory (all its locations when none is marked as one)
-function factoryLocationChoices(company){
-  const locs = (company.locations || []).map((kind, i) => ({ kind: String(kind || '').trim(), addr: String((company.locationAddresses || [])[i] || '').trim() })).filter(l => l.kind || l.addr);
-  const factories = locs.filter(l => /factory/i.test(l.kind));
-  return (factories.length ? factories : locs).map(l => [l.kind, l.addr].filter(Boolean).join(' — '));
-}
-// Fills the "which factory" dropdown under Factory for the company typed in it; `keep` is a value to show (a saved choice)
-function refreshFactoryLocations(keep){
-  const sel = document.getElementById('pf-factoryLocation');
-  if(!sel) return;
-  const name = document.getElementById('pf-factory').value.trim();
-  const company = (metaLists.customers || []).find(c => metaItemName(c) === name);
-  const choices = company ? factoryLocationChoices(company) : [];
-  if(keep && !choices.includes(keep)) choices.push(keep);   // a saved choice that is no longer in the Directory still shows
-  sel.innerHTML = `<option value="">— Which factory? —</option>${choices.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}`;
-  sel.value = keep || (choices.length === 1 ? choices[0] : '');
-  sel.hidden = !choices.length;
+function productFactoryOptionsHtml(){
+  return productFactoryChoices().map(ch => `<option value="${escapeHtml(ch.value)}"></option>`).join('');
 }
 // Picking a company as the Factory fills Processed Area with that company's country, when the Directory has one
 function fillProcessedAreaFromFactory(){
   const name = document.getElementById('pf-factory').value.trim();
   if(!name) return;
-  const company = (metaLists.customers || []).find(c => metaItemName(c) === name);
+  const company = (productFactoryChoices().find(ch => ch.value === name) || {}).company || (metaLists.customers || []).find(c => metaItemName(c) === name);
   const country = company && String(company.country || '').trim();
   if(country) document.getElementById('pf-processedArea').value = country;
 }
@@ -308,7 +306,6 @@ export function mountProductsView(){
             <label>5. Factory</label>
             <input type="text" id="pf-factory" list="pfFactoryDatalist" placeholder="e.g. KF Food">
             <datalist id="pfFactoryDatalist">${productFactoryOptionsHtml()}</datalist>
-            <select id="pf-factoryLocation" aria-label="Which factory makes it" hidden style="margin-top:6px;"></select>
           </div>
           <div class="field">
             <label>6. Processed Area</label>
@@ -445,7 +442,7 @@ export function mountProductsView(){
   // the Company Directory may load after this form was drawn, so the Factory list is refreshed whenever the box is used
   const refreshFactoryList = () => { document.getElementById('pfFactoryDatalist').innerHTML = productFactoryOptionsHtml(); };
   ['focus', 'mousedown'].forEach(ev => document.getElementById('pf-factory').addEventListener(ev, refreshFactoryList));
-  ['input', 'change'].forEach(ev => document.getElementById('pf-factory').addEventListener(ev, () => { fillProcessedAreaFromFactory(); refreshFactoryLocations(''); }));
+  ['input', 'change'].forEach(ev => document.getElementById('pf-factory').addEventListener(ev, fillProcessedAreaFromFactory));
   document.getElementById('pf-cookingMethodPick').addEventListener('change', e => {
     const picked = e.target.value.trim();
     const match = metaLists.cookingMethods.find(m => metaItemName(m) === picked);
@@ -513,7 +510,6 @@ export function mountProductsView(){
       allergens: allergensEditing.join(', '),
       processedArea: document.getElementById('pf-processedArea').value.trim(),
       factory: document.getElementById('pf-factory').value.trim(),
-      factoryLocation: document.getElementById('pf-factoryLocation').value.trim(),
       size: document.getElementById('pf-size').value.trim(),
       packingStyle: document.getElementById('pf-packingStyle').value.trim(),
       moq: document.getElementById('pf-moq').value.trim(),
@@ -545,7 +541,6 @@ export function openProductDetail(p){
     ['Product Type', p.productType],
     ['Product (Idea Menu)', p.ideaMenuName],
     ['Factory', p.factory],
-    ['Factory Location', p.factoryLocation],
     ['Processed Area', p.processedArea],
     ['Size', p.size],
     ['Standards/Packing Style', p.packingStyle],
@@ -622,7 +617,6 @@ function fillProductForm(p){
   closeAllergenPopover();
   document.getElementById('pf-processedArea').value = p.processedArea || '';
   document.getElementById('pf-factory').value = p.factory || '';
-  refreshFactoryLocations(p.factoryLocation || '');
   document.getElementById('pf-size').value = p.size || '';
   document.getElementById('pf-packingStyle').value = p.packingStyle || '';
   document.getElementById('pf-moq').value = p.moq || '';
@@ -680,7 +674,6 @@ function cancelEditProduct(){
   editingProductId = null;
   productEditSnapshotBefore = null;
   PRODUCT_FORM_FIELD_IDS.forEach(id => { document.getElementById(id).value = ''; });
-  refreshFactoryLocations('');
   document.getElementById('pf-cookingMethodPick').value = '';
   compositionRowsEditing = [blankCompositionRow()];
   renderCompositionRows();
