@@ -15,7 +15,7 @@ import {
   backfillSampleSeqs, blankSample, blankDocs, normalizeDocs, blankSubmission, migrateSubmission,
   saveSubmissionToCloud, scheduleSubmissionSave, issueSubmissionFormNo,
   linkedProduct, sampleProductName, productPickerLabel, fuzzyProductMatches,
-  getSharedProductSuggestBox, closeProductSuggestBox, toNum, computeQuantitySummary,
+  getSharedProductSuggestBox, closeProductSuggestBox, allProductMatches, toNum, computeQuantitySummary,
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
 import { exportSampleSubmissionsToExcel, exportSubmissionToExcel } from './sampleSubmissions-excel.js';
@@ -816,12 +816,13 @@ export function renderSubmissionsList(){
         const row = input.closest('[data-sample-id]');
         const sample = s.samples.find(x => x.id === row.dataset.sampleId);
         if(!sample) return;
-        function renderSuggestions(){
+        // showAll: opened by clicking / focusing the box -> the whole Product List to pick from; typing narrows it down
+        function renderSuggestions(showAll){
           if(document.activeElement !== input){
             closeProductSuggestBox();
             return;
           }
-          const matches = fuzzyProductMatches(input.value, 8);
+          const matches = showAll === true || !input.value.trim() ? allProductMatches(60) : fuzzyProductMatches(input.value, 8);
           if(matches.length === 0){
             closeProductSuggestBox();
             return;
@@ -856,10 +857,11 @@ export function renderSubmissionsList(){
           sample.productId = '';
           sample.manualProductName = e.target.value.trim();
           scheduleSubmissionSave(s);
-          renderSuggestions();
+          renderSuggestions(false);
         });
-        input.addEventListener('focus', renderSuggestions);
-        wireSuggestKeys(input, () => document.querySelector('.ssample-suggestions'), renderSuggestions);   // arrow keys + Enter pick from the list
+        input.addEventListener('focus', () => { input.select(); renderSuggestions(true); });
+        input.addEventListener('click', () => { if(!document.querySelector('.ssample-suggestions.open')) renderSuggestions(true); });
+        wireSuggestKeys(input, () => document.querySelector('.ssample-suggestions'), () => renderSuggestions(true));   // arrow keys + Enter pick from the list
         input.addEventListener('blur', closeProductSuggestBox);
         // The table's own horizontal-scroll wrapper can move the input out
         // from under an already-open dropdown -- just close it rather than

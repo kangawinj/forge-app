@@ -282,6 +282,11 @@ export function fuzzyProductMatches(query, limit){
   return scored.slice(0, limit || 8).map(x => x.p);
 }
 
+// The whole Product List, in code order, for opening the picker without typing anything first
+export function allProductMatches(limit){
+  return [...productList].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) || String(a.name || '').localeCompare(String(b.name || ''))).slice(0, limit || 60);
+}
+
 // One suggestion dropdown shared across every sample row's Product
 // picker, appended straight to <body> so it's never subject to an
 // ancestor's overflow clipping or transform-containing-block quirks --
@@ -294,6 +299,8 @@ export function getSharedProductSuggestBox(){
   if(!sharedProductSuggestBox){
     sharedProductSuggestBox = document.createElement('div');
     sharedProductSuggestBox.className = 'ing-suggestions ssample-suggestions';
+    // pressing anywhere in the list (its scroll bar, the gaps) must not take the focus away from the Product box, which would close the list
+    sharedProductSuggestBox.addEventListener('mousedown', e => e.preventDefault());
     document.body.appendChild(sharedProductSuggestBox);
   }
   return sharedProductSuggestBox;

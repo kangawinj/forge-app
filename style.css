@@ -7342,3 +7342,6 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 .ssub-fill-handle{position:absolute;right:1px;bottom:1px;width:9px;height:9px;background:var(--primary);border:1px solid #fff;cursor:crosshair;z-index:6;}
 .ssub-sample-grid td.ssub-fillrange{background:var(--primary-light) !important;box-shadow:inset 0 0 0 1px var(--primary);}
 .ssub-sample-grid td.ssub-fillrange input,.ssub-sample-grid td.ssub-fillrange textarea,.ssub-sample-grid td.ssub-fillrange select{pointer-events:none;}
+
+/* Sample Submissions: the Product list can be long now (the whole Product List opens on click) */
+.ssample-suggestions{max-height:320px;z-index:60;}
