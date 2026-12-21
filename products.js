@@ -4,8 +4,9 @@ import {
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
   formatActivityDateTime, mainFeatureView, currentId, recipesLoaded, renderMain,
   productsCol, showCloudError, isCurrentUserAdmin, db, metaLists, metaItemName, autoGrowTextarea,
-  FOOD_ALLERGEN_COLUMNS, moveToTrash
+  moveToTrash
 } from './app.js';
+import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import {
   onSnapshot, setDoc, doc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -93,85 +94,19 @@ function getAllergens(allergens){
   if(typeof allergens === 'string' && allergens.trim()) return allergens.split(',').map(a => a.trim()).filter(Boolean);
   return [];
 }
+// The same Allergen picker as the Sample Submissions table (sampleSubmissions-allergens.js): chips with an x, and a "+ Add" button
+// that opens the list of Food Allergens categories to tick (several at once) and keep open until OK; anything else can be typed in
+// the list's search box and added with Enter.
 function renderAllergenChips(){
   const wrap = document.getElementById('pf-allergenChips');
   if(!wrap) return;
-  wrap.innerHTML = allergensEditing.map((a, idx) => `
-    <span class="pf-allergen-chip">${escapeHtml(a)}<button type="button" class="pf-allergen-chip-remove" data-idx="${idx}" title="Remove">${icon('x', 12)}</button></span>
-  `).join('');
-  wrap.querySelectorAll('.pf-allergen-chip-remove').forEach(btn => {
-    btn.addEventListener('click', () => {
-      allergensEditing.splice(parseInt(btn.dataset.idx, 10), 1);
-      renderAllergenChips();
-    });
-  });
+  wrap.innerHTML = allergenCellHtml(allergensEditing.join(', '), true);
+  wrap.querySelector('.ssub-allergen-add')?.addEventListener('click', e => openAllergenPopover(e.currentTarget, () => allergensEditing, list => { allergensEditing = list; renderAllergenChips(); }));
+  wrap.querySelectorAll('.ssub-chip-x').forEach(b => b.addEventListener('click', () => {
+    allergensEditing = allergensEditing.filter(a => a !== b.dataset.name);
+    renderAllergenChips();
+  }));
 }
-function addAllergen(name){
-  const v = (name || '').trim();
-  if(!v || allergensEditing.some(a => a.toLowerCase() === v.toLowerCase())) return;
-  allergensEditing.push(v);
-  renderAllergenChips();
-}
-// Suggestions are the 25 reference categories that match what's typed
-// (or all of them, focused with nothing typed yet) and aren't already
-// picked -- clicking one adds it without closing the field, so several
-// can be ticked in a row.
-function renderAllergenSuggestions(query){
-  const box = document.getElementById('pf-allergenSuggestions');
-  if(!box) return;
-  // Also called from form reset/load (to clear out stale suggestion
-  // content for next time) with an empty query -- an empty query matches
-  // every category, so without this check the box would pop back open
-  // on its own right after a save/cancel, not just while the search
-  // input is actually focused.
-  if(document.activeElement !== document.getElementById('pf-allergenSearch')){
-    box.hidden = true;
-    box.innerHTML = '';
-    return;
-  }
-  const q = (query || '').trim().toLowerCase();
-  const matches = FOOD_ALLERGEN_COLUMNS.filter(c =>
-    !allergensEditing.some(a => a.toLowerCase() === c.toLowerCase()) &&
-    (!q || c.toLowerCase().includes(q))
-  ).slice(0, 8);
-  if(!matches.length){ box.hidden = true; box.innerHTML = ''; return; }
-  box.innerHTML = matches.map(c => `<button type="button" class="pf-allergen-suggestion" data-name="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('');
-  box.hidden = false;
-  box.querySelectorAll('.pf-allergen-suggestion').forEach(btn => {
-    btn.addEventListener('mousedown', e => {
-      // preventDefault keeps focus in the search input instead of letting
-      // it blur first, which would hide this dropdown before the click lands.
-      e.preventDefault();
-      addAllergen(btn.dataset.name);
-      document.getElementById('pf-allergenSearch').value = '';
-      renderAllergenSuggestions('');
-    });
-  });
-}
-// The suggestions box only reliably closes on blur when focus actually
-// moves to another focusable element -- scrolling the page doesn't blur
-// the search input, so without this a still-open dropdown stays pinned in
-// place (position:absolute tracks the page, not the viewport) and ends up
-// overlapping whatever the user scrolled down to see. Registered once at
-// module load, same "global delegated listener" shape as app.js's
-// autoGrowTextarea input listener, rather than re-added on every mount.
-window.addEventListener('scroll', () => {
-  const box = document.getElementById('pf-allergenSuggestions');
-  if(box && !box.hidden) box.hidden = true;
-}, { passive: true, capture: true });
-// Belt-and-suspenders alongside the scroll listener above: closes it on a
-// click anywhere outside the picker too, independent of scroll mechanics.
-// Capture phase, and deliberately BEFORE any bubble-phase handler on the
-// clicked element runs -- a suggestion button's own mousedown handler
-// replaces box.innerHTML (to re-render with that item now picked), which
-// detaches the clicked button and breaks its .closest() chain; checking
-// in capture phase (top-down, ahead of the target's own bubble-phase
-// handler) reads the still-attached DOM instead of a torn-down one.
-document.addEventListener('mousedown', e => {
-  if(e.target.closest('.pf-allergen-picker')) return;
-  const box = document.getElementById('pf-allergenSuggestions');
-  if(box && !box.hidden) box.hidden = true;
-}, true);
 
 const PRODUCT_FORM_FIELD_IDS = [
   'pf-name', 'pf-sampleCode', 'pf-productType', 'pf-ideaMenuName', 'pf-description',
@@ -413,8 +348,6 @@ export function mountProductsView(){
           <label>18. Allergens</label>
           <div class="pf-allergen-picker">
             <div class="pf-allergen-chips" id="pf-allergenChips"></div>
-            <input type="text" id="pf-allergenSearch" placeholder="Search allergens (e.g. Shrimp, Wheat, Soy) or type your own and press Enter" autocomplete="off">
-            <div class="pf-allergen-suggestions" id="pf-allergenSuggestions" hidden></div>
           </div>
         </div>
         <div class="field">
@@ -484,23 +417,6 @@ export function mountProductsView(){
       // it explicitly instead of leaving the filled-in Steps clipped to
       // the textarea's default 2 rows.
       autoGrowTextarea(instrEl);
-    }
-  });
-  const allergenSearch = document.getElementById('pf-allergenSearch');
-  allergenSearch.addEventListener('input', () => renderAllergenSuggestions(allergenSearch.value));
-  allergenSearch.addEventListener('focus', () => renderAllergenSuggestions(allergenSearch.value));
-  allergenSearch.addEventListener('blur', () => {
-    // Delayed so a suggestion's own mousedown (which already preventDefault
-    // stops the blur that would otherwise race it) still has a moment to
-    // register as a click before this hides the dropdown.
-    setTimeout(() => { document.getElementById('pf-allergenSuggestions').hidden = true; }, 150);
-  });
-  allergenSearch.addEventListener('keydown', e => {
-    if(e.key === 'Enter'){
-      e.preventDefault();
-      addAllergen(allergenSearch.value);
-      allergenSearch.value = '';
-      renderAllergenSuggestions('');
     }
   });
   document.getElementById('pf-rmImage').addEventListener('change', async e => {
@@ -661,8 +577,7 @@ function fillProductForm(p){
   renderCompositionRows();
   allergensEditing = getAllergens(p.allergens);
   renderAllergenChips();
-  document.getElementById('pf-allergenSearch').value = '';
-  renderAllergenSuggestions('');
+  closeAllergenPopover();
   document.getElementById('pf-processedArea').value = p.processedArea || '';
   document.getElementById('pf-factory').value = p.factory || '';
   document.getElementById('pf-size').value = p.size || '';
@@ -727,8 +642,7 @@ function cancelEditProduct(){
   renderCompositionRows();
   allergensEditing = [];
   renderAllergenChips();
-  document.getElementById('pf-allergenSearch').value = '';
-  renderAllergenSuggestions('');
+  closeAllergenPopover();
   document.getElementById('pf-rmImage').value = '';
   document.getElementById('pf-ideaMenuImage').value = '';
   setProductImagePreview('rm', null);
