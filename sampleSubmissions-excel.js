@@ -265,8 +265,7 @@ export async function exportSubmissionToExcel(s){
   metaRow([[L1, span(V1, V3), 'Docs requested', picked.join(', ') || '-']]);
 
   // samples
-  heading('Samples included');
-  r += 1;
+  r += 2;
   const head = ws.getRow(r);
   FORM_COLUMNS.forEach((col, i) => {
     const x = head.getCell(i + 1);

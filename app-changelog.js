@@ -1056,6 +1056,7 @@ export const CHANGELOG = [
   { version: "3.0.1014", date: "2026-12-21", note: "Sample Submission print form: Cooking instruction steps print one per line (1. 2. 3.)" },
   { version: "3.0.1015", date: "2026-12-21", note: "Sample Submission print form: title now SAMPLE SUBMISSION, form no. line under it removed, heading Document information" },
   { version: "3.0.1016", date: "2026-12-21", note: "Sample Submission Excel: title, no form-no subtitle and heading now match the printed form" },
+  { version: "3.0.1017", date: "2026-12-21", note: "Sample Submission print form and Excel: \"Samples included\" heading removed" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

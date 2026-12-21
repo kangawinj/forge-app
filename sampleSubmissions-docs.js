@@ -160,8 +160,7 @@ function submissionFormHtml(s){
       <tr>${metaRow('Purpose', s.purpose)}<td colspan="4"></td></tr>
       <tr>${metaRow('Docs requested', picked.join(', ') || '-', 5)}</tr>
     </table>
-    <div class="ssdoc-h">Samples included</div>
-    <table class="ssdoc-table ssdoc-wide"><colgroup>${COLS.map(([, w]) => `<col style="width:${(w / colTotal * 100).toFixed(2)}%">`).join('')}</colgroup>
+    <table class="ssdoc-table ssdoc-wide" style="margin-top:18px;"><colgroup>${COLS.map(([, w]) => `<col style="width:${(w / colTotal * 100).toFixed(2)}%">`).join('')}</colgroup>
     <thead><tr>${COLS.map(([l]) => `<th>${l}</th>`).join('')}</tr></thead>
     <tbody>${rowsHtml || `<tr><td colspan="${COLS.length}" class="c">No samples added</td></tr>`}</tbody></table>
     ${s.notes ? `<div class="ssdoc-note"><b>Notes:</b> ${lines(s.notes)}</div>` : ''}
