@@ -6,6 +6,7 @@ import {
   productsCol, showCloudError, isCurrentUserAdmin, db, metaLists, metaItemName, autoGrowTextarea,
   moveToTrash
 } from './app.js';
+import { companyTypes } from './reflists-company-profile.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import {
   onSnapshot, setDoc, doc, deleteDoc, writeBatch
@@ -241,6 +242,21 @@ export function renderProductTable(){
   });
 }
 
+// Factory: the companies of the Company Directory marked as a Factory (all companies when none is marked yet)
+function productFactoryOptionsHtml(){
+  const all = metaLists.customers || [];
+  const factories = all.filter(c => companyTypes(c).includes('Factory'));
+  return (factories.length ? factories : all).map(c => `<option value="${escapeHtml(metaItemName(c))}"></option>`).join('');
+}
+// Picking a company as the Factory fills Processed Area with that company's country, when the Directory has one
+function fillProcessedAreaFromFactory(){
+  const name = document.getElementById('pf-factory').value.trim();
+  if(!name) return;
+  const company = (metaLists.customers || []).find(c => metaItemName(c) === name);
+  const country = company && String(company.country || '').trim();
+  if(country) document.getElementById('pf-processedArea').value = country;
+}
+
 export function mountProductsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
@@ -271,12 +287,13 @@ export function mountProductsView(){
             <input type="text" id="pf-ideaMenuName" placeholder="e.g. Appetizer">
           </div>
           <div class="field">
-            <label>5. Processed Area</label>
-            <input type="text" id="pf-processedArea" list="worldCountriesDatalist" placeholder="e.g. Thailand">
+            <label>5. Factory</label>
+            <input type="text" id="pf-factory" list="pfFactoryDatalist" placeholder="e.g. KF Food">
+            <datalist id="pfFactoryDatalist">${productFactoryOptionsHtml()}</datalist>
           </div>
           <div class="field">
-            <label>6. Factory</label>
-            <input type="text" id="pf-factory" list="customerDatalist" placeholder="e.g. KF Food">
+            <label>6. Processed Area</label>
+            <input type="text" id="pf-processedArea" list="worldCountriesDatalist" placeholder="e.g. Thailand">
           </div>
         </div>
         <div class="grid-3">
@@ -406,6 +423,7 @@ export function mountProductsView(){
   // one-shot helper, not a saved field, so it's not in
   // PRODUCT_FORM_FIELD_IDS/PRODUCT_DIFF_FIELDS -- cancelEditProduct clears
   // it manually instead.
+  ['input', 'change'].forEach(ev => document.getElementById('pf-factory').addEventListener(ev, fillProcessedAreaFromFactory));
   document.getElementById('pf-cookingMethodPick').addEventListener('change', e => {
     const picked = e.target.value.trim();
     const match = metaLists.cookingMethods.find(m => metaItemName(m) === picked);
@@ -503,8 +521,8 @@ export function openProductDetail(p){
     ['Sample Code', p.sampleCode],
     ['Product Type', p.productType],
     ['Product (Idea Menu)', p.ideaMenuName],
-    ['Processed Area', p.processedArea],
     ['Factory', p.factory],
+    ['Processed Area', p.processedArea],
     ['Size', p.size],
     ['Standards/Packing Style', p.packingStyle],
     ['MOQ', p.moq],
