@@ -151,9 +151,8 @@ function submissionFormHtml(s){
     return `<tr>${COLS.map(([l]) => cells[l]).join('')}</tr>`;
   }).join('');
   return `
-    <div class="ssdoc-title">SAMPLE SUBMISSION FORM</div>
-    <div class="ssdoc-sub">${escapeHtml(s.formNo)}</div>
-    <div class="ssdoc-h">Document and delivery information</div>
+    <div class="ssdoc-title" style="margin-bottom:16px;">SAMPLE SUBMISSION</div>
+    <div class="ssdoc-h">Document information</div>
     <table class="ssdoc-meta ssdoc-compact">
       <tr>${metaRow('Form no.', s.formNo)}${metaRow('Customer', s.customer)}${metaRow('Destination', s.destination)}</tr>
       <tr>${metaRow('Present. date', fmtDate(s.presentDate))}${metaRow('Project lead', s.projectLead)}${metaRow('Coordinator', s.coordinator)}</tr>
