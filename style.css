@@ -7356,3 +7356,7 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 
 /* Sample Submissions, samples table: even tighter columns (headings break onto 2 lines) */
 .ssub-sample-grid .w-nr{width:70px;} .ssub-sample-grid .w-qty{width:82px;}
+
+/* Phone: the tab bar only scrolls sideways (its tabs were 1px taller than the bar, so it also bounced up and down) */
+.navbar-tabs{overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;}
+@media (max-width:600px){.navbar-tabs .nav-tab{height:43px;}}
