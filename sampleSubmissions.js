@@ -308,12 +308,15 @@ export function renderSubmissionsList(){
     // the few details that belong to this submission); the table scrolls sideways.
     const ro = isEditing ? '' : 'readonly';
     const SAMPLE_COLS = [
-      ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Image', 'w-sm'], ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
-      ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'], ['Remarks', 'w-lg'],
+      // the same order as the printed Sample Submission Form (sampleSubmissions-docs.js)
+      ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Image', 'w-sm'],
       ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
       ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-md'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
-      ['Standards / Packing Style', 'w-lg'], ['Size', 'w-md'], ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
-      ['Lead Time', 'w-md'], ['Product Remarks', 'w-lg'], ['Customer Comment / Selling Point', 'w-lg']
+      ['Standards / Packing Style', 'w-lg'], ['Size', 'w-md'],
+      ['Sample Status', 'w-md'], ['Lot No.', 'w-md'],
+      ['Requested Qty (bags)', 'w-md'], ['Actual Qty Sent (bags)', 'w-md'], ['Net Wt./Bag (g)', 'w-md'], ['Storage', 'w-md'],
+      ['MOQ (ctn)', 'w-sm'], ['Currency', 'w-sm'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
+      ['Lead Time', 'w-md'], ['Remarks', 'w-lg'], ['Customer Comment / Selling Point', 'w-lg']
     ];
     const samplesRowsHtml = ms.samples.map((row, idx) => {
       const p = linkedProduct(row);
@@ -340,6 +343,9 @@ export function renderSubmissionsList(){
           <td><input type="text" class="ssample-product-input" value="${escapeHtml(pickerValue)}" placeholder="Search Product List or type a name..." ${ro} autocomplete="off" title="${escapeHtml(hint)}"></td>
           ${spec('sampleCode')}
           <td class="ssub-ro ssub-img-cell">${imgCell}</td>
+          ${cookingCell}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
+          <td>${inp('certification')}</td>
+          ${spec('packingStyle')}${spec('size')}
           <td>${isEditing
             ? `<select class="ssample-field" data-field="developmentStatus"><option value="">-</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
             : `<input type="text" value="${escapeHtml(row.developmentStatus || '-')}" readonly>`}</td>
@@ -348,14 +354,11 @@ export function renderSubmissionsList(){
           <td>${inp('actualQtySent', 'number')}</td>
           <td>${inp('netWtPerBag')}</td>
           <td>${inp('storage', null, null, 'storageConditionDatalist')}</td>
-          <td>${inp('remarks')}</td>
-          ${cookingCell}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
-          <td>${inp('certification')}</td>
-          ${spec('packingStyle')}${spec('size')}${spec('moq')}
+          ${spec('moq')}
           <td>${inp('currency', null, 'THB', 'ssubCurrencyList')}</td>
           ${spec('exwPrice', null, false, true)}${spec('salesPrice', null, false, true)}
           <td>${inp('leadTime')}</td>
-          ${spec('remarks', null, true)}
+          <td>${inp('remarks')}</td>
           <td>${inp('customerComment')}</td>
           ${isEditing ? `<td class="ssub-ro ssub-row-actions"><button class="icon-btn" data-role="move-sample" data-dir="-1" title="Move this sample up" ${idx === 0 ? 'disabled' : ''}>${icon('chevron-up')}</button><button class="icon-btn" data-role="move-sample" data-dir="1" title="Move this sample down" ${idx === ms.samples.length - 1 ? 'disabled' : ''}>${icon('chevron-down')}</button><button class="icon-btn" data-role="remove-sample" title="Remove this sample">${icon('x')}</button></td>` : ''}
         </tr>`;
