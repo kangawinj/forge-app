@@ -1065,6 +1065,7 @@ export const CHANGELOG = [
   { version: "3.0.1023", date: "2026-12-21", note: "Sample Submissions: what is typed over in the Excel file in the Drive folder comes back into Forge (on Edit, Save to Drive, or the new Load from Excel button); rows/columns added in Excel are not read" },
   { version: "3.0.1024", date: "2026-12-21", note: "Sample Submissions: the printed form and the Excel file no longer show the EXW price column (still entered and kept in the table on screen)." },
   { version: "3.0.1025", date: "2026-12-21", note: "Sample Submissions: samples table columns are tighter (Sample Status, Lot no., Storage, quantities, MOQ, Currency, Lead time, Origin, Size) and headings break onto 2 lines." },
+  { version: "3.0.1026", date: "2026-12-21", note: "Faster on a weak connection: the app opens at once from the copy saved on the device and updates itself in the background (a \"new version ready — Refresh\" bar appears), and Forge data is kept on the device so it shows immediately and edits made offline are sent later. Signing out clears the saved data." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

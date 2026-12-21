@@ -50,7 +50,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch,
-  query, orderBy, limit, getDocs, where
+  query, orderBy, limit, getDocs, where,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites, terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { mountCompareView, setCompareSeriesPrefilter } from './compare.js';
 import { mountSeriesMigrationView } from './seriesMigration.js';
@@ -139,7 +140,16 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
-export const db = getFirestore(firebaseApp);
+// Data is kept on this device too (IndexedDB), so a weak connection shows what was loaded before at once and edits made while
+// offline are sent when the connection returns. If the browser can't do that, fall back to the plain online-only database.
+let firestoreDb;
+try{
+  firestoreDb = initializeFirestore(firebaseApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+}catch(e){
+  console.warn('Forge: offline data cache not available, using online-only mode', e);
+  firestoreDb = getFirestore(firebaseApp);
+}
+export const db = firestoreDb;
 export const recipesCol = collection(db, "recipes");
 // One doc per Recipe Series (e.g. "AU26-SAU06"), holding the atomic Trial-
 // number counter (maxTrialNo) every "+ New Trial" runTransaction() reads
@@ -521,8 +531,15 @@ function renderApp(){
   if(bdBtn) bdBtn.style.display = canAccessBdPricing() ? '' : 'none';
 }
 
+// Signing out also removes the data kept on this device (it may be a shared computer or phone): unsent edits are given a few
+// seconds to go out first, then the saved copy is cleared and the page reloads on the login screen.
 function goToAuth(){
-  signOut(auth);
+  (async () => {
+    try{ await Promise.race([waitForPendingWrites(db), new Promise(r => setTimeout(r, 3000))]); }catch(e){ /* offline: nothing to wait for */ }
+    try{ await signOut(auth); }catch(e){ console.warn('Forge: sign out failed', e); return; }
+    try{ await terminate(db); await clearIndexedDbPersistence(db); }catch(e){ console.warn('Forge: could not clear the saved data', e); }
+    window.location.reload();
+  })();
 }
 
 function goToApp(){
