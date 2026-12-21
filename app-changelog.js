@@ -1049,6 +1049,7 @@ export const CHANGELOG = [
   { version: "3.0.1007", date: "2026-12-21", note: "Sample Submissions Excel: the file now looks like the printed Sample Submission Form (same layout, columns and pictures)" },
   { version: "3.0.1008", date: "2026-12-21", note: "Sample Submission print form and Excel: the product columns (Code to Size) now come right after Product, before Status" },
   { version: "3.0.1009", date: "2026-12-21", note: "Sample Submissions list: each submission row shows its presentation date" },
+  { version: "3.0.1010", date: "2026-12-21", note: "Sample Submission print form and Excel: Remarks moved next to Cust. comment; Prod. remarks column removed" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

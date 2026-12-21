@@ -126,9 +126,9 @@ function submissionFormHtml(s){
     ['No.', 22], ['Sample ID', 62], ['Product', 70], ['Code', 40], ['Image', 32],
     ['Cooking instruction', 90], ['Composition', 90], ['Allergen', 62], ['Origin', 44], ['Factory', 48],
     ['Certif. / standard', 46], ['Packing style', 48], ['Size', 36],
-    ['Status', 40], ['Lot no.', 36], ['Req.', 30], ['Sent', 30], ['Net/bag (g)', 42], ['Storage', 46], ['Remarks', 44],
+    ['Status', 40], ['Lot no.', 36], ['Req.', 30], ['Sent', 30], ['Net/bag (g)', 42], ['Storage', 46],
     ['MOQ (ctn)', 28], ['Cur.', 30],
-    ['EXW price', 40], ['Sales price', 40], ['Lead time', 32], ['Prod. remarks', 44], ['Cust. comment', 48]
+    ['EXW price', 40], ['Sales price', 40], ['Lead time', 32], ['Remarks', 44], ['Cust. comment', 48]
   ];
   const colTotal = COLS.reduce((a, c) => a + c[1], 0);
   const rowsHtml = samples.map((r, i) => {
@@ -143,10 +143,10 @@ function submissionFormHtml(s){
       'Cooking instruction': c(sp.cookingInstruction), 'Composition': c(sp.composition), 'Allergen': c(sp.allergens), 'Origin': c(sp.processedArea), 'Factory': c(sp.factory),
       'Certif. / standard': c(r.certification), 'Packing style': c(sp.packingStyle), 'Size': c(sp.size),
       'Status': c(r.developmentStatus), 'Lot no.': c(r.lotNo), 'Req.': `<td class="r">${req ?? ''}</td>`, 'Sent': `<td class="r">${act ?? ''}</td>`,
-      'Net/bag (g)': c(r.netWtPerBag), 'Storage': c(r.storage), 'Remarks': c(r.remarks),
+      'Net/bag (g)': c(r.netWtPerBag), 'Storage': c(r.storage),
       'MOQ (ctn)': c(sp.moq), 'Cur.': c(r.currency),
       'EXW price': `<td class="r">${escapeHtml(sp.exwPrice ? formatMoney(sp.exwPrice, r.currency) : '')}</td>`, 'Sales price': `<td class="r">${escapeHtml(sp.salesPrice ? formatMoney(sp.salesPrice, r.currency) : '')}</td>`,
-      'Lead time': c(r.leadTime), 'Prod. remarks': c(sp.remarks), 'Cust. comment': c(r.customerComment)
+      'Lead time': c(r.leadTime), 'Remarks': c(r.remarks), 'Cust. comment': c(r.customerComment)
     };
     return `<tr>${COLS.map(([l]) => cells[l]).join('')}</tr>`;
   }).join('');
