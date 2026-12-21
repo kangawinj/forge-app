@@ -176,7 +176,7 @@ document.addEventListener('mousedown', e => {
 const PRODUCT_FORM_FIELD_IDS = [
   'pf-name', 'pf-sampleCode', 'pf-productType', 'pf-ideaMenuName', 'pf-description',
   'pf-cookingInstruction', 'pf-processedArea',
-  'pf-factory', 'pf-size', 'pf-packingStyle', 'pf-moq', 'pf-exwPrice', 'pf-salesPrice', 'pf-remarks'
+  'pf-factory', 'pf-size', 'pf-packingStyle', 'pf-moq', 'pf-exwPrice', 'pf-exwPriceVat', 'pf-salesPrice', 'pf-remarks'
 ];
 // composition is deliberately not in PRODUCT_DIFF_FIELDS -- it's a
 // structured array of rows now (see getComposition below), and
@@ -187,7 +187,7 @@ const PRODUCT_DIFF_FIELDS = {
   name: 'Product Name', sampleCode: 'Sample Code', productType: 'Product Type',
   ideaMenuName: 'Product (Idea Menu)', description: 'Description', cookingInstruction: 'Cooking Instruction',
   allergens: 'Allergens', processedArea: 'Processed Area', factory: 'Factory',
-  size: 'Size', packingStyle: 'Standards/Packing Style', moq: 'MOQ', exwPrice: 'EXW Price (THB)',
+  size: 'Size', packingStyle: 'Standards/Packing Style', moq: 'MOQ', exwPrice: 'EXW Price (THB) - Not Included VAT 7%', exwPriceVat: 'EXW Price (THB) - Included VAT 7%',
   salesPrice: 'Sales Price', remarks: 'Remarks'
 };
 let productEditSnapshotBefore = null;
@@ -360,17 +360,21 @@ export function mountProductsView(){
         </div>
         <div class="grid-3">
           <div class="field">
-            <label>10. EXW Price (THB)</label>
+            <label>10. EXW Price (THB) — Not Included VAT 7%</label>
             <input type="number" id="pf-exwPrice" min="0" step="0.01" placeholder="0.00">
           </div>
           <div class="field">
-            <label>11. Sales Price</label>
+            <label>11. EXW Price (THB) — Included VAT 7%</label>
+            <input type="number" id="pf-exwPriceVat" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label>12. Sales Price</label>
             <input type="text" id="pf-salesPrice" placeholder="e.g. 120">
           </div>
         </div>
         <div class="grid-2-photos">
           <div class="field">
-            <label>12. Photo — Raw Material (optional)</label>
+            <label>13. Photo — Raw Material (optional)</label>
             <input type="file" id="pf-rmImage" accept="image/*">
             <div class="material-photo-preview-row">
               <img id="pf-rmImagePreview" style="display:none;width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);">
@@ -378,7 +382,7 @@ export function mountProductsView(){
             </div>
           </div>
           <div class="field">
-            <label>13. Photo — Idea Menu (optional)</label>
+            <label>14. Photo — Idea Menu (optional)</label>
             <input type="file" id="pf-ideaMenuImage" accept="image/*">
             <div class="material-photo-preview-row">
               <img id="pf-ideaMenuImagePreview" style="display:none;width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);">
@@ -387,16 +391,16 @@ export function mountProductsView(){
           </div>
         </div>
         <div class="field">
-          <label>14. Description</label>
+          <label>15. Description</label>
           <textarea id="pf-description" rows="2" placeholder="e.g. A classic Thai hot and sour soup with succulent shrimp..."></textarea>
         </div>
         <div class="field">
-          <label>15. Cooking Instruction</label>
+          <label>16. Cooking Instruction</label>
           <input type="text" id="pf-cookingMethodPick" list="cookingMethodDatalist" placeholder="Pick a Cooking Method (Reference Lists) to fill in its Steps below" style="margin-bottom:6px;">
           <textarea id="pf-cookingInstruction" rows="2" placeholder="e.g. ต้มในน้ำเดือด 10-15 นาที โดยไม่ต้องละลายสินค้า"></textarea>
         </div>
         <div class="field">
-          <label>16. Composition (Approx.)</label>
+          <label>17. Composition (Approx.)</label>
           <div style="overflow-x:auto;">
             <table class="compare-table pf-composition-table">
               <thead><tr><th>Main Ingredient</th><th>Sub 1</th><th>Sub 2</th><th>%</th><th></th></tr></thead>
@@ -406,7 +410,7 @@ export function mountProductsView(){
           <button type="button" class="btn btn-sm add-row-btn" id="btnAddCompositionRow" style="margin-top:6px;">+ Add Row</button>
         </div>
         <div class="field">
-          <label>17. Allergens</label>
+          <label>18. Allergens</label>
           <div class="pf-allergen-picker">
             <div class="pf-allergen-chips" id="pf-allergenChips"></div>
             <input type="text" id="pf-allergenSearch" placeholder="Search allergens (e.g. Shrimp, Wheat, Soy) or type your own and press Enter" autocomplete="off">
@@ -414,7 +418,7 @@ export function mountProductsView(){
           </div>
         </div>
         <div class="field">
-          <label>18. Remarks</label>
+          <label>19. Remarks</label>
           <textarea id="pf-remarks" rows="2" placeholder="Anything else worth noting"></textarea>
         </div>
         <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Add to Product List</button>
@@ -557,6 +561,7 @@ export function mountProductsView(){
       packingStyle: document.getElementById('pf-packingStyle').value.trim(),
       moq: document.getElementById('pf-moq').value.trim(),
       exwPrice: document.getElementById('pf-exwPrice').value.trim(),
+      exwPriceVat: document.getElementById('pf-exwPriceVat').value.trim(),
       salesPrice: document.getElementById('pf-salesPrice').value.trim(),
       remarks: document.getElementById('pf-remarks').value.trim(),
       rmImage: editingRmImage || '',
@@ -587,7 +592,8 @@ export function openProductDetail(p){
     ['Size', p.size],
     ['Standards/Packing Style', p.packingStyle],
     ['MOQ', p.moq],
-    ['EXW Price (THB)', p.exwPrice !== '' && p.exwPrice != null ? `฿${p.exwPrice}` : ''],
+    ['EXW Price (THB) - Not Included VAT 7%', p.exwPrice !== '' && p.exwPrice != null ? `฿${p.exwPrice}` : ''],
+    ['EXW Price (THB) - Included VAT 7%', p.exwPriceVat !== '' && p.exwPriceVat != null ? `฿${p.exwPriceVat}` : ''],
     ['Sales Price', p.salesPrice],
     ['Allergens', p.allergens]
   ].map(([label, value]) => `
@@ -663,6 +669,7 @@ function fillProductForm(p){
   document.getElementById('pf-packingStyle').value = p.packingStyle || '';
   document.getElementById('pf-moq').value = p.moq || '';
   document.getElementById('pf-exwPrice').value = p.exwPrice || '';
+  document.getElementById('pf-exwPriceVat').value = p.exwPriceVat || '';
   document.getElementById('pf-salesPrice').value = p.salesPrice || '';
   document.getElementById('pf-remarks').value = p.remarks || '';
   document.getElementById('pf-rmImage').value = '';

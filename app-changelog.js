@@ -1037,6 +1037,7 @@ export const CHANGELOG = [
   { version: "3.0.995", date: "2026-12-15", note: "Sample Submissions: Cooking Instruction has a dropdown of the Cooking Methods (Reference Lists) that fills in the method's steps" },
   { version: "3.0.996", date: "2026-12-15", note: "Sample Submissions Allergen Statement: tick as many as needed, then press OK; the list no longer closes until OK or Cancel" },
   { version: "3.0.997", date: "2026-12-15", note: "Sample Submissions samples table: Excel-style fill handle -- click a cell and drag the small square at its corner up or down to copy the value" },
+  { version: "3.0.998", date: "2026-12-21", note: "Products: EXW Price is marked Not Included VAT 7%, and a new field EXW Price Included VAT 7% was added (form, detail view, Excel export)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

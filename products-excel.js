@@ -42,7 +42,8 @@ const COLUMNS = [
   { header: 'Size', key: 'size', width: 14 },
   { header: 'Standards/Packing Style', key: 'packingStyle', width: 24 },
   { header: 'MOQ', key: 'moq', width: 12 },
-  { header: 'EXW Price (THB)', key: 'exwPrice', width: 16 },
+  { header: 'EXW Price (THB) - Not Included VAT 7%', key: 'exwPrice', width: 22 },
+  { header: 'EXW Price (THB) - Included VAT 7%', key: 'exwPriceVat', width: 22 },
   { header: 'Sales Price', key: 'salesPrice', width: 14 },
   { header: 'Remarks', key: 'remarks', width: 26 }
 ];
@@ -95,6 +96,7 @@ export async function exportProductsToExcel(productList){
       p.packingStyle || '',
       p.moq || '',
       (p.exwPrice !== '' && p.exwPrice != null) ? Number(p.exwPrice) : '',
+      (p.exwPriceVat !== '' && p.exwPriceVat != null) ? Number(p.exwPriceVat) : '',
       p.salesPrice || '',
       p.remarks || ''
     ]);
