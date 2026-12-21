@@ -140,7 +140,7 @@ function submissionFormHtml(s){
     const cells = {
       'No.': `<td class="c">${i + 1}</td>`, 'Sample ID': c(sampleIdFor(s, r)), 'Product': c(sampleProductName(r) || '-'),
       'Sample code': c(sp.sampleCode), 'Image': `<td class="c">${img ? `<img class="ssdoc-cell-img" src="${escapeHtml(img)}" alt="">` : ''}</td>`,
-      'Cooking instruction': `<td>${lines(sp.cookingInstruction)}</td>`, 'Composition': c(sp.composition), 'Allergen': c(sp.allergens), 'Origin': c(sp.processedArea), 'Factory': c(sp.factory),
+      'Cooking instruction': `<td>${lines(sp.cookingInstruction)}</td>`, 'Composition': `<td>${lines(sp.composition)}</td>`, 'Allergen': c(sp.allergens), 'Origin': c(sp.processedArea), 'Factory': c(sp.factory),
       'Certif. / standard': c(r.certification), 'Packing style': c(sp.packingStyle), 'Size': c(sp.size),
       'Status': c(r.developmentStatus), 'Lot no.': c(r.lotNo), 'Req.': `<td class="r">${req ?? ''}</td>`, 'Sent': `<td class="r">${act ?? ''}</td>`,
       'Net/bag (g)': c(r.netWtPerBag), 'Storage': c(r.storage),

@@ -244,7 +244,7 @@ export function sampleSpec(row){
   return {
     code: pick('code', p?.code), sampleCode: pick('sampleCode', p?.sampleCode),
     cookingInstruction: pick('cookingInstruction', p?.cookingInstruction),
-    composition: pick('composition', p ? compositionSummaryText(p.composition) : ''),
+    composition: pick('composition', p ? compositionSummaryText(p.composition).replace(/%, /g, '%\n') : ''),   // one ingredient per line
     allergens: pick('allergens', p?.allergens), processedArea: pick('processedArea', p?.processedArea), factory: pick('factory', p?.factory),
     packingStyle: pick('packingStyle', p?.packingStyle), size: pick('size', p?.size), moq: pick('moq', p?.moq),
     exwPrice: pick('exwPrice', p?.exwPrice), salesPrice: pick('salesPrice', p?.salesPrice), remarks: pick('remarks', p?.remarks)
