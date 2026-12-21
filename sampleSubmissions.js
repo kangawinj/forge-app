@@ -19,7 +19,7 @@ import {
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
 import { exportSampleSubmissionsToExcel, exportSubmissionToExcel } from './sampleSubmissions-excel.js';
-import { submissionDirReady, saveSubmissionToDrive } from './sampleSubmissions-drive.js';
+import { submissionDirReady, submissionDirIfGranted, saveSubmissionToDrive, pullExcelEdits, canPickFolder } from './sampleSubmissions-drive.js';
 import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-docs.js';
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
@@ -375,6 +375,7 @@ export function renderSubmissionsList(){
           ${isEditing ? `<button class="btn btn-sm" data-role="save-submission" title="Save in Forge and write the submission's Excel file into the Drive folder on this computer">${icon('save')} Save to Drive</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
           <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
           <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
+          ${s.driveFile && canPickFolder() ? `<button class="btn btn-sm" data-role="load-excel" title="Bring what was typed over in the Excel file (${escapeHtml(s.driveFile)}) into Forge">${icon('upload', 14)} Load from Excel</button>` : ''}
           ${shipOn ? `
           <button class="btn btn-sm" data-role="ship-doc" data-kind="packing" title="Packing List for this shipment">${icon('clipboard-check')} Packing List</button>
           <button class="btn btn-sm" data-role="ship-doc" data-kind="invoice" title="Sample Invoice (proforma, no commercial value) for customs">${icon('clipboard-check')} Sample Invoice</button>
@@ -464,6 +465,29 @@ export function renderSubmissionsList(){
       renderSubmissionsList();
     });
 
+    // What was typed over in this submission's Excel file (in the Drive folder) comes into Forge. Returns a note to show, or ''.
+    const pullFromExcel = async (dir) => {
+      try{
+        const r = await pullExcelEdits(s, dir);
+        if(r.status === 'structure') return 'Rows or columns were added to the Excel file, so what is typed in it was not read into Forge. The next Save to Drive keeps that file as it is and saves into a copy.';
+        if(r.status !== 'applied') return '';
+        scheduleSubmissionSave(s);
+        return (r.changes.length ? `Loaded ${r.changes.length} change${r.changes.length === 1 ? '' : 's'} made in the Excel file: ${r.changes.slice(0, 8).join(', ').replace(/\.+$/, '')}${r.changes.length > 8 ? ', ...' : ''}.` : '')
+          + (r.skipped.length ? `\nNot read: ${r.skipped.join('; ')}.` : '');
+      }catch(err){
+        console.error('Forge: read the submission Excel file', err);
+        return '';
+      }
+    };
+    const loadExcelBtn = block.querySelector('[data-role="load-excel"]');
+    if(loadExcelBtn) loadExcelBtn.addEventListener('click', async () => {
+      const dir = await submissionDirIfGranted(true);   // straight from the click: the browser may ask for the folder
+      if(!dir){ alert('The Drive folder is not available on this computer (Save to Drive picks it).'); return; }
+      const note = await pullFromExcel(dir);
+      renderSubmissionsList();
+      alert(note || 'Nothing in the Excel file was changed since Forge last wrote it.');
+    });
+
     if(isEditing){
       block.querySelector('[data-role="save-submission"]').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
@@ -485,16 +509,18 @@ export function renderSubmissionsList(){
           let note = '';
           if(!folderError){
             try{
+              const pulled = dir ? await pullFromExcel(dir) : '';   // typed over in Excel since the last save: kept, not replaced
               const r = await saveSubmissionToDrive(migrateSubmission(s), dir);
-              s.driveFile = r.driveFile; s.driveFolder = r.driveFolder; s.driveSavedAt = r.driveSavedAt; s.driveSignature = r.driveSignature;
-              note = r.how === 'copy' ? `Rows or columns were added to the Excel file in the folder, so it was not overwritten. The submission was saved into a copy:\n${r.driveFile}`
-                : r.how === 'download' ? `Your browser cannot save into a folder, so the Excel file was downloaded:\n${r.driveFile}` : '';
+              s.driveFile = r.driveFile; s.driveFolder = r.driveFolder; s.driveSavedAt = r.driveSavedAt; s.driveSignature = r.driveSignature; s.driveCells = r.driveCells; s.driveSyncedAt = r.driveSavedAt;
+              note = (pulled && !pulled.startsWith('Rows or columns') ? pulled + '\n\n' : '') + (r.how === 'copy' ? `Rows or columns were added to the Excel file in the folder, so it was not overwritten. The submission was saved into a copy:\n${r.driveFile}`
+                : r.how === 'download' ? `Your browser cannot save into a folder, so the Excel file was downloaded:\n${r.driveFile}` : '');
             }catch(err){
               console.error('Forge: submission Excel file', err);
               folderError = err.message || String(err);
             }
           }
           if(folderError) note = `The submission is saved in Forge, but its Excel file was not written: ${folderError}`;
+          note = note.trim();
           scheduleSubmissionSave(s);
           submissionEditingId = null;
           logActivityEvent('updated', 'sample submission', submissionLabel(s), diffMainFields(submissionEditSnapshotBefore, s, SUBMISSION_DIFF_FIELDS));
@@ -506,11 +532,15 @@ export function renderSubmissionsList(){
         }
       });
     }else{
-      const startEdit = () => {
+      const startEdit = async () => {
+        // what was typed over in the Excel file comes in first, so the form shows it
+        const dir = s.driveFile ? await submissionDirIfGranted(true) : null;
+        const note = dir ? await pullFromExcel(dir) : '';
         submissionEditingId = id;
         submissionExpandedIds.add(id);
         submissionEditSnapshotBefore = { ...s };
         renderSubmissionsList();
+        if(note) alert(note);
       };
       block.querySelector('[data-role="edit-submission"]').addEventListener('click', startEdit);
       // clicking a field or a table cell while not editing offers to start editing (selecting text to copy it does not)

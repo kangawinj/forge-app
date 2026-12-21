@@ -4,8 +4,9 @@
 //
 // The first save creates the file; later saves rewrite it. A file that someone added rows or columns to in Excel is never
 // overwritten: the save goes into a copy next to it ("... (copy 20261221-1130).xlsx") and Forge follows the copy from then on.
-// A file whose cells were only typed over is rewritten with what is in Forge.
-import { buildSubmissionExcel, sheetSignature } from './sampleSubmissions-excel.js';
+// A file whose cells were only typed over is read back into Forge first (pullExcelEdits), then rewritten.
+import { buildSubmissionExcel, sheetSignature, readSheetValues, SAMPLE_COLUMN_FIELDS } from './sampleSubmissions-excel.js';
+import { sampleIdFor } from './sampleSubmissions-data.js';
 
 export const canPickFolder = () => typeof window.showDirectoryPicker === 'function';
 
@@ -42,6 +43,19 @@ export async function submissionDirReady(){
   if(perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' });
   if(perm !== 'granted') throw new Error('Permission to write into the folder was not given');
   return h;
+}
+// the saved folder when this computer may use it: null when none was picked yet or the permission is not there (ask = may show
+// the browser's permission prompt, only straight from a click). Never opens the folder picker.
+export async function submissionDirIfGranted(ask){
+  if(!canPickFolder()) return null;
+  try{
+    const h = cachedDir || await idbGet(DIR_KEY);
+    if(!h) return null;
+    cachedDir = h;
+    let perm = await h.queryPermission({ mode: 'readwrite' });
+    if(perm !== 'granted' && ask) perm = await h.requestPermission({ mode: 'readwrite' });
+    return perm === 'granted' ? h : null;
+  }catch(e){ return null; }
 }
 export async function changeSubmissionDir(){
   if(!canPickFolder()) return null;
@@ -94,7 +108,7 @@ export async function saveSubmissionToDrive(s, dir){
     const a = document.createElement('a');
     a.href = url; a.download = built.fileName; a.click();
     URL.revokeObjectURL(url);
-    return { how: 'download', driveFile: built.fileName, driveFolder: 'Downloads', driveSavedAt: Date.now(), driveSignature: built.signature };
+    return { how: 'download', driveFile: built.fileName, driveFolder: 'Downloads', driveSavedAt: Date.now(), driveSignature: built.signature, driveCells: JSON.stringify(built.cells) };
   }
   let name = s.driveFile || built.fileName, how = s.driveFile ? 'updated' : 'created';
   const existing = await fileInfo(dir, name);
@@ -108,5 +122,74 @@ export async function saveSubmissionToDrive(s, dir){
     how = 'copy';
   }
   await writeFile(dir, name, built.blob);
-  return { how, driveFile: name, driveFolder: dir.name, driveSavedAt: Date.now(), driveSignature: built.signature };
+  return { how, driveFile: name, driveFolder: dir.name, driveSavedAt: Date.now(), driveSignature: built.signature, driveCells: JSON.stringify(built.cells) };
+}
+
+// ---- what was typed over in the Excel file comes back into Forge ----
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// "21 Dec 2026", "21/12/2026" or "2026-12-21" -> "2026-12-21"; '' for empty; null when it is not a date
+export function parseSheetDate(v){
+  v = String(v ?? '').trim();
+  if(!v) return '';
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  let y, mo, d;
+  if(m){ y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if((m = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})$/.exec(v)) && MONTHS.includes(m[2].toLowerCase())){ d = +m[1]; mo = MONTHS.indexOf(m[2].toLowerCase()) + 1; y = +m[3]; }
+  else if((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v))){ d = +m[1]; mo = +m[2]; y = +m[3]; }
+  else return null;
+  if(mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+const INFO_FIELDS = { 'info:Customer': ['customer'], 'info:Destination': ['destination'], 'info:Project lead': ['projectLead'], 'info:Coordinator': ['coordinator'],
+  'info:Purpose': ['purpose'], 'info:Present. date': ['presentDate', true], 'info:Expected receipt': ['expectedReceipt', true],
+  'notes': ['notes'], 'sign:Prepared': ['preparedByName'], 'sign:Received': ['receivedByName'],
+  'sign:Prepared date': ['preparedByDate', true], 'sign:Received date': ['receivedByDate', true] };
+const READ_MARGIN = 8000;   // ms -- the file's own save time vs. the time Forge recorded
+
+// Was the Excel file changed after Forge wrote (or last read) it, with its cells only typed over? Then what was typed over comes
+// into the submission `s` (changed in place; the caller saves it). Rows / columns added in Excel are not read.
+// Returns { status: 'none' | 'applied' | 'structure', changes: [what changed], skipped: [what could not be read] }.
+export async function pullExcelEdits(s, dir){
+  const none = { status: 'none', changes: [], skipped: [] };
+  if(!dir || !s.driveFile || !s.driveCells) return none;
+  const file = await fileInfo(dir, s.driveFile);
+  if(!file || file.lastModified <= Math.max(s.driveSavedAt || 0, s.driveSyncedAt || 0) + READ_MARGIN) return none;
+  if(await structureChanged(file, s.driveSignature)) return { ...none, status: 'structure' };
+  const wb = new window.ExcelJS.Workbook();
+  await wb.xlsx.load(await file.arrayBuffer());
+  const now = readSheetValues(wb.worksheets[0]);
+  let was = {};
+  try{ was = JSON.parse(s.driveCells); }catch(e){ return none; }
+  const changes = [], skipped = [];
+  const rowsById = new Map((s.samples || []).map(r => [sampleIdFor(s, r), r]));
+  for(const key of Object.keys(now)){
+    if(now[key] === (was[key] ?? now[key])) continue;
+    const val = now[key];
+    if(INFO_FIELDS[key]){
+      const [field, isDate] = INFO_FIELDS[key];
+      const shown = key.replace(/^info:/, '').replace(/^sign:(Prepared|Received)$/, '$1 by').replace(/^sign:/, '');
+      let v = val;
+      if(isDate){ v = parseSheetDate(val); if(v === null){ skipped.push(`${shown}: "${val}" is not a date`); continue; } }
+      s[field] = v;
+      if(field === 'preparedByDate') s.docDate = v;
+      changes.push(shown);
+      continue;
+    }
+    const bar = key.lastIndexOf('|');
+    if(bar < 0) continue;
+    const row = rowsById.get(key.slice(0, bar)), map = SAMPLE_COLUMN_FIELDS[key.slice(bar + 1)];
+    if(!row || !map) continue;
+    if(map[0] === 'product'){
+      if(row.productId) continue;   // a product from the Product List keeps its own name
+      row.manualProductName = val;
+    }else if(map[0] === 'spec'){
+      row.spec = { ...(row.spec || {}), [map[1]]: val };
+    }else{
+      row[map[1]] = val;
+    }
+    changes.push(`${key.slice(0, bar)} ${key.slice(bar + 1)}`);
+  }
+  s.driveCells = JSON.stringify(now);
+  s.driveSyncedAt = file.lastModified;
+  return { status: 'applied', changes, skipped };
 }

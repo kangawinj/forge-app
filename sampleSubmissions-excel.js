@@ -224,7 +224,78 @@ export function sheetSignature(ws){
   return JSON.stringify({ hdr, samples, lastRow, lastCol });
 }
 
-// the Excel file of a submission: { blob, fileName, signature }, or null when ExcelJS did not load
+// the cells of a sheet laid out by buildSubmissionExcel as { key: text }: the labelled boxes of the document information
+// ("info:Customer"), each sample's cells ("<Sample ID>|<heading>"), the notes and the signature lines. The values Forge wrote are
+// kept with the submission, so what a person typed over in Excel later is the difference between the two (sampleSubmissions-drive.js).
+const norm = v => {
+  if(v === null || v === undefined) return '';
+  if(v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
+  if(typeof v === 'object'){
+    if(Array.isArray(v.richText)) return v.richText.map(t => t.text).join('').replace(/\r\n/g, '\n').trim();
+    if('result' in v) return norm(v.result);
+    if('text' in v) return norm(v.text);
+    return '';
+  }
+  return String(v).replace(/\r\n/g, '\n').trim();
+};
+const INFO_LABELS = ['Form no.', 'Customer', 'Destination', 'Present. date', 'Project lead', 'Coordinator', 'Expected receipt', 'Samples delivery location', 'Purpose', 'Docs requested'];
+export function readSheetValues(ws){
+  const out = {};
+  let hdrRow = 0, lastRow = 0;
+  ws.eachRow({ includeEmpty: false }, (row, rn) => {
+    row.eachCell({ includeEmpty: false }, (cell, cn) => {
+      if(cell.master !== cell) return;
+      const v = norm(cell.value);
+      if(v) lastRow = Math.max(lastRow, rn);
+      if(!hdrRow && cn === 1 && v === 'No.') hdrRow = rn;
+    });
+  });
+  const mergeRight = cell => ws._merges?.[cell.address]?.model?.right || cell.col;
+  const infoEnd = hdrRow || lastRow + 1;
+  for(let rn = 1; rn < infoEnd; rn++){
+    ws.getRow(rn).eachCell({ includeEmpty: false }, (cell, cn) => {
+      if(cell.master !== cell) return;
+      const label = norm(cell.value);
+      if(INFO_LABELS.includes(label)) out['info:' + label] = norm(ws.getCell(rn, mergeRight(cell) + 1).value);
+    });
+  }
+  let rn = hdrRow;
+  if(hdrRow){
+    const heads = [];
+    ws.getRow(hdrRow).eachCell({ includeEmpty: false }, (c, cn) => { heads[cn] = norm(c.value); });
+    const idCol = heads.indexOf('Sample ID');
+    for(rn = hdrRow + 1; rn <= lastRow; rn++){
+      const first = ws.getRow(rn).getCell(1).value;
+      if(first === null || first === undefined || first === '' || !isFinite(Number(first))) break;
+      const id = norm(ws.getRow(rn).getCell(idCol).value);
+      heads.forEach((h, cn) => { if(h) out[`${id}|${h}`] = norm(ws.getRow(rn).getCell(cn).value); });
+    }
+  }
+  for(let r2 = rn; r2 <= lastRow; r2++){
+    ws.getRow(r2).eachCell({ includeEmpty: false }, (cell, cn) => {
+      if(cell.master !== cell) return;
+      const v = norm(cell.value);
+      if(/^Notes:/.test(v)) out.notes = v.replace(/^Notes:\s*/, '');
+      const who = /^(Prepared|Received) by:/.exec(v);
+      if(who){
+        out[`sign:${who[1]}`] = v.replace(/^[A-Za-z]+ by:\s*/, '');
+        out[`sign:${who[1]} date`] = norm(ws.getRow(r2 + 1).getCell(cn).value).replace(/^Date:\s*/, '');
+      }
+    });
+  }
+  return out;
+}
+// which field of a sample each column of the sheet is: [where, name]
+export const SAMPLE_COLUMN_FIELDS = {
+  'Sample code': ['spec', 'sampleCode'], 'Cooking instruction': ['spec', 'cookingInstruction'], 'Composition': ['spec', 'composition'],
+  'Allergen': ['spec', 'allergens'], 'Origin': ['spec', 'processedArea'], 'Factory': ['spec', 'factory'], 'Certif. / standard': ['row', 'certification'],
+  'Packing style': ['spec', 'packingStyle'], 'Size': ['spec', 'size'], 'Status': ['row', 'developmentStatus'], 'Lot no.': ['row', 'lotNo'],
+  'Req.': ['row', 'requestedQty'], 'Sent': ['row', 'actualQtySent'], 'Net/bag (g)': ['row', 'netWtPerBag'], 'Storage': ['row', 'storage'],
+  'MOQ (ctn)': ['spec', 'moq'], 'Cur.': ['row', 'currency'], 'EXW price': ['spec', 'exwPrice'], 'Sales price': ['spec', 'salesPrice'],
+  'Lead time': ['row', 'leadTime'], 'Remarks': ['row', 'remarks'], 'Cust. comment': ['row', 'customerComment'], 'Product': ['product']
+};
+
+// the Excel file of a submission: { blob, fileName, signature, cells }, or null when ExcelJS did not load
 export async function buildSubmissionExcel(s){
   if(!window.ExcelJS) return null;
   const wb = new window.ExcelJS.Workbook();
@@ -350,7 +421,7 @@ export async function buildSubmissionExcel(s){
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const fileName = datedFileName(`${[s.formNo, 'Sample Submission', s.customer].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '')}.xlsx`);
-  return { blob, fileName, signature: sheetSignature(ws) };
+  return { blob, fileName, signature: sheetSignature(ws), cells: readSheetValues(ws) };
 }
 
 export async function exportSubmissionToExcel(s){
