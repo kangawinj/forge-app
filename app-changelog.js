@@ -1051,6 +1051,7 @@ export const CHANGELOG = [
   { version: "3.0.1009", date: "2026-12-21", note: "Sample Submissions list: each submission row shows its presentation date" },
   { version: "3.0.1010", date: "2026-12-21", note: "Sample Submission print form and Excel: Remarks moved next to Cust. comment; Prod. remarks column removed" },
   { version: "3.0.1011", date: "2026-12-21", note: "Sample Submissions entry table: same column order as the printed form (Prod. remarks column removed, Remarks next to Customer Comment)" },
+  { version: "3.0.1012", date: "2026-12-21", note: "Sample Submissions samples table: narrower, more compact columns" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
