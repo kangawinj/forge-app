@@ -1039,6 +1039,7 @@ export const CHANGELOG = [
   { version: "3.0.997", date: "2026-12-15", note: "Sample Submissions samples table: Excel-style fill handle -- click a cell and drag the small square at its corner up or down to copy the value" },
   { version: "3.0.998", date: "2026-12-21", note: "Products: EXW Price is marked Not Included VAT 7%, and a new field EXW Price Included VAT 7% was added (form, detail view, Excel export)" },
   { version: "3.0.999", date: "2026-12-21", note: "Products: Allergens now work like the Sample Submissions table -- chips plus a + Add button; tick several in the list, then press OK" },
+  { version: "3.0.1000", date: "2026-12-21", note: "Sample Submissions: clicking a field or a samples-table cell before pressing Edit now asks \"Edit this submission?\" with an Edit button" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

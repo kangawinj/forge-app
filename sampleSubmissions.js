@@ -138,6 +138,28 @@ export function mountSampleSubmissionsView(){
   playContentTransition(main);
 }
 
+// Clicking a cell / field of a submission that is not in edit mode: ask whether to start editing
+function askToEdit(onEdit){
+  document.getElementById('ssubAskEdit')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'ssubAskEdit';
+  ov.className = 'modal-overlay open';
+  ov.style.zIndex = '260';   // above the full-screen samples table (200)
+  ov.innerHTML = `<div class="modal" style="max-width:380px;">
+    <div class="modal-header"><div class="modal-title">Edit this submission?</div></div>
+    <div style="padding:16px 20px;font-size:13px;color:var(--text);">This submission is read-only right now. Press <b>Edit</b> to make changes.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding:0 20px 16px;"><button type="button" class="btn btn-sm" data-role="ask-cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-role="ask-edit">${icon('pencil')} Edit</button></div>
+  </div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } else if(e.key === 'Enter'){ e.preventDefault(); close(); onEdit(); } };
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  ov.querySelector('[data-role="ask-cancel"]').addEventListener('click', close);
+  ov.querySelector('[data-role="ask-edit"]').addEventListener('click', () => { close(); onEdit(); });
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(ov);
+  ov.querySelector('[data-role="ask-edit"]').focus();
+}
+
 export function renderSubmissionsList(){
   const container = document.getElementById('submissionsList');
   if(!container) return;
@@ -459,11 +481,19 @@ export function renderSubmissionsList(){
         }
       });
     }else{
-      block.querySelector('[data-role="edit-submission"]').addEventListener('click', () => {
+      const startEdit = () => {
         submissionEditingId = id;
         submissionExpandedIds.add(id);
         submissionEditSnapshotBefore = { ...s };
         renderSubmissionsList();
+      };
+      block.querySelector('[data-role="edit-submission"]').addEventListener('click', startEdit);
+      // clicking a field or a table cell while not editing offers to start editing (selecting text to copy it does not)
+      block.querySelector('.part-body').addEventListener('click', e => {
+        if(e.target.closest('button, a, label, .ssub-photo')) return;
+        if(!e.target.closest('input[readonly], textarea[readonly], .ssub-sample-grid td')) return;
+        if(String(window.getSelection() || '').trim()) return;
+        askToEdit(startEdit);
       });
     }
 
