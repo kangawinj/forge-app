@@ -1041,6 +1041,7 @@ export const CHANGELOG = [
   { version: "3.0.999", date: "2026-12-21", note: "Products: Allergens now work like the Sample Submissions table -- chips plus a + Add button; tick several in the list, then press OK" },
   { version: "3.0.1000", date: "2026-12-21", note: "Sample Submissions: clicking a field or a samples-table cell before pressing Edit now asks \"Edit this submission?\" with an Edit button" },
   { version: "3.0.1001", date: "2026-12-21", note: "Products: Factory now comes before Processed Area; the Factory list shows the Company Directory factories, and picking one fills Processed Area with its country (form, detail view, Excel)" },
+  { version: "3.0.1002", date: "2026-12-21", note: "Products: the Factory dropdown list is refreshed each time the box is used (it was empty when the Company Directory loaded after the form)" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

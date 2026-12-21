@@ -423,6 +423,9 @@ export function mountProductsView(){
   // one-shot helper, not a saved field, so it's not in
   // PRODUCT_FORM_FIELD_IDS/PRODUCT_DIFF_FIELDS -- cancelEditProduct clears
   // it manually instead.
+  // the Company Directory may load after this form was drawn, so the Factory list is refreshed whenever the box is used
+  const refreshFactoryList = () => { document.getElementById('pfFactoryDatalist').innerHTML = productFactoryOptionsHtml(); };
+  ['focus', 'mousedown'].forEach(ev => document.getElementById('pf-factory').addEventListener(ev, refreshFactoryList));
   ['input', 'change'].forEach(ev => document.getElementById('pf-factory').addEventListener(ev, fillProcessedAreaFromFactory));
   document.getElementById('pf-cookingMethodPick').addEventListener('change', e => {
     const picked = e.target.value.trim();
