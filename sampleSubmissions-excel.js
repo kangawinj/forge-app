@@ -186,12 +186,12 @@ const price = v => { const n = moneyNumber(v); return v === '' || v == null ? ''
 // [heading, width (characters), value of a sample, alignment]
 const FORM_COLUMNS = [
   ['No.', 5, (s, r, i) => i + 1, 'center'], ['Sample ID', 13, (s, r) => sampleIdFor(s, r)], ['Product', 16, (s, r) => sampleProductName(r) || '-'],
-  ['Status', 9, (s, r) => r.developmentStatus || ''], ['Lot no.', 8, (s, r) => r.lotNo || ''], ['Req.', 6, (s, r) => qty(r.requestedQty), 'right'], ['Sent', 6, (s, r) => qty(r.actualQtySent), 'right'],
-  ['Net/bag (g)', 8, (s, r) => r.netWtPerBag || ''], ['Storage', 10, (s, r) => r.storage || ''], ['Remarks', 10, (s, r) => r.remarks || ''],
   ['Code', 8, (s, r, i, sp) => sp.code], ['Image', 12, () => '', 'center'],
   ['Cooking instruction', 24, (s, r, i, sp) => sp.cookingInstruction], ['Composition', 22, (s, r, i, sp) => sp.composition], ['Allergen', 14, (s, r, i, sp) => sp.allergens],
   ['Origin', 9, (s, r, i, sp) => sp.processedArea], ['Factory', 14, (s, r, i, sp) => sp.factory],
   ['Certif. / standard', 10, (s, r) => r.certification || ''], ['Packing style', 14, (s, r, i, sp) => sp.packingStyle], ['Size', 8, (s, r, i, sp) => sp.size],
+  ['Status', 9, (s, r) => r.developmentStatus || ''], ['Lot no.', 8, (s, r) => r.lotNo || ''], ['Req.', 6, (s, r) => qty(r.requestedQty), 'right'], ['Sent', 6, (s, r) => qty(r.actualQtySent), 'right'],
+  ['Net/bag (g)', 8, (s, r) => r.netWtPerBag || ''], ['Storage', 10, (s, r) => r.storage || ''], ['Remarks', 10, (s, r) => r.remarks || ''],
   ['MOQ (ctn)', 7, (s, r, i, sp) => sp.moq], ['Cur.', 5, (s, r) => r.currency || ''],
   ['EXW price', 9, (s, r, i, sp) => price(sp.exwPrice), 'right'], ['Sales price', 9, (s, r, i, sp) => price(sp.salesPrice), 'right'],
   ['Lead time', 8, (s, r) => r.leadTime || ''], ['Prod. remarks', 12, (s, r, i, sp) => sp.remarks], ['Cust. comment', 14, (s, r) => r.customerComment || '']
