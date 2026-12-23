@@ -190,7 +190,7 @@ const FORM_COLUMNS = [
   ['Cooking instruction', 24, (s, r, i, sp) => sp.cookingInstruction], ['Composition', 22, (s, r, i, sp) => sp.composition], ['Allergen', 14, (s, r, i, sp) => sp.allergens],
   ['Origin', 9, (s, r, i, sp) => sp.processedArea], ['Factory', 14, (s, r, i, sp) => sp.factory],
   ['Certif. / standard', 10, (s, r) => r.certification || ''], ['Packing style', 14, (s, r, i, sp) => sp.packingStyle], ['Size', 8, (s, r, i, sp) => sp.size],
-  ['Status', 9, (s, r) => r.developmentStatus || ''], ['Lot no.', 8, (s, r) => r.lotNo || ''], ['Req.', 6, (s, r) => qty(r.requestedQty), 'right'], ['Sent', 6, (s, r) => qty(r.actualQtySent), 'right'],
+  ['Status', 9, (s, r) => r.developmentStatus || ''], ['Req.', 6, (s, r) => qty(r.requestedQty), 'right'], ['Sent', 6, (s, r) => qty(r.actualQtySent), 'right'],
   ['Net/bag (g)', 8, (s, r) => r.netWtPerBag || ''], ['Storage', 10, (s, r) => r.storage || ''],
   ['MOQ (ctn)', 7, (s, r, i, sp) => sp.moq], ['Cur.', 5, (s, r) => r.currency || ''],
   ['Sales price', 9, (s, r, i, sp) => price(sp.salesPrice), 'right'],

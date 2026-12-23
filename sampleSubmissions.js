@@ -314,9 +314,9 @@ export function renderSubmissionsList(){
       ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
       ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-sm'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
       ['Standards / Packing Style', 'w-lg'], ['Size', 'w-sm'],
-      ['Sample Status', 'w-nr'], ['Lot No.', 'w-nr'],
+      ['Sample Status', 'w-nr'],
       ['Requested Qty (bags)', 'w-qty'], ['Actual Qty Sent (bags)', 'w-qty'], ['Net Wt./Bag (g)', 'w-qty'], ['Storage', 'w-nr'],
-      ['MOQ (ctn)', 'w-nr'], ['Currency', 'w-nr'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
+      ['MOQ (ctn)', 'w-lg'], ['Currency', 'w-nr'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
       ['Lead Time', 'w-nr'], ['Remarks', 'w-lg'], ['Customer Comment', 'w-lg']
     ];
     const samplesRowsHtml = ms.samples.map((row, idx) => {
@@ -354,7 +354,6 @@ export function renderSubmissionsList(){
           <td>${isEditing
             ? `<select class="ssample-field" data-field="developmentStatus"><option value="">-</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
             : `<input type="text" value="${escapeHtml(row.developmentStatus || '-')}" readonly>`}</td>
-          <td>${wrapInp('lotNo')}</td>
           <td>${inp('requestedQty', 'number')}</td>
           <td>${inp('actualQtySent', 'number')}</td>
           <td>${wrapInp('netWtPerBag')}</td>

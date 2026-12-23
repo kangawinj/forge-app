@@ -126,7 +126,7 @@ function submissionFormHtml(s){
     ['No.', 22], ['Sample ID', 62], ['Product', 70], ['Sample code', 44], ['Image', 32],
     ['Cooking instruction', 90], ['Composition', 90], ['Allergen', 62], ['Origin', 44], ['Factory', 48],
     ['Certif. / standard', 46], ['Packing style', 48], ['Size', 36],
-    ['Status', 40], ['Lot no.', 36], ['Req.', 30], ['Sent', 30], ['Net/bag (g)', 42], ['Storage', 46],
+    ['Status', 40], ['Req.', 30], ['Sent', 30], ['Net/bag (g)', 42], ['Storage', 46],
     ['MOQ (ctn)', 28], ['Cur.', 30],
     ['Sales price', 40], ['Lead time', 32], ['Remarks', 44], ['Cust. comment', 48]
   ];
@@ -142,7 +142,7 @@ function submissionFormHtml(s){
       'Sample code': c(sp.sampleCode), 'Image': `<td class="c">${img ? `<img class="ssdoc-cell-img" src="${escapeHtml(img)}" alt="">` : ''}</td>`,
       'Cooking instruction': `<td>${lines(sp.cookingInstruction)}</td>`, 'Composition': `<td>${lines(sp.composition)}</td>`, 'Allergen': c(sp.allergens), 'Origin': c(sp.processedArea), 'Factory': c(sp.factory),
       'Certif. / standard': c(r.certification), 'Packing style': c(sp.packingStyle), 'Size': c(sp.size),
-      'Status': c(r.developmentStatus), 'Lot no.': c(r.lotNo), 'Req.': `<td class="r">${req ?? ''}</td>`, 'Sent': `<td class="r">${act ?? ''}</td>`,
+      'Status': c(r.developmentStatus), 'Req.': `<td class="r">${req ?? ''}</td>`, 'Sent': `<td class="r">${act ?? ''}</td>`,
       'Net/bag (g)': c(r.netWtPerBag), 'Storage': c(r.storage),
       'MOQ (ctn)': c(sp.moq), 'Cur.': c(r.currency),
       'Sales price': `<td class="r">${escapeHtml(sp.salesPrice ? formatMoney(sp.salesPrice, r.currency) : '')}</td>`,
