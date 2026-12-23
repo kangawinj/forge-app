@@ -1069,6 +1069,7 @@ export const CHANGELOG = [
   { version: "3.0.1027", date: "2026-12-21", note: "Phone: the top tab bar (Projects, Recipes, ...) no longer bounces up and down when swiping sideways." },
   { version: "3.0.1028", date: "2026-12-23", note: "Sample Submissions: cells in the samples table show all their text, wrapped onto more lines like a spreadsheet (Product, Customer Comment, Remarks and the other text cells)." },
   { version: "3.0.1029", date: "2026-12-23", note: "Sample Submissions: the buttons in each list row (including Load from Excel) are all the same size; a long title wraps instead of squeezing them." },
+  { version: "3.0.1030", date: "2026-12-23", note: "Sample Submissions: removed the Load from Excel button. What is typed over in the Excel file still comes into Forge on Edit and on Save to Drive." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

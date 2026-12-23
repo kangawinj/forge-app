@@ -19,7 +19,7 @@ import {
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
 import { exportSampleSubmissionsToExcel, exportSubmissionToExcel } from './sampleSubmissions-excel.js';
-import { submissionDirReady, submissionDirIfGranted, saveSubmissionToDrive, pullExcelEdits, canPickFolder } from './sampleSubmissions-drive.js';
+import { submissionDirReady, submissionDirIfGranted, saveSubmissionToDrive, pullExcelEdits } from './sampleSubmissions-drive.js';
 import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-docs.js';
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
@@ -379,7 +379,6 @@ export function renderSubmissionsList(){
           ${isEditing ? `<button class="btn btn-sm" data-role="save-submission" title="Save in Forge and write the submission's Excel file into the Drive folder on this computer">${icon('save')} Save to Drive</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
           <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
           <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
-          ${s.driveFile && canPickFolder() ? `<button class="btn btn-sm" data-role="load-excel" title="Bring what was typed over in the Excel file (${escapeHtml(s.driveFile)}) into Forge">${icon('upload', 14)} Load from Excel</button>` : ''}
           ${shipOn ? `
           <button class="btn btn-sm" data-role="ship-doc" data-kind="packing" title="Packing List for this shipment">${icon('clipboard-check')} Packing List</button>
           <button class="btn btn-sm" data-role="ship-doc" data-kind="invoice" title="Sample Invoice (proforma, no commercial value) for customs">${icon('clipboard-check')} Sample Invoice</button>
@@ -483,14 +482,6 @@ export function renderSubmissionsList(){
         return '';
       }
     };
-    const loadExcelBtn = block.querySelector('[data-role="load-excel"]');
-    if(loadExcelBtn) loadExcelBtn.addEventListener('click', async () => {
-      const dir = await submissionDirIfGranted(true);   // straight from the click: the browser may ask for the folder
-      if(!dir){ alert('The Drive folder is not available on this computer (Save to Drive picks it).'); return; }
-      const note = await pullFromExcel(dir);
-      renderSubmissionsList();
-      alert(note || 'Nothing in the Excel file was changed since Forge last wrote it.');
-    });
 
     if(isEditing){
       block.querySelector('[data-role="save-submission"]').addEventListener('click', async (e) => {
