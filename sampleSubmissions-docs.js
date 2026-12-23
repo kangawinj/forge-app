@@ -146,7 +146,7 @@ function submissionFormHtml(s){
       'Net/bag (g)': c(r.netWtPerBag), 'Storage': c(r.storage),
       'MOQ (ctn)': c(sp.moq), 'Cur.': c(r.currency),
       'Sales price': `<td class="r">${escapeHtml(sp.salesPrice ? formatMoney(sp.salesPrice, r.currency) : '')}</td>`,
-      'Lead time': c(r.leadTime), 'Remarks': c(r.remarks), 'Cust. comment': c(r.customerComment)
+      'Lead time': c(r.leadTime), 'Remarks': `<td>${lines(r.remarks)}</td>`, 'Cust. comment': `<td>${lines(r.customerComment)}</td>`
     };
     return `<tr>${COLS.map(([l]) => cells[l]).join('')}</tr>`;
   }).join('');

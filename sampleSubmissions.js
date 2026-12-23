@@ -329,7 +329,11 @@ export function renderSubmissionsList(){
         ? `<td><input type="text" class="ssample-spec ssub-money" data-spec="${key}" value="${escapeHtml(formatMoney(sp[key], row.currency))}" ${ro}></td>`
         : area
         ? `<td><textarea class="ssample-spec" data-spec="${key}" rows="3" ${ro}>${escapeHtml(sp[key])}</textarea></td>`
-        : `<td><input type="text" class="ssample-spec" data-spec="${key}" value="${escapeHtml(sp[key])}" ${list ? `list="${list}"` : ''} ${ro}></td>`;
+        : (list && isEditing)
+        ? `<td><input type="text" class="ssample-spec" data-spec="${key}" value="${escapeHtml(sp[key])}" list="${list}"></td>`
+        : `<td><textarea class="ssample-spec ssub-wrap" data-spec="${key}" rows="1" ${ro}>${escapeHtml(sp[key])}</textarea></td>`;
+      // a free-text cell that wraps onto more lines
+      const wrapInp = field => `<textarea class="ssample-field ssub-wrap" data-field="${field}" rows="1" ${ro}>${escapeHtml(row[field])}</textarea>`;
       const img = row.photo || (p && (p.rmImage || p.ideaMenuImage));
       const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" tabindex="0" title="${isEditing ? 'Click to see it large, change or remove it' : 'Click to see it large'}">` : (isEditing ? '' : '-')}${isEditing
         ? `<div class="ssub-photo-actions"><label class="ssub-photo-btn" title="${img ? 'Replace the photo' : 'Upload a photo'}">${img ? 'Change' : '+ Photo'}<input type="file" class="ssub-photo-input" accept="image/*" hidden></label>${row.photo ? `<button type="button" class="ssub-photo-btn" data-role="remove-photo" title="Remove the uploaded photo">${icon('x')}</button>` : ''}</div>`
@@ -341,26 +345,26 @@ export function renderSubmissionsList(){
         <tr data-sample-id="${escapeHtml(row.id)}">
           <td class="ssub-ro">${idx + 1}</td>
           <td><input type="text" value="${escapeHtml(sampleIdFor(ms, row))}" readonly></td>
-          <td><input type="text" class="ssample-product-input" value="${escapeHtml(pickerValue)}" placeholder="Search Product List or type a name..." ${ro} autocomplete="off" title="${escapeHtml(hint)}"></td>
+          <td><textarea class="ssample-product-input ssub-wrap" rows="1" placeholder="Search Product List or type a name..." ${ro} autocomplete="off" title="${escapeHtml(hint)}">${escapeHtml(pickerValue)}</textarea></td>
           ${spec('sampleCode')}
           <td class="ssub-ro ssub-img-cell">${imgCell}</td>
           ${cookingCell}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
-          <td>${inp('certification')}</td>
+          <td>${wrapInp('certification')}</td>
           ${spec('packingStyle')}${spec('size')}
           <td>${isEditing
             ? `<select class="ssample-field" data-field="developmentStatus"><option value="">-</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
             : `<input type="text" value="${escapeHtml(row.developmentStatus || '-')}" readonly>`}</td>
-          <td>${inp('lotNo')}</td>
+          <td>${wrapInp('lotNo')}</td>
           <td>${inp('requestedQty', 'number')}</td>
           <td>${inp('actualQtySent', 'number')}</td>
-          <td>${inp('netWtPerBag')}</td>
-          <td>${inp('storage', null, null, 'storageConditionDatalist')}</td>
+          <td>${wrapInp('netWtPerBag')}</td>
+          <td>${isEditing ? inp('storage', null, null, 'storageConditionDatalist') : wrapInp('storage')}</td>
           ${spec('moq')}
           <td>${inp('currency', null, 'THB', 'ssubCurrencyList')}</td>
           ${spec('exwPrice', null, false, true)}${spec('salesPrice', null, false, true)}
-          <td>${inp('leadTime')}</td>
-          <td>${inp('remarks')}</td>
-          <td>${inp('customerComment')}</td>
+          <td>${wrapInp('leadTime')}</td>
+          <td>${wrapInp('remarks')}</td>
+          <td>${wrapInp('customerComment')}</td>
           ${isEditing ? `<td class="ssub-ro ssub-row-actions"><button class="icon-btn" data-role="move-sample" data-dir="-1" title="Move this sample up" ${idx === 0 ? 'disabled' : ''}>${icon('chevron-up')}</button><button class="icon-btn" data-role="move-sample" data-dir="1" title="Move this sample down" ${idx === ms.samples.length - 1 ? 'disabled' : ''}>${icon('chevron-down')}</button><button class="icon-btn" data-role="remove-sample" title="Remove this sample">${icon('x')}</button></td>` : ''}
         </tr>`;
     }).join('');
@@ -783,6 +787,18 @@ export function renderSubmissionsList(){
         document.addEventListener('mouseup', up);
       });
     }
+
+    // Wrapping cells: Enter doesn't add a line (except in the free-text notes); where the browser can't size a box to its
+    // text by itself (style.css, field-sizing), size it here.
+    block.querySelectorAll('.ssub-sample-grid textarea').forEach(t => {
+      if(t.classList.contains('ssub-wrap') && !['remarks', 'customerComment'].includes(t.dataset.field)){
+        t.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); if(!t.classList.contains('ssample-product-input')) t.blur(); } });
+      }
+      if(window.CSS?.supports?.('field-sizing', 'content')) return;
+      const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+      t.addEventListener('input', fit);
+      requestAnimationFrame(fit);
+    });
 
     // Allergen cell: chips + "+ Add" (tick several from the Food Allergens list, or type your own)
     block.querySelectorAll('.ssub-allergen').forEach(td => {

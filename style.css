@@ -7360,3 +7360,6 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 /* Phone: the tab bar only scrolls sideways (its tabs were 1px taller than the bar, so it also bounced up and down) */
 .navbar-tabs{overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;}
 @media (max-width:600px){.navbar-tabs .nav-tab{height:43px;}}
+
+/* Sample Submissions, samples table: cells show all their text, wrapped, like a spreadsheet */
+.ssub-sample-grid textarea, .ssub-sample-grid textarea.ssample-spec{field-sizing:content;height:auto;min-height:28px;line-height:1.3;padding:5px 6px;overflow:hidden;overflow-wrap:anywhere;resize:none;display:block;}
