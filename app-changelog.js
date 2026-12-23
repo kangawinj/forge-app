@@ -1068,6 +1068,7 @@ export const CHANGELOG = [
   { version: "3.0.1026", date: "2026-12-21", note: "Faster on a weak connection: the app opens at once from the copy saved on the device and updates itself in the background (a \"new version ready — Refresh\" bar appears), and Forge data is kept on the device so it shows immediately and edits made offline are sent later. Signing out clears the saved data." },
   { version: "3.0.1027", date: "2026-12-21", note: "Phone: the top tab bar (Projects, Recipes, ...) no longer bounces up and down when swiping sideways." },
   { version: "3.0.1028", date: "2026-12-23", note: "Sample Submissions: cells in the samples table show all their text, wrapped onto more lines like a spreadsheet (Product, Customer Comment, Remarks and the other text cells)." },
+  { version: "3.0.1029", date: "2026-12-23", note: "Sample Submissions: the buttons in each list row (including Load from Excel) are all the same size; a long title wraps instead of squeezing them." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

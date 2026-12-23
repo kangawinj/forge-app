@@ -7363,3 +7363,6 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 
 /* Sample Submissions, samples table: cells show all their text, wrapped, like a spreadsheet */
 .ssub-sample-grid textarea, .ssub-sample-grid textarea.ssample-spec{field-sizing:content;height:auto;min-height:28px;line-height:1.3;padding:5px 6px;overflow:hidden;overflow-wrap:anywhere;resize:none;display:block;}
+
+/* Sample Submissions list: the header buttons keep one size; a long title wraps instead of squeezing them */
+#submissionsList .part-header > .btn{white-space:nowrap;flex-shrink:0;}
