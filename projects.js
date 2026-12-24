@@ -399,6 +399,7 @@ function syncProjectToolbar(visible, openId){
   const page = document.getElementById('projPage');
   page.dataset.view = projView;
   page.toggleAttribute('data-record', !!openId);
+  page.classList.toggle('mu-all', projMuAllCols);
   page.querySelectorAll('[data-proj-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.projView === projView)));
   page.querySelectorAll('#projectsToolbar [data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(projView); });
   const tabs = ['Active', ...PROJECT_STATUSES.filter(s => s === projStatusTab || visible.some(p => projStatusOf(p) === s)), 'All'];
@@ -972,7 +973,9 @@ function projectMatchesStatusSearch(p){
 function projSearchBoxHtml(){
   return `<span class="proj-search"><input type="search" id="projStatusSearch" placeholder="Search projects (code, name, customer, owner, factory...)" value="${escapeHtml(projStatusSearch)}" autocomplete="off"></span>`;
 }
-function projectMatchesCategoryFilter(p){
+const projMissingThisMonth = p => !latestMonthlySummaryForMonth(p, bangkokMonthStr());
+function projectMatchesCategoryFilter(p, ignoreMissing){
+  if(projView === 'list' && (!projInTab(p, projStatusTab) || (projMuOnlyMissing && !ignoreMissing && !projMissingThisMonth(p)))) return false;
   if(!projectMatchesStatusSearch(p)) return false;
   for(const [k, set] of projColFilters){
     if(!set.has(PROJ_COL_VALUE[k](p))) return false;
@@ -2124,6 +2127,21 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
       btn.textContent = expanded ? 'See less' : 'See more';
     });
   });
+  dashboardContainer.querySelectorAll('[data-role="proj-mu-edit"]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const cell = btn.closest('.proj-mu-cell');
+    openProjMuQuickEdit(cell.dataset.projectId, cell.dataset.month);
+  }));
+  dashboardContainer.querySelector('[data-role="proj-mu-all-cols"]')?.addEventListener('click', () => {
+    projMuAllCols = !projMuAllCols;
+    try{ localStorage.setItem(PROJ_MU_ALL_KEY, projMuAllCols ? '1' : '0'); }catch(e){ /* only lasts until reload */ }
+    projCursor = null;
+    projListZoom = 1;
+    projMuScrollLeft = 0;
+    projMuInitialScrolled = false;
+    renderProjectsList();
+  });
+  dashboardContainer.querySelector('[data-role="proj-mu-missing"]')?.addEventListener('click', () => { projMuOnlyMissing = !projMuOnlyMissing; renderProjectsList(); });
   // one click only marks the month box (see wireProjHighlight); a double-click opens it to add / edit the update
   dashboardContainer.querySelectorAll('[data-role="proj-mu-cell-click"]').forEach(cell => {
     cell.addEventListener('dblclick', e => {
@@ -2423,37 +2441,43 @@ export function renderProjectsList(){
         </div>
       </div>` : `
       <div class="dash-card">
-        ${projView === 'grid' ? projPriorityPhotosHtml(visibleProjects.filter(projectMatchesCategoryFilter)) : ''}
+        ${projView === 'grid' ? projPriorityPhotosHtml(visibleProjects.filter(p => projectMatchesCategoryFilter(p))) : ''}
         ${projectsByStatusViewMode === 'list' ? `
           <div class="proj-mu-month-picker">
-            <label for="projectsByStatusMonthInput">Monthly Update:</label>
+            ${(() => {
+              const list = visibleProjects.filter(pr => projectMatchesCategoryFilter(pr, true)), missing = list.filter(projMissingThisMonth).length, done = list.length - missing;
+              return `<span class="proj-mu-progress"><b>${escapeHtml(formatMonthYear(bangkokMonthStr()))}</b> ${done} of ${list.length} updated<span class="proj-mu-bar"><span style="width:${list.length ? Math.round(done / list.length * 100) : 0}%"></span></span></span>
+                <button type="button" class="btn btn-sm${projMuOnlyMissing ? ' active' : ''}" data-role="proj-mu-missing" aria-pressed="${projMuOnlyMissing}">No update yet (${missing})</button>`;
+            })()}
+            <label for="projectsByStatusMonthInput">Go to</label>
             ${projectsByStatusMonthColumnCount > 0 ? `<button type="button" class="btn btn-sm proj-mu-month-step" data-role="proj-mu-month-step" data-step="-1" title="Look back one month (your own view only)">${icon('chevron-left', 14)}</button>` : ''}
             <input type="month" id="projectsByStatusMonthInput" value="${escapeHtml(projectsByStatusMonth)}" max="${escapeHtml(bangkokTodayStr().slice(0,7))}" title="${isCurrentUserAdmin() ? 'Saved as the starting month for everyone (pick the current month to follow the calendar again)' : 'Your own view only — resets to the starting month on refresh'}">
             ${projectsByStatusMonthColumnCount > 0 ? `<button type="button" class="btn btn-sm proj-mu-month-step" data-role="proj-mu-month-step" data-step="1" title="Look forward one month (your own view only)" ${projectsByStatusMonth >= bangkokMonthStr() ? 'disabled' : ''}>${icon('chevron-right', 14)}</button>` : ''}
-            ${isCurrentUserAdmin() && projectsByStatusMonthColumnCount < PROJ_MU_MAX_MONTH_COLUMNS ? `<button type="button" class="btn btn-sm" data-role="add-proj-mu-month-column">${icon('plus', 12)} Add month column</button>` : ''}
+            ${projMuAllCols && isCurrentUserAdmin() && projectsByStatusMonthColumnCount < PROJ_MU_MAX_MONTH_COLUMNS ? `<button type="button" class="btn btn-sm" data-role="add-proj-mu-month-column">${icon('plus', 12)} Add month column</button>` : ''}
             ${isCurrentUserAdmin() && projectsByStatusHiddenMonths.size ? `<button type="button" class="btn btn-sm" data-role="show-hidden-proj-mu-months" title="Bring back the month columns that were removed">Show removed columns (${projectsByStatusHiddenMonths.size})</button>` : ''}
             ${projListFull ? projSearchBoxHtml() : ''}
-            <span class="proj-edit-hint">Double-click a cell to edit it (your password is asked to confirm)</span>
+            ${projMuAllCols ? '<span class="proj-edit-hint">Double-click a cell to edit it (your password is asked to confirm)</span>' : ''}
             <span class="proj-list-tools" style="margin-left:auto;">
               <span class="proj-review-count" id="projReviewCount" title="Projects ticked in the Reviewed column">${escapeHtml(projReviewCountText())}</span>
               ${projReviewedList().length ? `<button type="button" class="btn btn-sm" data-role="proj-review-clear" title="Untick the Reviewed box of every project in this list">${icon('x', 12)} Clear ticks</button>` : ''}
-              <span class="proj-zoom" title="Zoom the table: hold Ctrl and turn the mouse wheel over it">
+              <button type="button" class="btn btn-sm${projMuAllCols ? ' active' : ''}" data-role="proj-mu-all-cols" aria-pressed="${projMuAllCols}" title="Status, priority, pictures, customer, category, owner, dates, factory and overview, each in a column you can edit">${icon('grid', 14)} All columns</button>
+              ${projMuAllCols ? `<span class="proj-zoom" title="Zoom the table: hold Ctrl and turn the mouse wheel over it">
                 <button type="button" data-role="proj-zoom-out" title="Zoom out">&minus;</button>
                 <button type="button" data-role="proj-zoom-reset" class="proj-zoom-pct" title="Back to 100%">${Math.round(projListZoom * 100)}%</button>
                 <button type="button" data-role="proj-zoom-in" title="Zoom in">+</button>
                 <button type="button" data-role="proj-zoom-fit" title="Shrink the table so all its columns fit the screen width">Fit width</button>
-              </span>
+              </span>` : ''}
               <button type="button" class="btn btn-sm" data-role="proj-expand" title="${projListFull ? 'Back to the normal size (Esc)' : 'Fill the whole app window'}">${projListFull ? ICON_PROJ_COLLAPSE : ICON_PROJ_EXPAND}</button>
               <button type="button" class="btn btn-sm" id="btnExportProjectsStatusExcel" title="Download this table (all status groups and month columns) as an Excel file">${icon('download', 14)} Export Excel</button>
             </span>
           </div>
           <div class="proj-mu-hscroll"><div class="proj-mu-hscroll-inner" style="min-width:${projMuListMinWidth()};">
           <div class="proj-gallery-list-header proj-xl-header" style="grid-template-columns:${escapeHtml(projMuListGridColumns())};">
-            ${PROJ_XL_COLS.map(c => `<span class="pl-head${c.sticky ? ' pl-sticky pl-sticky-' + c.sticky : ''}"><span class="pl-head-label">${c.label}</span>${c.key ? `<button type="button" class="pl-filter-btn${projColFilters.has(c.key) || (c.key === 'category' && projCatOrderCustom) ? ' active' : ''}" data-proj-col="${c.key}" title="Filter / order this column">&#9662;</button>` : ''}</span>`).join('')}
+            ${projXlCols().map(c => `<span class="pl-head${c.sticky ? ' pl-sticky pl-sticky-' + c.sticky : ''}"><span class="pl-head-label">${c.label}</span>${c.key ? `<button type="button" class="pl-filter-btn${projColFilters.has(c.key) || (c.key === 'category' && projCatOrderCustom) ? ' active' : ''}" data-proj-col="${c.key}" title="Filter / order this column">&#9662;</button>` : ''}</span>`).join('')}
             ${projMuMonths(projectsByStatusMonth).map(m => `
               <span class="proj-mu-cell-header" data-month="${escapeHtml(m)}">
                 <span class="proj-mu-cell-header-main">
-                  <span>Summary of ${escapeHtml(formatMonthYear(m))} (${escapeHtml(m.slice(5, 7))})</span>
+                  <span>${escapeHtml(formatMonthYear(m))}</span>
                   <button type="button" class="proj-mu-expand-all" data-role="proj-mu-expand-column" data-month="${escapeHtml(m)}">${projMuExpandedMonths.has(m) ? 'Collapse all' : 'Expand all'}</button>
                 </span>
                 ${isCurrentUserAdmin() ? `<button type="button" class="icon-btn" data-role="hide-proj-mu-month" data-month="${escapeHtml(m)}" title="Remove this column (hides it for everyone; no data is deleted)">${icon('x', 11)}</button>` : ''}
@@ -4182,7 +4206,15 @@ const PROJ_XL_COLS = [
   { label: 'Owner', w: 96, key: 'ownerSalesRep' }, { label: 'PD-Owner', w: 100, key: 'responsiblePerson' },
   { label: 'Date Received', w: 100, key: 'requestDate' }, { label: 'Cooked', w: 72, key: 'cooked' }, { label: 'Factory', w: 100, key: 'factoryName' }, { label: 'Overview', w: 300 }
 ];
-const PROJ_XL_FIXED_PX = PROJ_XL_COLS.reduce((s, c) => s + c.w, 0);
+// Monthly updates opens as a reading view: the project, the Reviewed tick, then the months. "All columns" brings back the whole table.
+const PROJ_XL_READ_COLS = [{ label: 'No.', w: 46, sticky: 'no' }, { label: 'Project', w: 320, sticky: 'name', key: 'name' }, { label: 'Reviewed', w: 96, key: 'reviewed' }];
+const PROJ_MU_ALL_KEY = 'forgeProjAllColumns';
+let projMuAllCols = false;
+try{ projMuAllCols = localStorage.getItem(PROJ_MU_ALL_KEY) === '1'; }catch(e){ /* storage blocked: the reading view */ }
+let projMuOnlyMissing = false;   // only the projects with nothing written for this month yet
+const projXlCols = () => projMuAllCols ? PROJ_XL_COLS : PROJ_XL_READ_COLS;
+const projXlFixedPx = () => projXlCols().reduce((s, c) => s + c.w, 0);
+const projMuOldColPx = () => projMuAllCols ? PROJ_MU_OLD_COL_PX : 260;
 // the company a short name stands for (from Reference Lists > Company Directory), for the tooltip
 function initiatedByFullName(abbr){
   const a = String(abbr || '').trim().toLowerCase();
@@ -4217,24 +4249,24 @@ function projMuMonths(selectedMonth){
   return monthsBackFrom(newest, Math.min(36, span)).filter(m => !projectsByStatusHiddenMonths.has(m));
 }
 function projMuRenderedCount(){
-  return projectsByStatusMonthColumnCount > 0 ? PROJ_MU_MAX_MONTH_COLUMNS : 0;
+  return projectsByStatusMonthColumnCount > 0 || !projMuAllCols ? PROJ_MU_MAX_MONTH_COLUMNS : 0;
 }
 // Month columns: the first (newest) month is wide and read in full; the older ones are narrow and short.
 // The newest column is at least PROJ_MU_LATEST_COL_PX wide, or takes the room left once the older visible columns are placed.
 const PROJ_MU_LATEST_COL_PX = 420;
 const PROJ_MU_OLD_COL_PX = 200;
 function projMuLatestColWidth(){
-  const v = Math.max(1, Math.min(projectsByStatusMonthColumnCount, projMuMonths(projectsByStatusMonth).length));
-  return `max(${PROJ_MU_LATEST_COL_PX}px, calc(100cqw - ${PROJ_XL_FIXED_PX}px - ${(v - 1) * PROJ_MU_OLD_COL_PX}px))`;
+  const v = Math.max(1, Math.min(projMuAllCols ? projectsByStatusMonthColumnCount : 3, projMuMonths(projectsByStatusMonth).length));
+  return `max(${PROJ_MU_LATEST_COL_PX}px, calc(100cqw - ${projXlFixedPx()}px - ${(v - 1) * projMuOldColPx()}px))`;
 }
 function projMuListGridColumns(){
   const n = projMuMonths(projectsByStatusMonth).length;
-  return PROJ_XL_COLS.map(c => `${c.w}px`).join(' ') + (n > 0 ? ` ${projMuLatestColWidth()}` : '') + (n > 1 ? ` repeat(${n - 1}, ${PROJ_MU_OLD_COL_PX}px)` : '');
+  return projXlCols().map(c => `${c.w}px`).join(' ') + (n > 0 ? ` ${projMuLatestColWidth()}` : '') + (n > 1 ? ` repeat(${n - 1}, ${projMuOldColPx()}px)` : '');
 }
 // Total width of the list; anything wider than the box scrolls sideways.
 function projMuListMinWidth(){
   const n = projMuMonths(projectsByStatusMonth).length;
-  return n > 0 ? `calc(${PROJ_XL_FIXED_PX}px + ${projMuLatestColWidth()} + ${(n - 1) * PROJ_MU_OLD_COL_PX}px)` : `${PROJ_XL_FIXED_PX}px`;
+  return n > 0 ? `calc(${projXlFixedPx()}px + ${projMuLatestColWidth()} + ${(n - 1) * projMuOldColPx()}px)` : `${projXlFixedPx()}px`;
 }
 // Stand-in horizontal scrollbar pinned to the bottom of the screen (the real one sits under the whole project
 // list, out of reach), kept in sync with the list so dragging either moves both; the scroll position survives
@@ -4437,7 +4469,7 @@ function wireProjMuScrollbar(root){
   proxy.scrollLeft = scroll.scrollLeft;
   // go to the column of the month that was chosen (or the saved starting month, on the first draw), right after the frozen
   // No. / Product Name columns -- every other month column stays where it is
-  if(!projMuInitialScrolled && projectsByStatusMonth){
+  if(projMuAllCols && !projMuInitialScrolled && projectsByStatusMonth){   // the reading view starts at the newest month
     projMuInitialScrolled = true;
     if(projectsByStatusMonth !== bangkokMonthStr()) projMuScrollToMonth = projectsByStatusMonth;
   }
@@ -4693,15 +4725,18 @@ function renderProjMuCell(info, variant, projectId, month, isLatest){
   const dataAttrs = `data-role="proj-mu-cell-click" data-project-id="${escapeHtml(projectId)}" data-month="${escapeHtml(month)}" title="Click to mark this box (then use the arrow keys) -- double-click to add / edit this month's update"`;
   const marked = projCursor && projCursor.id === projectId && projCursor.month === month ? ' pl-cell-marked' : '';
   const age = isLatest ? ' mu-latest' : ' mu-old';
+  const editBtn = label => `<button type="button" class="proj-mu-edit" data-role="proj-mu-edit">${label}</button>`;
+  const monthName = `data-month-name="${escapeHtml(formatMonthYear(month))}"`;
   if(!info){
-    return `<div class="proj-mu-cell proj-mu-cell-${variant} proj-mu-cell-empty${age}${marked}" ${dataAttrs}>${isLatest ? 'No update' : '&mdash;'}</div>`;
+    return `<div class="proj-mu-cell proj-mu-cell-${variant} proj-mu-cell-empty${age}${marked}" ${dataAttrs} ${monthName}>${isLatest ? `<span>No update yet</span> ${editBtn('Add update')}` : `<span>&mdash;</span> ${editBtn('Add')}`}</div>`;
   }
+  const by = info.createdBy.split('@')[0];
   return `
-    <div class="proj-mu-cell proj-mu-cell-${variant}${age}${projMuExpandedMonths.has(month) ? ' expanded' : ''}${marked}" ${dataAttrs}>
+    <div class="proj-mu-cell proj-mu-cell-${variant}${age}${projMuExpandedMonths.has(month) ? ' expanded' : ''}${marked}" ${dataAttrs} ${monthName}>
       <div class="proj-mu-cell-text" data-role="proj-mu-text">${escapeHtml(info.text)}</div>
       <button type="button" class="proj-mu-cell-more" data-role="proj-mu-toggle" style="display:none;">See more</button>
       ${info.photos && info.photos.length ? `<div class="mu-attachments-chiplist proj-mu-photos-grid" data-role="proj-mu-photos" data-project-id="${escapeHtml(projectId)}" data-month="${escapeHtml(month)}">${muAttachmentChipsHtml(info.photos, false)}</div>` : ''}
-      <div class="proj-mu-cell-meta">${info.recordedAt ? escapeHtml(formatActivityDateTime(info.recordedAt)) : '-'}${info.createdBy ? ' &nbsp;·&nbsp; ' + escapeHtml(info.createdBy) : ''}</div>
+      <div class="proj-mu-cell-meta"><span title="${escapeHtml(info.createdBy)}">${info.recordedAt ? escapeHtml(formatActivityDateTime(info.recordedAt)) : ''}${by ? ' · ' + escapeHtml(by) : ''}</span> ${editBtn('Edit')}</div>
     </div>
   `;
 }
@@ -4808,16 +4843,19 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
         ${projectsForStatus.map(p => `
           <div class="proj-gallery-list-item proj-xl-row${projMarkedRows.has(p.id) ? ' pl-marked' : ''}${p.reviewed ? ' pl-reviewed' : ''}" data-row-id="${escapeHtml(p.id)}" data-status="${projStatusSlug(p.status)}" style="grid-template-columns:${escapeHtml(gridCols)};" title="${escapeHtml(p.name || 'Untitled project')}">
             <span class="pl-cell pl-center pl-sticky pl-sticky-no pl-no">${String(++projXlRowNo).padStart(2, '0')}</span>
-            <span class="pl-cell pl-center pl-sticky pl-sticky-code pl-code">${escapeHtml(p.projectCode || '')}</span>
+            ${projMuAllCols ? `<span class="pl-cell pl-center pl-sticky pl-sticky-code pl-code">${escapeHtml(p.projectCode || '')}</span>` : ''}
             <button type="button" class="proj-gallery-list-identity pl-cell pl-name pl-sticky pl-sticky-name" data-gallery-project-id="${escapeHtml(p.id)}">
               ${p.image
                 ? `<img class="proj-gallery-list-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}" style="border-color:${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">`
                 : `<span class="proj-gallery-list-thumb proj-gallery-thumb-empty" style="border-color:${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">${icon('folder', 18)}</span>`}
               <span class="proj-gallery-list-name-wrap">
                 <span class="proj-gallery-list-name">${escapeHtml(p.name || 'Untitled project')}</span>
+                ${projMuAllCols ? '' : `<span class="pl-name-info">${escapeHtml([p.projectCode, p.responsiblePerson || 'No PD'].filter(Boolean).join(' · '))}</span>
+                <span class="pl-name-info"><span class="pd-status-dot" style="background:${PD_STATUS_COLORS[projStatusOf(p)] || '#b9c0cc'};"></span>${escapeHtml(projStatusOf(p))}${p.priority ? ` <b class="proj-prio prio-${p.priority}">${PROJECT_PRIORITIES.findIndex(x => x.key === p.priority) + 1}</b>` : ''}</span>`}
               </span>
             </button>
             <span class="pl-cell pl-center pl-review"><input type="checkbox" class="pl-review-cb" data-project-id="${escapeHtml(p.id)}" ${p.reviewed ? 'checked' : ''} title="${p.reviewed ? `Reviewed${p.reviewedBy ? ' by ' + escapeHtml(p.reviewedBy) : ''}${p.reviewedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.reviewedAt)) : ''} -- untick to undo` : 'Tick when this project\'s information has been checked and is complete'}"></span>
+            ${projMuAllCols ? `
             <span class="pl-cell pl-center pl-editable" data-edit-field="status" data-project-id="${escapeHtml(p.id)}">${statusPillHtml(p.status)}</span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="priority" data-project-id="${escapeHtml(p.id)}">${priorityPillHtml(p.priority)}</span>
             <span class="pl-cell pl-center pl-imgcell" data-img-key="ideaImages" data-project-id="${escapeHtml(p.id)}">${projImgs(p, 'ideaImages').map(src => `<img class="pl-cell-img" src="${escapeHtml(src)}" alt="Idea image" data-caption="${escapeHtml((p.name || 'Untitled project') + ' - Idea Image')}">`).join('')}<button type="button" class="pl-imgadd" title="Add / remove pictures (or double-click the cell)">+</button></span>
@@ -4832,6 +4870,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
             <span class="pl-cell pl-center pl-hide-sm pl-cooked pl-editable" data-edit-field="cookedStatus" data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(COOKED_LABELS[p.cookedStatus]?.title || '')}">${COOKED_LABELS[p.cookedStatus]?.symbol || ''}</span>
             <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="factoryName" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.factoryName || '')}</span>
             <span class="pl-cell pl-overview pl-hide-sm pl-editable" data-edit-field="overview" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.overview || '')}</span>
+            ` : ''}
             ${months.map((m, i) => renderProjMuCell(projectMonthUpdateInfo(p, m), m === selectedMonth ? 'selected' : 'previous', p.id, m, i === 0)).join('')}
           </div>
         `).join('')}

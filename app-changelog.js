@@ -1089,6 +1089,7 @@ export const CHANGELOG = [
   { version: "3.0.1047", date: "2026-12-25", note: "On a computer the menu runs down the left side, grouped, and can be collapsed to icons; pages use the full width. Buttons, labels and cards have squarer corners, and cards a line instead of a shadow" },
   { version: "3.0.1048", date: "2026-12-25", note: "Projects: a table with status tabs, most urgent first; Photos, Monthly updates, By PD and Timeline are views of their own; one search box and the Priority / Category lists work for every list; a project opens on its own page with its details on the right and Add beside each empty one" },
   { version: "3.0.1049", date: "2026-12-25", note: "Products and Ingredients on a computer: the list stands beside the chosen record with every detail, Edit, Copy as new, and Add beside each empty one; arrow keys walk the list. The add / edit form has the page to itself and its Save button stays in sight" },
+  { version: "3.0.1050", date: "2026-12-25", note: "Projects > Monthly updates opens for reading: each project beside its newest month in full, older months next to it, status tabs, how many are updated this month and a button for those without an update; All columns brings back the whole editable table" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
