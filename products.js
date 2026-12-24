@@ -11,6 +11,7 @@ import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './s
 import {
   onSnapshot, setDoc, doc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportProductsToExcel } from './products-excel.js';
 
 export let productList = [];
@@ -163,6 +164,25 @@ export function attachProductsListener(){
   });
 }
 
+let selectedProductId = null;   // the product shown in the panel on the right
+const baht = v => v !== '' && v != null ? `฿${v}` : '';
+function showProductSide(){
+  const panel = document.getElementById('productSide');
+  const p = productList.find(x => x.id === selectedProductId);
+  if(!panel) return;
+  document.querySelectorAll('[data-view-product]').forEach(tr => tr.setAttribute('aria-selected', String(tr.dataset.viewProduct === selectedProductId)));
+  panel.innerHTML = p ? recordPanelHtml({
+    code: p.code, title: p.name, record: p,
+    photos: [{ src: p.rmImage, alt: 'Raw material' }, { src: p.ideaMenuImage, alt: 'Idea menu' }],
+    groups: [
+      ['Identification', [['Sample code', p.sampleCode, '#pf-sampleCode'], ['Type', p.productType, '#pf-productType'], ['Idea menu', p.ideaMenuName, '#pf-ideaMenuName'], ['Allergens', getAllergens(p.allergens).join(', '), '#pf-allergenChips button']]],
+      ['Production', [['Factory', p.factory, '#pf-factory'], ['Processed area', p.processedArea, '#pf-processedArea'], ['Size', p.size, '#pf-size'], ['Packing style', p.packingStyle, '#pf-packingStyle'], ['MOQ', p.moq, '#pf-moq']]],
+      ['Price', [['EXW, before VAT', baht(p.exwPrice), '#pf-exwPrice'], ['EXW, with VAT 7%', baht(p.exwPriceVat), '#pf-exwPriceVat'], ['Sales price', p.salesPrice, '#pf-salesPrice']]],
+      ['Notes', [['Description', p.description, '#pf-description'], ['Cooking', p.cookingInstruction, '#pf-cookingInstruction'], ['Composition', compositionSummaryText(p.composition), '#btnAddCompositionRow'], ['Remarks', p.remarks, '#pf-remarks']]]
+    ]
+  }) : '';
+  if(p) wireRecordPanel(panel, { edit: () => startEditProduct(p), copy: () => { fillProductForm(p); startCopyProduct(p); } });
+}
 export function renderProductTable(){
   const body = document.getElementById('productTableBody');
   if(!body) return;
@@ -179,6 +199,7 @@ export function renderProductTable(){
 
   if(filtered.length === 0){
     body.innerHTML = `<tr><td colspan="8"><div class="material-empty">${productList.length === 0 ? 'No products in the list yet — add the first one above' : 'No matching products found'}</div></td></tr>`;
+    document.getElementById('productCount').textContent = '';
     return;
   }
 
@@ -204,14 +225,14 @@ export function renderProductTable(){
       if(p) startEditProduct(p);
     });
   });
-  body.querySelectorAll('[data-view-product]').forEach(tr => {
-    tr.addEventListener('click', e => {
-      if(e.target.closest('button')) return; // let the edit button handle its own click
-      const id = tr.getAttribute('data-view-product');
-      const p = productList.find(x => x.id === id);
-      if(p) openProductDetail(p);
-    });
+  document.getElementById('productCount').textContent = `${filtered.length} product${filtered.length === 1 ? '' : 's'}, newest first`;
+  wireRecordRows(body, 'data-view-product', id => {
+    selectedProductId = id;
+    if(LIST_BESIDE.matches) showProductSide();
+    else openProductDetail(productList.find(x => x.id === id));
   });
+  if(!productList.some(x => x.id === selectedProductId)) selectedProductId = filtered[0].id;   // nothing chosen yet (or it was deleted)
+  showProductSide();
 }
 
 // Factory: ONE list. The companies of the Company Directory marked as a Factory (all companies when none is marked yet); a company with
@@ -249,10 +270,10 @@ export function mountProductsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="card">
+    <div class="card lib-page" id="libPage">
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Product List</h1>
-        <input type="text" id="productSearchInput" placeholder="Search products (name / code / sample code / type / factory)..." style="flex:1;">
+        <input type="text" id="productSearchInput" placeholder="Search name, code, type, factory..." style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
       </div>
@@ -362,14 +383,17 @@ export function mountProductsView(){
           <label>19. Remarks</label>
           <textarea id="pf-remarks" rows="2" placeholder="Anything else worth noting"></textarea>
         </div>
+        <div class="lib-form-actions">
         <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Add to Product List</button>
         <button class="btn btn-sm" id="btnCancelEditProduct" style="display:none;">Cancel</button>
         <button type="button" class="btn btn-sm" id="btnCopyProduct" style="display:none;">${icon('copy', 14)} Copy as new</button>
         <button type="button" class="btn btn-sm btn-danger" id="btnDeleteProduct" style="display:none;">${icon('x', 14)} Delete</button>
         <span class="ing-hint" id="productFormError"></span>
+        </div>
       </div>
 
-      <div style="overflow-x:auto;">
+      <div class="lib-body">
+      <div class="lib-list">
         <table class="material-table">
           <thead>
             <tr>
@@ -385,6 +409,9 @@ export function mountProductsView(){
           </thead>
           <tbody id="productTableBody"></tbody>
         </table>
+        <p class="lib-count" id="productCount"></p>
+      </div>
+      <aside class="lib-side" id="productSide" aria-label="Selected product"></aside>
       </div>
     </div>
     <datalist id="productListTypeDatalist">
@@ -505,8 +532,11 @@ export function mountProductsView(){
       updatedAt: Date.now()
     };
     saveProductToCloud(productAfter);
+    selectedProductId = productAfter.id;
     logActivityEvent(existing ? 'updated' : 'created', 'product', productLabel(productAfter), existing ? diffMainFields(productEditSnapshotBefore, productAfter, PRODUCT_DIFF_FIELDS) : []);
     cancelEditProduct();
+    renderProductTable();
+    document.querySelector(`[data-view-product="${CSS.escape(selectedProductId)}"]`)?.scrollIntoView({ block: 'nearest' });
   });
 
   cancelEditProduct();
@@ -619,6 +649,7 @@ function fillProductForm(p){
 function setProductFormOpen(open){
   const form = document.getElementById('productAddForm');
   if(form) form.style.display = open ? '' : 'none';
+  document.getElementById('libPage')?.classList.toggle('form-open', open);   // the form has the page to itself
   const btn = document.getElementById('btnShowAddProduct');
   if(btn) btn.style.display = open ? 'none' : '';
   if(open) document.getElementById('btnCancelEditProduct').style.display = 'inline-flex';

@@ -3,7 +3,7 @@
 // live editor both depend on. Split out of app.js -- see app.js's own
 // top-of-file comment for the overall file split.
 import { stepTextHtml } from './step-text.js';
-import { escapeHtml } from './app.js';
+import { escapeHtml, icon, formatActivityDateTime } from './app.js';
 import { formatWeight, allIngredientsInPart, partTotalWeight, partSubParts } from './recipes-data.js';
 
 // Finds a Part anywhere in the recipe's tree (including nested Sub-parts)
@@ -297,4 +297,55 @@ export function readOnlyPartBranchRows(part, isNested, parentTotal, grandTotal, 
     `;
   }).join('');
   return partRow + childRows;
+}
+
+// ---- Products and Ingredients on a computer: the list on the left, the chosen record on the right ----
+// (on narrower screens the panel is hidden and a click opens the same details in a pop-up)
+export const LIST_BESIDE = window.matchMedia('(min-width:1101px)');
+// groups: [[heading, [[label, value, selector of the form's own input]]]] -- an empty value shows "Add", which opens the form there
+export function recordPanelHtml({ code, title, subtitle, photos, groups, extraHtml, record }){
+  const activity = ['created', 'updated'].filter(k => record[k + 'By']).map(k => `${k === 'created' ? 'Created' : 'Last edited'} by ${escapeHtml(record[k + 'By'])}${record[k + 'At'] ? ' · ' + escapeHtml(formatActivityDateTime(record[k + 'At'])) : ''}`);
+  return `
+    <div class="rec-actions">
+      <span class="rec-code">${escapeHtml(code || '')}</span>
+      <button type="button" class="btn btn-primary" data-rec="edit">${icon('pencil', 14)} Edit</button>
+      <button type="button" class="btn" data-rec="copy">${icon('copy', 14)} Copy as new</button>
+    </div>
+    ${photos.some(p => p.src) ? `<div class="rec-photos">${photos.filter(p => p.src).map(p => `<img src="${escapeHtml(p.src)}" alt="${escapeHtml(p.alt)}">`).join('')}</div>` : ''}
+    <h2>${escapeHtml(title)}</h2>
+    ${subtitle ? `<p class="rec-sub">${escapeHtml(subtitle)}</p>` : ''}
+    ${groups.map(([heading, rows]) => `
+      <section class="project-detail-group">
+        <h3>${escapeHtml(heading)}</h3>
+        <dl>${rows.map(([label, value, selector]) => `<div><dt>${escapeHtml(label)}</dt><dd>${value ? escapeHtml(value) : `<button type="button" class="project-add" data-rec="add" data-target="${selector}" aria-label="Add ${escapeHtml(label)}">Add</button>`}</dd></div>`).join('')}</dl>
+      </section>`).join('')}
+    ${extraHtml || ''}
+    ${activity.length ? `<p class="project-side-meta">${activity.join('<br>')}</p>` : ''}`;
+}
+// Edit / Copy / Add in the panel
+export function wireRecordPanel(panel, { edit, copy }){
+  panel.querySelector('[data-rec="edit"]')?.addEventListener('click', edit);
+  panel.querySelector('[data-rec="copy"]')?.addEventListener('click', copy);
+  panel.querySelectorAll('[data-rec="add"]').forEach(btn => btn.addEventListener('click', () => {
+    edit();
+    const field = document.querySelector(btn.dataset.target);
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+  }));
+}
+// Rows can be walked with the arrow keys; choose(id) shows that record
+export function wireRecordRows(body, attr, choose){
+  body.querySelectorAll(`[${attr}]`).forEach(tr => {
+    tr.tabIndex = 0;
+    tr.addEventListener('click', e => { if(!e.target.closest('button')) choose(tr.getAttribute(attr)); });
+    tr.addEventListener('keydown', e => {
+      if(e.target !== tr) return;
+      if(e.key === 'Enter'){ e.preventDefault(); choose(tr.getAttribute(attr)); return; }
+      const next = e.key === 'ArrowDown' ? tr.nextElementSibling : e.key === 'ArrowUp' ? tr.previousElementSibling : null;
+      if(!next) return;
+      e.preventDefault();
+      next.focus();
+      if(LIST_BESIDE.matches) choose(next.getAttribute(attr));
+    });
+  });
 }

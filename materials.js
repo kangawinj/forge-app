@@ -8,6 +8,7 @@ import {
 import {
   onSnapshot, setDoc, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
 
 let ingredientMaster = [];
@@ -146,6 +147,25 @@ export function attachMaterialsListener(){
   });
 }
 
+let selectedMaterialId = null;   // the ingredient shown in the panel on the right
+function showMaterialSide(){
+  const panel = document.getElementById('materialSide');
+  const m = ingredientMaster.find(x => x.id === selectedMaterialId);
+  if(!panel) return;
+  document.querySelectorAll('[data-view-material]').forEach(tr => tr.setAttribute('aria-selected', String(tr.dataset.viewMaterial === selectedMaterialId)));
+  panel.innerHTML = m ? recordPanelHtml({
+    code: m.vendorCode, title: m.nameEn, subtitle: m.nameTh, record: m,
+    photos: [{ src: m.image, alt: m.nameEn }],
+    groups: [
+      ['Supply', [['Brand', m.brand, '#mf-brand'], ['Vendor', m.vendorName, '#mf-vendorName'], ['Vendor code', m.vendorCode, '#mf-vendorCode'], ['Manufacturer', m.manufacturer, '#mf-manufacturer'],
+        ['Price/kg', m.price !== '' && m.price != null ? `฿${m.price}${m.priceIsIdea ? ' (idea price, not confirmed)' : ''}` : '', '#mf-price'], ['MOQ', formatMoq(m.moq), '#mf-moq']]],
+      ['Use', [['E-Number', m.insNumber, '#mf-insNumber'], ['Allergens', getAllergens(m.allergens).join(', '), '#mf-allergenSearch'], ['Used by', (m.factories || []).join(', '), '#materialFactoriesRows input, #materialFactoriesRows button'], ['Usage notes', m.usageNotes, '#mf-usageNotes'],
+        ...((m.subIngredients || []).length ? [] : [['Sub ingredients', '', '#btnAddSubIngredient']])]]
+    ],
+    extraHtml: subIngredientsHtml(m)
+  }) : '';
+  if(m) wireRecordPanel(panel, { edit: () => startEditMaterial(m), copy: () => { fillMaterialForm(m); startCopyMaterial(m); } });
+}
 export function renderMaterialTable(){
   const body = document.getElementById('materialTableBody');
   if(!body) return;
@@ -161,6 +181,7 @@ export function renderMaterialTable(){
 
   if(filtered.length === 0){
     body.innerHTML = `<tr><td colspan="9"><div class="material-empty">${ingredientMaster.length === 0 ? 'No ingredients in the library yet — add the first one above' : 'No matching ingredients found'}</div></td></tr>`;
+    document.getElementById('materialCount').textContent = '';
     return;
   }
 
@@ -187,24 +208,24 @@ export function renderMaterialTable(){
       if(m) startEditMaterial(m);
     });
   });
-  body.querySelectorAll('[data-view-material]').forEach(tr => {
-    tr.addEventListener('click', e => {
-      if(e.target.closest('button')) return; // let the edit button handle its own click
-      const id = tr.getAttribute('data-view-material');
-      const m = ingredientMaster.find(x => x.id === id);
-      if(m) openMaterialDetail(m);
-    });
+  document.getElementById('materialCount').textContent = `${filtered.length} ingredient${filtered.length === 1 ? '' : 's'}, newest first`;
+  wireRecordRows(body, 'data-view-material', id => {
+    selectedMaterialId = id;
+    if(LIST_BESIDE.matches) showMaterialSide();
+    else openMaterialDetail(ingredientMaster.find(x => x.id === id));
   });
+  if(!ingredientMaster.some(x => x.id === selectedMaterialId)) selectedMaterialId = filtered[0].id;   // nothing chosen yet (or it was deleted)
+  showMaterialSide();
 }
 
 export function mountMaterialsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="card">
+    <div class="card lib-page" id="libPage">
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Ingredient Library</h1>
-        <input type="text" id="materialSearchInput" placeholder="Search existing ingredients (Thai name / English name / code / vendor / usage notes)..." style="flex:1;">
+        <input type="text" id="materialSearchInput" placeholder="Search name, code, vendor, usage notes..." style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
       </div>
@@ -292,14 +313,17 @@ export function mountMaterialsView(){
           </div>
           <button class="btn btn-sm add-row-btn" type="button" id="btnAddSubIngredient">+ Add Sub Ingredient</button>
         </div>
+        <div class="lib-form-actions">
         <button class="btn btn-primary btn-sm" id="btnAddMaterial">+ Add to Library</button>
         <button class="btn btn-sm" id="btnCancelEditMaterial" style="display:none;">Cancel</button>
         <button type="button" class="btn btn-sm" id="btnCopyMaterial" style="display:none;">${icon('copy', 14)} Copy as new</button>
         <button type="button" class="btn btn-sm btn-danger" id="btnDeleteMaterial" style="display:none;">${icon('x', 14)} Delete</button>
         <span class="ing-hint" id="materialFormError"></span>
+        </div>
       </div>
 
-      <div style="overflow-x:auto;">
+      <div class="lib-body">
+      <div class="lib-list">
         <table class="material-table">
           <thead>
             <tr>
@@ -316,6 +340,9 @@ export function mountMaterialsView(){
           </thead>
           <tbody id="materialTableBody"></tbody>
         </table>
+        <p class="lib-count" id="materialCount"></p>
+      </div>
+      <aside class="lib-side" id="materialSide" aria-label="Selected ingredient"></aside>
       </div>
     </div>
   `;
@@ -405,8 +432,11 @@ export function mountMaterialsView(){
       updatedAt: Date.now()
     };
     saveMaterialToCloud(materialAfter);
+    selectedMaterialId = materialAfter.id;
     logActivityEvent(existing ? 'updated' : 'created', 'material', materialLabel(materialAfter), existing ? diffMainFields(materialEditSnapshotBefore, materialAfter, MATERIAL_DIFF_FIELDS) : []);
     cancelEditMaterial();
+    renderMaterialTable();
+    document.querySelector(`[data-view-material="${CSS.escape(selectedMaterialId)}"]`)?.scrollIntoView({ block: 'nearest' });
   });
 
   cancelEditMaterial();
@@ -422,6 +452,26 @@ export function subIngredientPrice(m, si){
   return '฿' + (price / (y / 100)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function subIngredientsHtml(m){
+  return (m.subIngredients || []).length ? `
+      <div class="material-detail-notes-label">Sub Ingredients</div>
+      <div class="flavor-table-scroll">
+      <table class="flavor-table">
+        <thead><tr><th>Type</th><th>Size</th><th>Unit</th><th>Cooking</th><th>% Yield</th><th title="Price/kg divided by the % Yield">Price/kg (after yield)</th></tr></thead>
+        <tbody>${m.subIngredients.map(si => `
+          <tr>
+            <td>${escapeHtml(si.type || '-')}</td>
+            <td>${escapeHtml(si.size || '-')}</td>
+            <td>${escapeHtml(si.sizeUnit || '-')}</td>
+            <td>${escapeHtml(si.cooking || '-')}</td>
+            <td>${si.yieldPct !== '' && si.yieldPct != null ? escapeHtml(si.yieldPct) + '%' : '-'}</td>
+            <td>${escapeHtml(subIngredientPrice(m, si))}</td>
+          </tr>
+        `).join('')}</tbody>
+      </table>
+      </div>
+    ` : '';
+}
 export function openMaterialDetail(m){
   materialDetailCurrentId = m.id;
   const body = document.getElementById('materialDetailBody');
@@ -456,24 +506,7 @@ export function openMaterialDetail(m){
       <div class="material-detail-notes-label">Factories/Companies Using This Material</div>
       <div class="material-detail-notes">${m.factories.map(f => escapeHtml(f)).join(', ')}</div>
     ` : ''}
-    ${(m.subIngredients || []).length ? `
-      <div class="material-detail-notes-label">Sub Ingredients</div>
-      <div class="flavor-table-scroll">
-      <table class="flavor-table">
-        <thead><tr><th>Type</th><th>Size</th><th>Unit</th><th>Cooking</th><th>% Yield</th><th title="Price/kg divided by the % Yield">Price/kg (after yield)</th></tr></thead>
-        <tbody>${m.subIngredients.map(si => `
-          <tr>
-            <td>${escapeHtml(si.type || '-')}</td>
-            <td>${escapeHtml(si.size || '-')}</td>
-            <td>${escapeHtml(si.sizeUnit || '-')}</td>
-            <td>${escapeHtml(si.cooking || '-')}</td>
-            <td>${si.yieldPct !== '' && si.yieldPct != null ? escapeHtml(si.yieldPct) + '%' : '-'}</td>
-            <td>${escapeHtml(subIngredientPrice(m, si))}</td>
-          </tr>
-        `).join('')}</tbody>
-      </table>
-      </div>
-    ` : ''}
+    ${subIngredientsHtml(m)}
     <div class="material-detail-activity">
       ${m.createdBy ? `<div>Created by ${escapeHtml(m.createdBy)}${m.createdAt ? ' · ' + escapeHtml(formatActivityDateTime(m.createdAt)) : ''}</div>` : ''}
       ${m.updatedBy ? `<div>Last edited by ${escapeHtml(m.updatedBy)}${m.updatedAt ? ' · ' + escapeHtml(formatActivityDateTime(m.updatedAt)) : ''}</div>` : ''}
@@ -598,6 +631,7 @@ function renderMaterialFactoriesList(){
 function setMaterialFormOpen(open){
   const form = document.getElementById('materialAddForm');
   if(form) form.style.display = open ? '' : 'none';
+  document.getElementById('libPage')?.classList.toggle('form-open', open);   // the form has the page to itself
   const btn = document.getElementById('btnShowAddMaterial');
   if(btn) btn.style.display = open ? 'none' : '';
   if(open) document.getElementById('btnCancelEditMaterial').style.display = 'inline-flex';

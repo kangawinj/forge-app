@@ -5160,7 +5160,7 @@
        projects.js) is a working log for the team, not something meant to
        go out on a printed/PDF'd project sheet -- leave it off. */
     [id^="activities-updates-"]{display:none !important;}
-    .proj-crumbs, .proj-tabs, .proj-count, .proj-actions-row, .project-detail-actions, .project-side-note, .project-add, .project-detail-group .not-filled, .project-detail-group.none-filled{display:none !important;}
+    .lib-side, .lib-count, .proj-crumbs, .proj-tabs, .proj-count, .proj-actions-row, .project-detail-actions, .project-side-note, .project-add, .project-detail-group .not-filled, .project-detail-group.none-filled{display:none !important;}
     .proj-detail-inner{position:static !important;width:auto !important;padding:0 !important;}
 
     /* The recipe title always prints as "Name  CODE" on one line. At the
@@ -7875,3 +7875,54 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #projPage .proj-gallery-item .proj-gallery-thumb{border:0;border-radius:6px;box-shadow:none !important;}
 #projPage .proj-gallery-item .proj-gallery-thumb-empty{background:#eceff4;}
 .project-header-grid input[type=file]{max-width:100%;min-width:0;}
+
+/* ===== Products and Ingredients: the list beside the chosen record (computers); the form has the page to itself while it is open ===== */
+.lib-page .material-add-form{margin:0;padding:18px 20px 0;border-color:var(--border);background:var(--bg);}
+.lib-page .material-add-form .card-title{font-size:17px !important;}
+.lib-page.form-open :is(.lib-body, .material-search > :not(.page-title)){display:none;}
+.lib-form-actions{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 -20px;padding:12px 20px;border-top:1px solid var(--border);background:var(--panel);border-radius:0 0 6px 6px;}
+.lib-form-actions .btn{min-height:34px;padding:0 14px;font-size:13px;}
+.lib-form-actions .btn-danger{margin-left:auto;}
+.lib-form-actions .ing-hint:empty{display:none;}
+.lib-count{margin:0;padding:12px 8px 0;font-size:13px;color:var(--text-dim);}
+.lib-list{min-width:0;overflow-x:auto;}
+.lib-side{display:none;}
+.rec-actions{display:flex;align-items:center;gap:8px;}
+.rec-actions .btn{height:34px;padding:0 12px;}
+.rec-code{flex:1 1 0;min-width:0;font-size:13px;color:var(--text-dim);overflow-wrap:anywhere;}
+.lib-side h2{margin:14px 0 0;font-size:18px;line-height:1.3;color:var(--primary-dark);overflow-wrap:anywhere;}
+.rec-sub{margin:2px 0 0;font-size:14px;color:var(--text-dim);}
+.rec-photos{display:flex;gap:8px;margin-top:14px;}
+.rec-photos img{flex:0 1 auto;min-width:0;width:auto;max-width:100%;height:150px;border-radius:6px;object-fit:cover;background:#eceff4;}
+.lib-side dd{white-space:pre-line;}
+.lib-side .flavor-table-scroll{margin-top:4px;}
+@media screen and (min-width:1101px){
+  .main:has(> .lib-page){max-width:none;padding:0;background:var(--panel);}
+  .lib-page{box-sizing:border-box;min-height:100vh;margin:0;padding:0;border:0;border-radius:0;}
+  .lib-page > .material-search{box-sizing:border-box;height:64px;margin:0;padding:0 24px;border-bottom:1px solid var(--border);}
+  .lib-page .material-search .page-title{font-size:20px;}
+  .lib-page .material-search > input{flex:0 1 420px !important;height:34px;padding:0 12px;font-size:13px;}
+  .lib-page .material-search > input + .btn{margin-left:auto;}
+  .lib-page .material-search > .btn{height:34px;padding:0 12px;font-size:13px;}
+  .lib-page > .material-add-form{margin:20px 24px;}
+  .lib-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start;}
+  .lib-list{padding-bottom:24px;overflow:visible;}
+  .lib-count{padding-left:24px;}
+  .lib-side{display:block;box-sizing:border-box;position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 24px 32px;border-left:1px solid var(--border);background:#f8f9fb;}
+  .lib-list th{position:sticky;top:0;z-index:2;height:36px;padding:0 8px;border-bottom:1px solid #cdd3dd;background:#f1f3f7;font-size:12px;letter-spacing:0;text-transform:none;}
+  .lib-list td{height:50px;padding:6px 8px;border-bottom:1px solid #e8ebf0;font-size:13px;line-height:1.35;}
+  .lib-list :is(th,td):first-child{width:36px;padding-left:24px;}
+  .lib-list :is(th,td):last-child{display:none;}   /* Edit is in the panel */
+  .lib-list :is(td[data-label="Product Name"], td[data-label="English"]), #productTableBody td:nth-child(3), #materialTableBody td:nth-child(2){font-size:14px;font-weight:600;color:var(--primary-dark);}
+  .lib-list td[colspan]{display:table-cell !important;}
+  .lib-list td:nth-last-child(2){white-space:nowrap;}
+  .lib-list .material-thumb{display:block;width:36px;height:36px;border:0;border-radius:4px;background:#eceff4;}
+  .lib-list tbody tr:hover{background:#f5f7fa;}
+  .lib-list tbody tr[aria-selected="true"]{background:#e8eef9;}
+  .lib-list tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+}
+@media screen and (max-width:700px){
+  .lib-page .material-add-form{padding:14px 12px 0;}
+  .lib-form-actions{position:static;margin:12px -12px 0;padding:10px 12px;}
+  .lib-form-actions .btn{min-height:44px;}
+}
