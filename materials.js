@@ -3,13 +3,14 @@ import {
   DELETE_APPROVER_EMAIL, approverMaterialsCol, logActivityEvent, currentUser, uid,
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
   formatActivityDateTime, mainFeatureView, currentId, recipesLoaded, renderMain,
-  materialsCol, showCloudError, trialStringListHtml, moveToTrash, FOOD_ALLERGEN_COLUMNS
+  materialsCol, showCloudError, trialStringListHtml, moveToTrash
 } from './app.js';
 import {
   onSnapshot, setDoc, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
+import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 
 let ingredientMaster = [];
 let unsubscribeMaterials = null;
@@ -35,12 +36,9 @@ function blankSubIngredient(){
 // page re-render, matching how editingSubIngredients above stays local
 // until "+ Add to Library"/"Save Changes" actually commits it.
 let editingFactories = [];
-// Allergens -- same search + multi-tick picker sourced from the Food
-// Allergens reference chart's 25 categories as products.js's own
-// Allergens field (see FOOD_ALLERGEN_COLUMNS in reflists-charts.js),
-// plus free text for anything not on that list. Kept as a comma-joined
-// string on save, same "editing draft" staging pattern as
-// editingFactories above.
+// Allergens -- the same picker as Products and the Sample Submissions table (sampleSubmissions-allergens.js): chips with an
+// x, and a "+ Add" button that opens the list to tick several at once; it stays open until OK or Cancel. Anything not on the
+// list can be typed in its search box and added with Enter. Saved as a comma-joined string.
 let allergensEditing = [];
 function getAllergens(allergens){
   if(Array.isArray(allergens)) return allergens.filter(Boolean);
@@ -50,73 +48,13 @@ function getAllergens(allergens){
 function renderAllergenChips(){
   const wrap = document.getElementById('mf-allergenChips');
   if(!wrap) return;
-  wrap.innerHTML = allergensEditing.map((a, idx) => `
-    <span class="pf-allergen-chip">${escapeHtml(a)}<button type="button" class="pf-allergen-chip-remove" data-idx="${idx}" title="Remove">${icon('x', 12)}</button></span>
-  `).join('');
-  wrap.querySelectorAll('.pf-allergen-chip-remove').forEach(btn => {
-    btn.addEventListener('click', () => {
-      allergensEditing.splice(parseInt(btn.dataset.idx, 10), 1);
-      renderAllergenChips();
-    });
-  });
+  wrap.innerHTML = allergenCellHtml(allergensEditing.join(', '), true);
+  wrap.querySelector('.ssub-allergen-add')?.addEventListener('click', e => openAllergenPopover(e.currentTarget, () => allergensEditing, list => { allergensEditing = list; renderAllergenChips(); }));
+  wrap.querySelectorAll('.ssub-chip-x').forEach(b => b.addEventListener('click', () => {
+    allergensEditing = allergensEditing.filter(a => a !== b.dataset.name);
+    renderAllergenChips();
+  }));
 }
-function addAllergen(name){
-  const v = (name || '').trim();
-  if(!v || allergensEditing.some(a => a.toLowerCase() === v.toLowerCase())) return;
-  allergensEditing.push(v);
-  renderAllergenChips();
-}
-// Suggestions are the 25 reference categories that match what's typed
-// (or all of them, focused with nothing typed yet) and aren't already
-// picked -- clicking one adds it without closing the field, so several
-// can be ticked in a row. Same behavior as products.js's own allergen
-// picker, just scoped to this file's own mf-allergen* element ids.
-function renderAllergenSuggestions(query){
-  const box = document.getElementById('mf-allergenSuggestions');
-  if(!box) return;
-  // Also called from form reset/load (to clear out stale suggestion
-  // content for next time) with an empty query -- an empty query matches
-  // every category, so without this check the box would pop back open
-  // on its own right after a save/cancel, not just while the search
-  // input is actually focused.
-  if(document.activeElement !== document.getElementById('mf-allergenSearch')){
-    box.hidden = true;
-    box.innerHTML = '';
-    return;
-  }
-  const q = (query || '').trim().toLowerCase();
-  const matches = FOOD_ALLERGEN_COLUMNS.filter(c =>
-    !allergensEditing.some(a => a.toLowerCase() === c.toLowerCase()) &&
-    (!q || c.toLowerCase().includes(q))
-  ).slice(0, 8);
-  if(!matches.length){ box.hidden = true; box.innerHTML = ''; return; }
-  box.innerHTML = matches.map(c => `<button type="button" class="pf-allergen-suggestion" data-name="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('');
-  box.hidden = false;
-  box.querySelectorAll('.pf-allergen-suggestion').forEach(btn => {
-    btn.addEventListener('mousedown', e => {
-      // preventDefault keeps focus in the search input instead of letting
-      // it blur first, which would hide this dropdown before the click lands.
-      e.preventDefault();
-      addAllergen(btn.dataset.name);
-      document.getElementById('mf-allergenSearch').value = '';
-      renderAllergenSuggestions('');
-    });
-  });
-}
-// Same close-on-scroll/close-on-outside-click belt-and-suspenders as
-// products.js's own allergen picker -- see that file's comments for why
-// both are needed. Registered once at module load, scoped to this file's
-// own mf-allergenSuggestions box / .mf-allergen-picker wrapper so it
-// can't interfere with products.js's separate pf- picker.
-window.addEventListener('scroll', () => {
-  const box = document.getElementById('mf-allergenSuggestions');
-  if(box && !box.hidden) box.hidden = true;
-}, { passive: true, capture: true });
-document.addEventListener('mousedown', e => {
-  if(e.target.closest('.mf-allergen-picker')) return;
-  const box = document.getElementById('mf-allergenSuggestions');
-  if(box && !box.hidden) box.hidden = true;
-}, true);
 
 const MATERIAL_FORM_FIELD_IDS = ['mf-nameEn','mf-nameTh','mf-vendorCode','mf-vendorName','mf-manufacturer','mf-price','mf-moq','mf-usageNotes','mf-insNumber','mf-brand'];
 const MATERIAL_DIFF_FIELDS = { nameEn: 'Name (EN)', nameTh: 'Name (TH)', vendorCode: 'Vendor Code', vendorName: 'Vendor Name', manufacturer: 'Manufacturer', price: 'Price', priceIsIdea: 'Idea Price', moq: 'MOQ', usageNotes: 'Usage Notes', insNumber: 'E-Number', brand: 'Brand', allergens: 'Allergens' };
@@ -159,7 +97,7 @@ function showMaterialSide(){
     groups: [
       ['Supply', [['Brand', m.brand, '#mf-brand'], ['Vendor', m.vendorName, '#mf-vendorName'], ['Vendor code', m.vendorCode, '#mf-vendorCode'], ['Manufacturer', m.manufacturer, '#mf-manufacturer'],
         ['Price/kg', m.price !== '' && m.price != null ? `฿${m.price}${m.priceIsIdea ? ' (idea price, not confirmed)' : ''}` : '', '#mf-price'], ['MOQ', formatMoq(m.moq), '#mf-moq']]],
-      ['Use', [['E-Number', m.insNumber, '#mf-insNumber'], ['Allergens', getAllergens(m.allergens).join(', '), '#mf-allergenSearch'], ['Used by', (m.factories || []).join(', '), '#materialFactoriesRows input, #materialFactoriesRows button'], ['Usage notes', m.usageNotes, '#mf-usageNotes'],
+      ['Use', [['E-Number', m.insNumber, '#mf-insNumber'], ['Allergens', getAllergens(m.allergens).join(', '), '#mf-allergenChips .ssub-allergen-add'], ['Used by', (m.factories || []).join(', '), '#materialFactoriesRows input, #materialFactoriesRows button'], ['Usage notes', m.usageNotes, '#mf-usageNotes'],
         ...((m.subIngredients || []).length ? [] : [['Sub ingredients', '', '#btnAddSubIngredient']])]]
     ],
     extraHtml: subIngredientsHtml(m)
@@ -293,10 +231,8 @@ export function mountMaterialsView(){
         </div>
         <div class="field">
           <label>12. Allergens (optional)</label>
-          <div class="pf-allergen-picker mf-allergen-picker">
+          <div class="pf-allergen-picker">
             <div class="pf-allergen-chips" id="mf-allergenChips"></div>
-            <input type="text" id="mf-allergenSearch" placeholder="Search allergens (e.g. Shrimp, Wheat, Soy) or type your own and press Enter" autocomplete="off">
-            <div class="pf-allergen-suggestions" id="mf-allergenSuggestions" hidden></div>
           </div>
         </div>
         <div class="field">
@@ -381,23 +317,6 @@ export function mountMaterialsView(){
   document.getElementById('btnAddSubIngredient').addEventListener('click', () => {
     editingSubIngredients.push(blankSubIngredient());
     renderSubIngredientsTable();
-  });
-  const materialAllergenSearch = document.getElementById('mf-allergenSearch');
-  materialAllergenSearch.addEventListener('input', () => renderAllergenSuggestions(materialAllergenSearch.value));
-  materialAllergenSearch.addEventListener('focus', () => renderAllergenSuggestions(materialAllergenSearch.value));
-  materialAllergenSearch.addEventListener('blur', () => {
-    // Delayed so a suggestion's own mousedown (which already preventDefault
-    // stops the blur that would otherwise race it) still has a moment to
-    // register as a click before this hides the dropdown.
-    setTimeout(() => { document.getElementById('mf-allergenSuggestions').hidden = true; }, 150);
-  });
-  materialAllergenSearch.addEventListener('keydown', e => {
-    if(e.key === 'Enter'){
-      e.preventDefault();
-      addAllergen(materialAllergenSearch.value);
-      materialAllergenSearch.value = '';
-      renderAllergenSuggestions('');
-    }
   });
   document.getElementById('btnAddMaterial').addEventListener('click', () => {
     const nameEn = document.getElementById('mf-nameEn').value.trim();
@@ -565,8 +484,7 @@ function fillMaterialForm(m){
   renderMaterialFactoriesList();
   allergensEditing = getAllergens(m.allergens);
   renderAllergenChips();
-  document.getElementById('mf-allergenSearch').value = '';
-  renderAllergenSuggestions('');
+  closeAllergenPopover();
 }
 
 function subIngredientRowHtml(si){
@@ -710,8 +628,7 @@ function cancelEditMaterial(){
   renderMaterialFactoriesList();
   allergensEditing = [];
   renderAllergenChips();
-  document.getElementById('mf-allergenSearch').value = '';
-  renderAllergenSuggestions('');
+  closeAllergenPopover();
   document.getElementById('materialFormTitle').textContent = '+ Add New Ingredient';
   document.getElementById('btnAddMaterial').textContent = '+ Add to Library';
   document.getElementById('btnCancelEditMaterial').style.display = 'none';
