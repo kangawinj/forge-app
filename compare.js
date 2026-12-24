@@ -102,16 +102,16 @@ export function mountCompareView(){
   const pickersHtml = Array.from({length: startSlots}, (_, i) => pickerColHtml(i, options)).join('');
 
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('scale', 24)} ${compareSeriesPrefilter ? 'Compare Trials' : 'Compare Recipes'}${compareSeriesPrefilter ? ` — ${escapeHtml(seriesKeyDisplay(compareSeriesPrefilter.seriesKey, candidates[0]))}` : ''}</div>
-      <div class="toolbar">
-        ${compareSeriesPrefilter ? `<button class="btn btn-sm" id="btnCompareShowAll">Show All Recipes</button>` : ''}
-        ${compareSeriesPrefilter ? `<button class="btn btn-sm" id="btnSaveCompareSet">${icon('save', 14)} Save Compare Trials</button>` : ''}
-        <button class="btn" id="btnExportCompareExcel">${icon('download')} Export Excel</button>
-        <button class="btn" id="btnPrintCompare">${icon('printer')} Print</button>
-      </div>
-    </div>
     <div class="card compare-root-card">
+      <div class="main-header">
+        <h1 class="page-title">${compareSeriesPrefilter ? 'Compare Trials' : 'Compare Recipes'}${compareSeriesPrefilter ? ` — ${escapeHtml(seriesKeyDisplay(compareSeriesPrefilter.seriesKey, candidates[0]))}` : ''}</h1>
+        <div class="toolbar">
+          ${compareSeriesPrefilter ? `<button class="btn btn-sm" id="btnCompareShowAll">Show All Recipes</button>` : ''}
+          ${compareSeriesPrefilter ? `<button class="btn btn-sm" id="btnSaveCompareSet">${icon('save', 14)} Save Compare Trials</button>` : ''}
+          <button class="btn" id="btnExportCompareExcel">${icon('download')} Export Excel</button>
+          <button class="btn" id="btnPrintCompare">${icon('printer')} Print</button>
+        </div>
+      </div>
       ${compareSeriesPrefilter ? '' : `
       <div class="compare-saved-bar">
         <label for="compareSavedSelect">Saved comparisons</label>

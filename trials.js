@@ -155,11 +155,9 @@ export function mountTrialsView(){
   // .main-wide's 1300px (tuned for Compare/Projects, not this page).
   main.classList.add('trials-a4-width');
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('flask-conical', 24)} Sample Evaluation</div>
-    </div>
     <div class="card">
       <div style="display:flex;align-items:center;margin-bottom:16px;">
+        <h1 class="page-title">Sample Evaluation</h1>
         <div class="view-mode-toggle" id="trialsViewToggle" style="margin-left:auto;">
           <button type="button" class="btn btn-sm view-mode-btn${trialsViewMode === 'list' ? ' active' : ''}" data-mode="list">${icon('list', 14)} List</button>
           <button type="button" class="btn btn-sm view-mode-btn${trialsViewMode === 'table' ? ' active' : ''}" data-mode="table">${icon('file-text', 14)} Summary Table</button>

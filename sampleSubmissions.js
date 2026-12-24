@@ -103,11 +103,9 @@ export function mountSampleSubmissionsView(){
       <section class="ssub-main" aria-label="Submission"><div id="submissionsList"></div></section>
     </div>
   ` : `
-    <div class="main-header">
-      <div class="section-title-display">${icon('clipboard-check', 24)} Sample Submissions</div>
-    </div>
     <div class="card">
       <div class="ssub-toolbar" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:16px;">
+      <h1 class="page-title">Sample Submissions</h1>
       ${renumberBtnHtml}
       <button type="button" class="btn btn-sm" id="btnExportSubmissionsExcel">${icon('download', 14)} Export Excel</button>
       <button class="btn btn-primary btn-sm" id="btnAddSubmission">${icon('plus', 14)} New Submission</button>

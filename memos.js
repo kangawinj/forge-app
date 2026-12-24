@@ -345,9 +345,6 @@ export function mountMemosView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('clipboard-check', 24)} Memo</div>
-    </div>
     <div class="card" id="memoCard"></div>
   `;
   editing = null;
@@ -370,6 +367,7 @@ function renderMemoList(){
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   card.innerHTML = `
     <div class="memo-toolbar">
+      <h1 class="page-title">Memo</h1>
       <input type="search" class="memo-search" id="memoSearch" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
       <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>

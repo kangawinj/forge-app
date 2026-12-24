@@ -341,11 +341,9 @@ export function mountProjectsView(){
   main.classList.remove('trials-a4-width');
   main.classList.add('main-wide');
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('folder', 24)} Projects</div>
-    </div>
     <div class="card">
       <div class="proj-actions-row" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:16px;">
+      <h1 class="page-title">Projects</h1>
       <button type="button" class="btn btn-sm" id="btnAssignProjectCodes" style="display:none;" title="Give the projects made before Project Codes existed their PJ-YYMM-NN code (in Request Date order)">Give Project Codes</button>
       <button class="btn btn-primary btn-sm" id="btnAddProject">${icon('plus', 14)} New Project</button>
       </div>

@@ -201,10 +201,13 @@ export function mountMaterialsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('book-open', 24)} Ingredient Library</div>
-    </div>
     <div class="card">
+      <div class="material-search" style="display:flex;gap:8px;align-items:center;">
+        <h1 class="page-title">Ingredient Library</h1>
+        <input type="text" id="materialSearchInput" placeholder="Search existing ingredients (Thai name / English name / code / vendor / usage notes)..." style="flex:1;">
+        <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
+      </div>
       <div class="material-add-form" id="materialAddForm" style="display:none;">
         <div class="card-title" id="materialFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Ingredient</div>
         <div class="grid-3">
@@ -296,11 +299,6 @@ export function mountMaterialsView(){
         <span class="ing-hint" id="materialFormError"></span>
       </div>
 
-      <div class="material-search" style="display:flex;gap:8px;align-items:center;">
-        <input type="text" id="materialSearchInput" placeholder="Search existing ingredients (Thai name / English name / code / vendor / usage notes)..." style="flex:1;">
-        <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
-      </div>
       <div style="overflow-x:auto;">
         <table class="material-table">
           <thead>

@@ -5243,7 +5243,7 @@
        printout meant for someone outside the system to mark by hand.
        Force full opacity so they print clearly either way. */
     .trial-testresult-radios input[type=radio]:disabled{opacity:1 !important;-webkit-appearance:radio !important;appearance:radio !important;}
-    .icon-btn, .part-toggle-btn, .material-search, .mu-translate-btn, .compare-section-eye-btn, .tree-formula-clipboard-btn{display:none !important;}
+    .icon-btn, .part-toggle-btn, .material-search > :not(.page-title), .mu-translate-btn, .compare-section-eye-btn, .tree-formula-clipboard-btn{display:none !important;}
     .part-block.collapsed .part-body{display:block !important;}
     .part-block{background:#fff !important;}
 
@@ -7682,3 +7682,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .compare-table.ssub-customs-read th, .compare-table.ssub-customs-read td{text-align:left;}
 .ssub-activity{margin:24px 0 0;font-size:13px;color:#5b6473;}
 @media print{.ssub-side, .ssub-head-actions{display:none !important;}.ssub-layout{display:block;}}
+/* The name of a page sits in the first row of its card, beside the search box and buttons */
+.page-title{flex:none;margin:0 12px 0 0;font-size:20px;line-height:1.3;font-weight:700;color:var(--primary-dark);}
+.proj-actions-row > .page-title, .ssub-toolbar > .page-title{margin-right:auto;}
+.reflist-tabs{margin-top:0;}
+.card > .page-title{margin-bottom:14px;}
+.compare-root-card > .main-header{align-items:center;margin-bottom:16px;}
+.compare-root-card > .main-header > .page-title{flex:0 1 auto;min-width:0;}
+@media (max-width:700px){
+  .page-title{flex:1 0 100% !important;margin-right:0;font-size:22px;}
+  .proj-actions-row > .page-title, .ssub-toolbar > .page-title{flex:1 1 auto !important;}
+}

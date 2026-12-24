@@ -31,10 +31,8 @@ export function mountSeriesMigrationView(){
   main.classList.remove('main-wide', 'trials-a4-width');
   dryRunReport = null;
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('git-branch', 24)} Recipe Series Migration</div>
-    </div>
     <div class="card">
+      <h1 class="page-title">Recipe Series Migration</h1>
       <div class="card-title">Find Recipe IDs</div>
       <p class="series-migration-help">
         The JSON mapping below needs each recipe's actual Firestore Document ID (not its name or code) —

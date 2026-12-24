@@ -59,10 +59,8 @@ export function mountRefListsView(){
   refListEditingId = null;
   refListSearch = '';
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('list', 24)} Reference Lists</div>
-    </div>
     <div class="card">
+      <h1 class="page-title">Reference Lists</h1>
       <div class="reflist-tabs">
         <button class="reflist-tab-btn active" data-key="customers">Company Directory</button>
         <button class="reflist-tab-btn" data-key="salesReps">Contact Directory</button>

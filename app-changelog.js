@@ -1084,6 +1084,7 @@ export const CHANGELOG = [
   { version: "3.0.1042", date: "2026-12-24", note: "Previews on a phone: Sample Submission, Packing List, Sample Invoice and Memo are shown as real sheets of paper instead of squeezed or cut off, with Enlarge to read them" },
   { version: "3.0.1043", date: "2026-12-24", note: "Print previews on an iPhone: text no longer grows and overlaps, and the table lines are back" },
   { version: "3.0.1044", date: "2026-12-24", note: "Sample Submissions on a computer: the list stays on the left with a search box, the chosen submission opens on the right as plain text with every field, and boxes appear only after Edit. The samples table keeps its design and all its columns. Excel, Packing List, Sample Invoice and Delete are under the three dots" },
+  { version: "3.0.1045", date: "2026-12-25", note: "Page names moved into the first row of the card, beside the search box and buttons, without the icon. Products and Ingredients: the add / edit form opens under that row" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

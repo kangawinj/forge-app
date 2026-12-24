@@ -249,10 +249,13 @@ export function mountProductsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="main-header">
-      <div class="section-title-display">${icon('package', 24)} Product List</div>
-    </div>
     <div class="card">
+      <div class="material-search" style="display:flex;gap:8px;align-items:center;">
+        <h1 class="page-title">Product List</h1>
+        <input type="text" id="productSearchInput" placeholder="Search products (name / code / sample code / type / factory)..." style="flex:1;">
+        <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
+      </div>
       <div class="material-add-form" id="productAddForm" style="display:none;">
         <div class="card-title" id="productFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Product</div>
         <div class="grid-3">
@@ -366,11 +369,6 @@ export function mountProductsView(){
         <span class="ing-hint" id="productFormError"></span>
       </div>
 
-      <div class="material-search" style="display:flex;gap:8px;align-items:center;">
-        <input type="text" id="productSearchInput" placeholder="Search products (name / code / sample code / type / factory)..." style="flex:1;">
-        <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
-      </div>
       <div style="overflow-x:auto;">
         <table class="material-table">
           <thead>
