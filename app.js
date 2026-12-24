@@ -521,6 +521,7 @@ function renderApp(){
   if(window.hideBootSplash) window.hideBootSplash();   // the loading screen in index.html: the app is up and knows which view to show
   document.getElementById('authScreen').classList.toggle('active', appView === 'auth');
   document.getElementById('pendingScreen').classList.toggle('active', appView === 'pending');
+  document.body.classList.toggle('in-app', appView === 'app');   // style.css: the menu down the left side, on a computer
   document.getElementById('appRoot').style.display = appView === 'app' ? 'grid' : 'none';
   document.getElementById('topNavbar').style.display = appView === 'app' ? 'flex' : 'none';
   const { name, initials } = accountDisplayFromEmail(currentUser?.email);
@@ -1495,6 +1496,7 @@ document.getElementById('importFile').addEventListener('change', e => {
 });
 document.getElementById('btnLogoutFromApp').addEventListener('click', goToAuth);
 document.getElementById('navbarBrand').addEventListener('click', () => guardNavigation(goHome));
+document.getElementById('btnNavHome').addEventListener('click', () => guardNavigation(goHome));
 document.getElementById('btnRecipesTab').addEventListener('click', () => guardNavigation(() => {
   mainFeatureView = 'recipesList';
   renderMain();
@@ -1613,6 +1615,9 @@ function applyStaticIcons(){
   prefixIcon('btnImportExcel', 'upload');
   prefixIcon('btnImport', 'upload');
   prefixIcon('btnLogoutFromApp', 'log-out');
+  Object.entries({ btnNavHome: 'home', btnOpenProjects: 'folder', btnRecipesTab: 'file-text', btnOpenTrials: 'flask-conical', btnOpenSampleSubmissionsTab: 'clipboard-check',
+    btnOpenMaterialLibSidebar: 'book-open', btnOpenProductsTab: 'package', btnOpenRefLists: 'list', btnOpenBdPricing: 'bar-chart', btnOpenMemos: 'pencil' })
+    .forEach(([id, name]) => { const el = document.getElementById(id); el.innerHTML = `${icon(name, 17)}<span>${el.textContent.trim()}</span>`; });
   const versionsTitle = document.querySelector('#versionsModalOverlay .modal-title');
   if(versionsTitle) versionsTitle.innerHTML = icon('clock') + ' ' + versionsTitle.textContent.trim();
   const productLogTitle = document.querySelector('#productLogModalOverlay .modal-title');

@@ -2137,9 +2137,8 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
       const jump = () => {
         const el = find();
         if(!el) return null;
-        const nav = document.querySelector('.top-navbar');
         const head = document.querySelector('#projectsList .proj-overview-table thead');
-        const pinned = (nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0) + (head ? head.offsetHeight : 0) + 6;
+        const pinned = pinnedBarHeight() + (head ? head.offsetHeight : 0) + 6;
         window.scrollBy(0, el.getBoundingClientRect().top - pinned);
         return el;
       };
@@ -4261,13 +4260,17 @@ let projListZoom = 1;      // zoom of the Projects by Status (List) table (Ctrl 
 let projListFull = false;  // the table's card fills the whole app window
 const ICON_PROJ_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand';
 const ICON_PROJ_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Collapse';
+// Height of the bar pinned across the top of the page. On a computer the menu runs down the left side, so nothing is pinned there.
+function pinnedBarHeight(){
+  const nav = document.querySelector('.top-navbar');
+  return nav && getComputedStyle(nav).display !== 'none' && nav.offsetWidth > window.innerWidth / 2 ? nav.offsetHeight : 0;
+}
 function projMuStickHeader(){
   const box = document.querySelector('.proj-mu-hscroll');
   const head = box?.querySelector('.proj-xl-header');
   if(!box || !head) return;
-  const nav = document.querySelector('.top-navbar');
   const full = box.closest('.proj-card-full');   // expanded: the headings stick to the top of that window, not under the navbar
-  const topEdge = full ? full.getBoundingClientRect().top : (nav && getComputedStyle(nav).display !== 'none' ? Math.max(0, nav.getBoundingClientRect().bottom) : 0);
+  const topEdge = full ? full.getBoundingClientRect().top : pinnedBarHeight();
   const r = box.getBoundingClientRect();
   const shift = Math.max(0, Math.min(topEdge - r.top, r.height - head.getBoundingClientRect().height - 60));
   head.style.transform = shift > 0 ? `translateY(${shift / projListZoom}px)` : '';   // the heading row sits inside the zoomed table, so its own pixels are zoomed too
@@ -4311,8 +4314,8 @@ function projMuRevealCell(cell){
     if(r.left < edge) scroll.scrollLeft -= edge - r.left;
     else if(r.right > s.right - 8) scroll.scrollLeft += r.right - (s.right - 8);
   }
-  const nav = document.querySelector('.top-navbar'), head = document.querySelector('.proj-xl-header');
-  const top = (nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0) + (head ? head.getBoundingClientRect().height : 0) + 6;
+  const head = document.querySelector('.proj-xl-header');
+  const top = pinnedBarHeight() + (head ? head.getBoundingClientRect().height : 0) + 6;
   const rr = cell.getBoundingClientRect();
   if(rr.top < top) window.scrollBy(0, rr.top - top);
   else if(rr.bottom > window.innerHeight - 34) window.scrollBy(0, rr.bottom - (window.innerHeight - 34));

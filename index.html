@@ -224,19 +224,28 @@
   <button class="mobile-sidebar-toggle" id="btnMobileSidebarToggle" aria-label="Open menu">☰</button>
   <div class="navbar-brand" id="navbarBrand" title="Home">
     <img class="navbar-brand-icon" src="Forge_Logo_Navy_Orange_Vector_Large.svg?v=2" alt="Forge logo">
+    <img class="navbar-brand-icon navbar-brand-icon-dark" src="Forge_Logo_White_Orange_Dark.svg?v=2" alt="">
     <span class="navbar-brand-title">Forge</span>
   </div>
   <div class="navbar-tabs">
+    <button type="button" class="nav-home" id="btnNavHome">Home</button>
+    <div class="nav-group"><span class="nav-group-name">Development</span>
     <button class="nav-tab" id="btnOpenProjects">Projects</button>
     <button class="nav-tab" id="btnRecipesTab">Recipes</button>
-    <button class="nav-tab" id="btnOpenMaterialLibSidebar">Ingredients</button>
-    <button class="nav-tab" id="btnOpenProductsTab">Products</button>
     <button class="nav-tab" id="btnOpenTrials">Sample Evaluation</button>
     <button class="nav-tab" id="btnOpenSampleSubmissionsTab">Sample Submissions</button>
-    <button class="nav-tab" id="btnOpenMemos">Memo</button>
+    </div>
+    <div class="nav-group"><span class="nav-group-name">Library</span>
+    <button class="nav-tab" id="btnOpenMaterialLibSidebar">Ingredients</button>
+    <button class="nav-tab" id="btnOpenProductsTab">Products</button>
     <button class="nav-tab" id="btnOpenRefLists">Reference Lists</button>
+    </div>
+    <div class="nav-group"><span class="nav-group-name">Commercial</span>
     <button class="nav-tab" id="btnOpenBdPricing" style="display:none;">BD Pricing</button>
+    <button class="nav-tab" id="btnOpenMemos">Memo</button>
+    </div>
   </div>
+  <button type="button" class="nav-mini-btn" id="btnNavMini">Collapse menu</button>
   <div class="navbar-right">
     <button type="button" class="phone-pages-btn" id="btnPhonePages" aria-expanded="false" aria-controls="phonePages"><span>Home</span></button>
     <div class="navbar-online-users" id="navbarOnlineUsers"></div>

@@ -138,3 +138,24 @@ if(tabs && openBtn && panel){
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !panel.hidden){ setPagesOpen(false); openBtn.focus(); } });
 }
 refresh();
+
+// ---- Menu down the left side (computers): full width, or icons only. Without a choice of your own it is icons only below 1300px. ----
+const miniBtn = document.getElementById('btnNavMini');
+if(tabs && miniBtn){
+  const narrow = window.matchMedia('(max-width:1299px)');
+  const choice = () => { try{ return localStorage.getItem('forgeNavMini'); }catch(e){ return null; } };
+  const apply = () => {
+    const saved = choice(), mini = saved === null ? narrow.matches : saved === '1';
+    document.body.classList.toggle('nav-mini', mini);
+    miniBtn.textContent = mini ? '' : 'Collapse menu';
+    miniBtn.setAttribute('aria-label', mini ? 'Expand menu' : 'Collapse menu');
+    [...tabs.querySelectorAll('.nav-tab, .nav-home')].forEach(t => { t.title = mini ? t.textContent.trim() : ''; });
+    window.dispatchEvent(new Event('resize'));   // tables that measure their width
+  };
+  miniBtn.addEventListener('click', () => {
+    try{ localStorage.setItem('forgeNavMini', document.body.classList.contains('nav-mini') ? '0' : '1'); }catch(e){}
+    apply();
+  });
+  narrow.addEventListener('change', apply);
+  apply();
+}

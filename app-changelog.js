@@ -1086,6 +1086,7 @@ export const CHANGELOG = [
   { version: "3.0.1044", date: "2026-12-24", note: "Sample Submissions on a computer: the list stays on the left with a search box, the chosen submission opens on the right as plain text with every field, and boxes appear only after Edit. The samples table keeps its design and all its columns. Excel, Packing List, Sample Invoice and Delete are under the three dots" },
   { version: "3.0.1045", date: "2026-12-25", note: "Page names moved into the first row of the card, beside the search box and buttons, without the icon. Products and Ingredients: the add / edit form opens under that row" },
   { version: "3.0.1046", date: "2026-12-25", note: "Slow connection: opening Forge no longer waits more than 3 seconds for the sign-in re-check, and the Excel / PDF / QR tools are fetched after the app has opened." },
+  { version: "3.0.1047", date: "2026-12-25", note: "On a computer the menu runs down the left side, grouped, and can be collapsed to icons; pages use the full width. Buttons, labels and cards have squarer corners, and cards a line instead of a shadow" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
