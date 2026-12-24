@@ -7571,3 +7571,27 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
   #submissionsList .part-header > .part-header-summary{flex:1 1 100%;margin:0;}
   #submissionsList .part-header > .btn{flex:1 1 28%;min-width:0;margin:0;padding-left:8px;padding-right:8px;justify-content:center;}
 }
+@media screen and (max-width:700px){
+  /* the page button replaces the tab bar and carries the name of the open page */
+  .top-navbar > .navbar-tabs{display:none;}
+  .top-navbar{height:56px;padding:0 12px;flex-wrap:nowrap;align-items:center;}
+  .navbar-right{min-width:0;}
+  .phone-pages-btn{min-width:0;font-size:15px;}
+  .phone-pages-btn > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .phone-pages-btn::after{flex:none;}
+  /* two quick taps press twice, they do not zoom; zooming with two fingers still works */
+  html, body, button, a, label, input, select, textarea{touch-action:manipulation;}
+  .phone-pages-btn, .phone-pages, .phone-page-item{-webkit-user-select:none;user-select:none;}
+}
+@media screen and (max-width:700px){
+  /* the small tables inside the Product and Ingredient forms: one block per row, two labelled boxes a line */
+  :is(.pf-composition-table, #subIngredientsTable), :is(.pf-composition-table, #subIngredientsTable) > tbody{display:block;width:100%;min-width:0;}
+  :is(.pf-composition-table, #subIngredientsTable) > thead{display:none;}
+  :is(.pf-composition-table, #subIngredientsTable) > tbody > tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  :is(.pf-composition-table, #subIngredientsTable) > tbody > tr > td{display:block;width:auto;min-width:0;padding:0;border:0;text-align:left;}
+  :is(.pf-composition-table, #subIngredientsTable) > tbody > tr > td[colspan]{grid-column:1 / -1;}
+  :is(.pf-composition-table, #subIngredientsTable) td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:12px;color:var(--text-dim);}
+  :is(.pf-composition-table, #subIngredientsTable) td[data-empty]{display:none;}
+  :is(.pf-composition-table, #subIngredientsTable) :is(input, select){width:100%;min-height:44px;}
+  :is(.pf-composition-table, #subIngredientsTable) .icon-btn{min-width:44px;min-height:44px;}
+}

@@ -1,9 +1,9 @@
 // Phone layout helpers (screens up to 700px). The rules themselves are in style.css, under "Phone".
 // 1. List tables become cards: every cell carries its own column heading (data-label), so nothing is left off-screen.
 // 2. A table that still scrolls sideways says so.
-// 3. "Pages" opens the whole menu at once instead of sliding along the tab bar.
+// 3. One button in the top bar takes the place of the tab bar: it shows the name of the open page and lists every page.
 const PHONE = window.matchMedia('(max-width:700px)');
-const CARD_TABLES = '.material-table, .dash-projects-table, .proj-overview-table, .ssub-sample-grid, .ssub-customs-table, .memo-table, .flavor-table-edit';
+const CARD_TABLES = '.material-table, .dash-projects-table, .proj-overview-table, .ssub-sample-grid, .ssub-customs-table, .memo-table, .flavor-table-edit, .pf-composition-table, #subIngredientsTable';
 
 function headingText(th){
   return (th.querySelector('.proj-th-label') || th).textContent.trim();
@@ -107,17 +107,33 @@ function setPagesOpen(open){
   panel.hidden = !open;
   openBtn.setAttribute('aria-expanded', String(open));
   if(!open) return;
-  panel.replaceChildren(...[...tabs.querySelectorAll('.nav-tab')].filter(t => getComputedStyle(t).display !== 'none').map(tab => {
+  const home = document.getElementById('navbarBrand');
+  const pages = [...tabs.querySelectorAll('.nav-tab')].filter(t => getComputedStyle(t).display !== 'none');
+  const atHome = !pages.some(t => t.classList.contains('active'));
+  panel.replaceChildren(...[home, ...pages].map(tab => {
     const item = document.createElement('button');
     item.type = 'button';
-    item.className = 'phone-page-item' + (tab.classList.contains('active') ? ' active' : '');
-    item.textContent = tab.textContent.trim();
+    item.className = 'phone-page-item' + ((tab === home ? atHome : tab.classList.contains('active')) ? ' active' : '');
+    item.textContent = tab === home ? 'Home' : tab.textContent.trim();
     item.addEventListener('click', () => { setPagesOpen(false); tab.click(); });
     return item;
   }));
 }
+function showPageName(){
+  const name = tabs.querySelector('.nav-tab.active')?.textContent.trim() || 'Home';
+  if(openBtn.firstElementChild.textContent !== name) openBtn.firstElementChild.textContent = name;
+  openBtn.setAttribute('aria-label', `Open another page (now on ${name})`);
+}
 if(tabs && openBtn && panel){
-  openBtn.addEventListener('click', e => { e.stopPropagation(); setPagesOpen(panel.hidden); });
+  showPageName();
+  new MutationObserver(showPageName).observe(tabs, { attributes: true, attributeFilter: ['class'], subtree: true });
+  let openedAt = 0;
+  openBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if(!panel.hidden && Date.now() - openedAt < 450) return;     // a double tap: leave the list open
+    setPagesOpen(panel.hidden);
+    openedAt = Date.now();
+  });
   document.addEventListener('click', e => { if(!panel.hidden && !panel.contains(e.target)) setPagesOpen(false); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !panel.hidden){ setPagesOpen(false); openBtn.focus(); } });
 }

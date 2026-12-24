@@ -1,91 +1,183 @@
-const VERSION = "forge-pwa-v3.0.1026";
-const CACHE = "forge-static-v1";      // change the number to make every device drop what it saved
+const VERSION = "forge-pwa-v3.0.1041";
 
+// The app's own files (pages, scripts, styles, images) are kept on the device as one complete set, so a weak connection
+// never makes the page wait. Every time a page is opened the whole set is compared with the server in the background. A new
+// version is collected into a set of its own; only when every file of it has arrived is it marked ready, and the next
+// time a page opens it is used as a whole. If the connection drops half way, the set in use is left exactly as it was,
+// so old and new files are never mixed.
+// Nothing else is touched: Firestore / sign-in traffic, uploads and the calendar feed always go straight to the network,
+// so recipes and accounts are never served from a saved copy.
+const SET = "forge-set-";
+const LIBS = "forge-libs-v1";        // Firebase / library files: fixed, versioned addresses, so a saved copy never goes stale
+const META = "forge-meta";           // remembers which set is in use and which one is ready
+const FIXED_HOSTS = [
+  /^https:\/\/www\.gstatic\.com\/firebasejs\//,
+  /^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\//
+];
+const PAGE = /(\/|\.html)$/;
+const FIRST = ["/", "/app-changelog.js"];     // read before and after collecting: if they changed meanwhile, a new release went out half way
+
+/* ---------- which set is in use ---------- */
+async function getMeta(name){
+  const r = await (await caches.open(META)).match("/__" + name);
+  return r ? r.text() : null;
+}
+async function setMeta(name, value){
+  const meta = await caches.open(META);
+  if(value === null) await meta.delete("/__" + name);
+  else await meta.put("/__" + name, new Response(value));
+}
+async function dropUnusedSets(alsoKeep){
+  const keep = [LIBS, META, await getMeta("active"), await getMeta("ready"), alsoKeep];
+  await Promise.all((await caches.keys()).filter(k => !keep.includes(k)).map(k => caches.delete(k)));
+}
+async function useReadySet(){
+  const ready = await getMeta("ready");
+  if(!ready) return;
+  if(await caches.has(ready)) await setMeta("active", ready);
+  await setMeta("ready", null);
+  await dropUnusedSets();
+}
+
+/* ---------- collecting a complete set ---------- */
+// one address per file: a page is the same file whatever follows the "?", and "/index.html" is "/"
+function keyFor(address){
+  const url = new URL(address, self.location.origin);
+  url.hash = "";
+  if(PAGE.test(url.pathname)) url.search = "";
+  if(url.pathname === "/index.html") url.pathname = "/";
+  return url.href;
+}
+function isOwnFile(url){
+  return url.origin === self.location.origin && !url.pathname.startsWith("/calendarFeed") && !url.pathname.startsWith("/__/") && url.pathname !== "/sw.js";
+}
+async function sameFile(a, b){
+  if(!a || !b) return false;
+  const ea = a.headers.get("etag"), eb = b.headers.get("etag");
+  if(ea && eb) return ea === eb;
+  const [x, y] = await Promise.all([a.clone().text(), b.clone().text()]);
+  return x === y;
+}
+async function newest(address){
+  const res = await fetch(address, { cache: "no-cache" });
+  if(res.status === 404) return null;                       // the file is no longer part of the app
+  if(!res.ok) throw new Error(res.status + " " + address);
+  return res;
+}
+function filesNamedIn(html){
+  return [...html.matchAll(/(?:href|src)="([^"#]+)"/g)].map(m => m[1]).filter(a => /\.(js|css|svg|png|ico|webmanifest)(\?|$)/.test(a))
+    .map(a => new URL(a, self.location.origin)).filter(isOwnFile).map(u => keyFor(u.href));
+}
+// Fetches every file of the app into the set `name`. Returns whether anything differs from the set `current`; throws when a file could not be fetched.
+async function collect(name, current, known){
+  const target = await caches.open(name);
+  const old = current ? await caches.open(current) : null;
+  const before = await Promise.all(FIRST.map(newest));
+  const home = before[0];
+  if(!home) throw new Error("no start page");
+  const list = [...new Set([...FIRST.map(keyFor), ...filesNamedIn(await home.clone().text()), ...known.map(keyFor)])];
+  let changed = false;
+  const queue = [...list];
+  const worker = async () => {
+    for(let address; (address = queue.shift()); ){
+      const res = await newest(address);
+      const saved = old ? await old.match(address, { ignoreVary: true }) : null;
+      if(!res){ if(saved) changed = true; continue; }
+      if(!(await sameFile(saved, res))) changed = true;
+      await target.put(address, res);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  const after = await Promise.all(FIRST.map(newest));
+  for(let i = 0; i < FIRST.length; i++){
+    const kept = await target.match(keyFor(FIRST[i]), { ignoreVary: true });
+    if(!(await sameFile(before[i], after[i])) || !(await sameFile(kept, after[i]))) throw new Error("a new release went out while collecting");
+  }
+  return changed;
+}
+
+let checking = null;
+function checkForNewVersion(){
+  return checking ||= (async () => {
+    const active = await getMeta("active");
+    if(!active) return;
+    const name = SET + Date.now();
+    try{
+      await dropUnusedSets(name);
+      const known = (await (await caches.open(active)).keys()).map(r => r.url);
+      if(await collect(name, active, known)){
+        await setMeta("ready", name);
+        (await self.clients.matchAll({ type: "window" })).forEach(c => c.postMessage({ type: "UPDATE_READY" }));
+      }
+    }catch(e){ /* no or weak connection: keep the set in use, try again the next time a page opens */ }
+    await dropUnusedSets();
+  })().finally(() => { checking = null; });
+}
+
+/* ---------- life cycle ---------- */
 self.addEventListener("install", event => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil((async () => {
+    const name = SET + Date.now();
+    const known = [], libs = await caches.open(LIBS);
+    for(const k of await caches.keys()){                      // files the earlier versions of this worker saved
+      if(!k.startsWith("forge-static")) continue;
+      const old = await caches.open(k);
+      for(const req of await old.keys()){
+        if(new URL(req.url).origin === self.location.origin){ if(isOwnFile(new URL(req.url))) known.push(req.url); }
+        else await libs.put(req, await old.match(req));
+      }
+    }
+    const active = await getMeta("active");
+    if(active) (await (await caches.open(active)).keys()).forEach(r => known.push(r.url));
+    try{ await collect(name, null, known); }
+    catch(e){ await caches.delete(name); throw e; }            // not complete: the worker in use stays, the browser tries again later
+    await setMeta("ready", name);
+    await self.skipWaiting();
+  })());
 });
-
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await useReadySet();
+    await dropUnusedSets();
     await self.clients.claim();
   })());
 });
 
-// The app's own files (pages, scripts, styles, images) are kept after every successful load. A saved copy is shown at
-// once (so a weak connection never makes the page wait) while the newest copy is fetched in the background and saved for
-// the next open; when that newest copy differs, open pages are told ("UPDATE_READY") so they can offer a refresh. A file
-// with no saved copy yet is simply fetched from the network. The Firebase and library files come from fixed,
-// versioned addresses, so those are simply served from the saved copy once they have been fetched once.
-// Nothing else is touched: Firestore / sign-in traffic, uploads and the calendar feed always go straight to the network,
-// so recipes and accounts are never served from a saved copy.
-const FIXED_HOSTS = [
-  [/^https:\/\/www\.gstatic\.com\/firebasejs\//, true],
-  [/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\//, true]
-];
-
+/* ---------- answering ---------- */
 self.addEventListener("fetch", event => {
   const req = event.request;
   if(req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
-  if(url.origin === self.location.origin){
-    if(url.pathname.startsWith("/calendarFeed") || url.pathname.startsWith("/__/")) return;
-    event.respondWith(networkFirst(event, req));
-    return;
-  }
-  if(FIXED_HOSTS.some(([re]) => re.test(req.url))) event.respondWith(cacheFirst(event, req));
+  if(isOwnFile(url)) event.respondWith(ownFile(event, req));
+  else if(FIXED_HOSTS.some(re => re.test(req.url))) event.respondWith(library(event, req));
 });
-
-async function store(cache, req, res){
-  if(res && (res.ok || res.type === "opaque")) { try{ await cache.put(req, res.clone()); }catch(e){ /* storage full: just skip */ } }
-  return res;
+async function ownFile(event, req){
+  const opening = req.mode === "navigate";
+  try{
+    if(opening) await useReadySet();
+    const active = await getMeta("active");
+    if(active){
+      const set = await caches.open(active);
+      const key = keyFor(req.url);
+      const saved = await set.match(key, { ignoreVary: true });
+      if(opening) event.waitUntil(checkForNewVersion());
+      if(saved) return saved;
+      const res = await fetch(req);
+      if(res.ok && !res.redirected) event.waitUntil(set.put(key, res.clone()).catch(() => {}));
+      return res;
+    }
+  }catch(e){ /* the saved files cannot be read: use the network */ }
+  return fetch(req);
 }
-let updateAnnounced = false;
-function announceUpdate(){
-  if(updateAnnounced) return;
-  updateAnnounced = true;
-  self.clients.matchAll({ type: "window" }).then(list => list.forEach(c => c.postMessage({ type: "UPDATE_READY" })));
-}
-async function sameFile(a, b){
-  const ea = a.headers.get("etag"), eb = b.headers.get("etag");
-  if(ea && eb) return ea === eb;
-  const la = a.headers.get("last-modified"), lb = b.headers.get("last-modified");
-  if(la && lb) return la === lb;
-  try{    // no validators on the files: compare the contents
-    const [x, y] = await Promise.all([a.clone().text(), b.clone().text()]);
-    return x === y;
-  }catch(e){ return true; }
-}
-async function networkFirst(event, req){
-  const cache = await caches.open(CACHE);
-  const saved = await cache.match(req);
-  if(!saved){
-    const res = await fetch(req);
-    event.waitUntil(store(cache, req, res.clone()));
-    return res;
-  }
-  // saved copy now; refresh it for the next open
-  const old = saved.clone();
-  event.waitUntil(fetch(req, { cache: "no-cache" }).then(async res => {
-    if(!res.ok) return;
-    const changed = /\.(js|css|html|json)$|\/$/.test(new URL(req.url).pathname) && !(await sameFile(old, res));
-    await store(cache, req, res.clone());
-    if(changed) announceUpdate();
-  }).catch(() => {}));
-  return saved;
-}
-async function cacheFirst(event, req){
-  const cache = await caches.open(CACHE);
+async function library(event, req){
+  const cache = await caches.open(LIBS);
   const saved = await cache.match(req);
   if(saved) return saved;
   const res = await fetch(req);
-  event.waitUntil(store(cache, req, res.clone()));
+  if(res.ok || res.type === "opaque") event.waitUntil(cache.put(req, res.clone()).catch(() => {}));
   return res;
 }
 
 self.addEventListener("message", event => {
-  if (event.data === "GET_VERSION") {
-    event.source?.postMessage({ type: "SW_VERSION", version: VERSION });
-  }
+  if(event.data === "GET_VERSION") event.source?.postMessage({ type: "SW_VERSION", version: VERSION });
 });

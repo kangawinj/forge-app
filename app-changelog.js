@@ -1080,6 +1080,7 @@ export const CHANGELOG = [
   { version: "3.0.1038", date: "2026-12-24", note: "Phone layout (designed on an iPhone 18 Pro): Ingredients, Products, Projects, Memo and Sample Submissions show as cards with every field labelled, a Pages button opens the whole menu, the notification bell is back, long read-only texts are shown in full, forms use one or two boxes a line, and tables that still slide sideways say so" },
   { version: "3.0.1039", date: "2026-12-24", note: "BD Pricing is now in English (built-in channel and scenario names in earlier drafts are shown in English too; names people typed stay as typed). Sample Submissions on a phone: Edit, Print and Excel sit on one line" },
   { version: "3.0.1040", date: "2026-12-24", note: "Products and Ingredients: each row shows only Edit. Copy as new and Delete appear in the form after pressing Edit." },
+  { version: "3.0.1041", date: "2026-12-24", note: "Phone: the tab bar is gone; one button shows the name of the open page and lists every page, and two quick taps no longer zoom. Updates: a new version is now collected completely before it is used, so old and new files are never mixed" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
