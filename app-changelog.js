@@ -1094,6 +1094,7 @@ export const CHANGELOG = [
   { version: "3.0.1052", date: "2026-12-25", note: "Projects > Monthly updates shows every column again, as before; Months only is a button for the shorter reading view" },
   { version: "3.0.1053", date: "2026-12-25", note: "Recipes: Recipe Overview now lists the allergens of the whole recipe, taken from the Ingredient Library, with the ingredients each one comes from and a warning for ingredients that have no allergen information yet." },
   { version: "3.0.1054", date: "2026-12-25", note: "Projects: one tidy bar above the list. Priority, Category and PD are together under Filter, what is filtered shows as chips with an x, Go to jumps to the details or any month, and zoom, full window, review ticks and month columns are under More" },
+  { version: "3.0.1055", date: "2026-12-25", note: "Home: a new Sample follow-up card lists sample submissions presented 7 days ago or more with no customer comment written in, with Open and Followed up buttons." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

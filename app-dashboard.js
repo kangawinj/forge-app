@@ -25,6 +25,7 @@ import { trials, trialExpandedIds, renderTrialsList } from './trials.js';
 // Circular import back from the Home Calendar split out below -- safe,
 // same pattern proven throughout this session's other splits.
 import { computeCalendarEvents, calStepView, renderCalendarCardHtml } from './app-dashboard-calendar.js';
+import { homeAlertsHtml } from './home-alerts.js';
 
 /* ---------- Main render ---------- */
 /* Groups items by keyFn into descending counts, keeping only the top
@@ -615,6 +616,8 @@ export function renderDashboardHome(){
       </div>
 
       ${renderCalendarCardHtml(homeCalendarViewDate, computeCalendarEvents())}
+
+      <div id="homeAlerts">${homeAlertsHtml()}</div>
 
       <div class="dash-row">
         <div class="dash-card" id="needsAttentionCard">

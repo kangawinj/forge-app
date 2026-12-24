@@ -23,6 +23,7 @@ import { submissionDirReady, submissionDirIfGranted, saveSubmissionToDrive, pull
 import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-docs.js';
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
+import { refreshHomeAlerts } from './home-alerts.js';
 import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, wireMoreMenu } from './sampleSubmissions-read.js';
 
 let submissions = [];
@@ -202,6 +203,14 @@ function askToEdit(onEdit){
 function renderSideList(){
   const list = document.getElementById('ssubSideList');
   if(list) list.innerHTML = sideListHtml(submissions, { selectedId: submissionSelectedId, editingId: submissionEditingId, search: submissionSearch });
+}
+
+// open one submission (from the Home page or the search)
+export function showSubmission(id){
+  submissionSelectedId = id;
+  submissionExpandedIds.add(id);
+  renderSubmissionsList();
+  document.querySelector(`.part-block[data-submission-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' });
 }
 
 export function renderSubmissionsList(){
@@ -993,7 +1002,7 @@ export function attachSampleSubmissionsListener(){
   unsubscribeSubmissions = onSnapshot(sampleSubmissionsCol, snapshot => {
     submissions = snapshot.docs.map(d => d.data());
     submissionsLoaded = true;
-    if(mainFeatureView !== 'sampleSubmissions') return;
+    if(mainFeatureView !== 'sampleSubmissions'){ refreshHomeAlerts(); return; }
     // Every keystroke in the Product box saves the submission, and that save comes straight back through this listener --
     // rebuilding the list then replaced the box mid-typing (one character, then the cursor was gone). While a field of the list
     // has focus the page already shows what was typed, so the rebuild is skipped.
