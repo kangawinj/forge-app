@@ -214,6 +214,7 @@
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
 <nav class="top-navbar" id="topNavbar">
+  <div class="phone-pages" id="phonePages" hidden></div>
   <button class="mobile-sidebar-toggle" id="btnMobileSidebarToggle" aria-label="Open menu">☰</button>
   <div class="navbar-brand" id="navbarBrand" title="Home">
     <img class="navbar-brand-icon" src="Forge_Logo_Navy_Orange_Vector_Large.svg?v=2" alt="Forge logo">
@@ -231,6 +232,7 @@
     <button class="nav-tab" id="btnOpenBdPricing" style="display:none;">BD Pricing</button>
   </div>
   <div class="navbar-right">
+    <button type="button" class="phone-pages-btn" id="btnPhonePages" aria-expanded="false" aria-controls="phonePages">Pages</button>
     <div class="navbar-online-users" id="navbarOnlineUsers"></div>
     <div class="navbar-notifications" id="navbarNotifications">
       <button class="navbar-icon-btn" id="btnNavbarNotifications" title="Notifications">🔔</button>
@@ -737,6 +739,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async crossorigin="anonymous"></script>
 <script type="module" src="app.js"></script>
 <script type="module" src="attach-notes.js"></script>
+<script type="module" src="phone.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
     const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);

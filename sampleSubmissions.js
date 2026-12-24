@@ -292,7 +292,7 @@ export function renderSubmissionsList(){
           <div style="grid-column:span 2;">${headerField('Reason for export (blank = FREE SAMPLES - NO COMMERCIAL VALUE)', 'exportReason')}</div>
         </div>
         <div style="overflow-x:auto;margin-top:8px;">
-          <table class="compare-table">
+          <table class="compare-table ssub-customs-table">
             <thead><tr><th>No.</th><th>Sample ID</th><th>Product</th><th>Qty (bags)</th><th>Unit value for customs (per bag)</th></tr></thead>
             <tbody>${ms.samples.map((row, idx) => `
               <tr data-sample-id="${escapeHtml(row.id)}">

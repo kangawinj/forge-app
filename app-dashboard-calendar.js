@@ -125,7 +125,7 @@ function renderCalMonthGrid(viewDate, eventsByDate, todayStr){
     `;
   }
   return `
-    <div class="cal-dow-row">${CAL_DOW_NAMES.map(n => `<div class="cal-dow">${n}</div>`).join('')}</div>
+    <div class="cal-dow-row">${CAL_DOW_NAMES.map(n => `<div class="cal-dow">${n.slice(0, 3)}<span class="cal-dow-rest">${n.slice(3)}</span></div>`).join('')}</div>
     <div class="cal-grid">${cellsHtml}</div>
   `;
 }
@@ -148,7 +148,7 @@ function renderCalWeekGrid(viewDate, eventsByDate, todayStr){
     `;
   }
   return `
-    <div class="cal-dow-row">${CAL_DOW_NAMES.map(n => `<div class="cal-dow">${n}</div>`).join('')}</div>
+    <div class="cal-dow-row">${CAL_DOW_NAMES.map(n => `<div class="cal-dow">${n.slice(0, 3)}<span class="cal-dow-rest">${n.slice(3)}</span></div>`).join('')}</div>
     <div class="cal-grid cal-grid-week">${cellsHtml}</div>
   `;
 }

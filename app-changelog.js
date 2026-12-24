@@ -1077,6 +1077,7 @@ export const CHANGELOG = [
   { version: "3.0.1035", date: "2026-12-24", note: "Home, Task Tracking: overdue tasks use the full width, most days late first. Tasks of cancelled projects move to a Ready to close list. Needs Attention is grouped by what to do first, and every item can be opened." },
   { version: "3.0.1036", date: "2026-12-24", note: "Activities, Monthly Updates, Task Tracking, the calendar and status names show English only. The Thai and Japanese text stays saved: point at a text to see it all, or open Edit." },
   { version: "3.0.1037", date: "2026-12-24", note: "Log In page: labels on the left, clearer boxes, larger buttons and a show-password button; Sign Up is a link under the form." },
+  { version: "3.0.1038", date: "2026-12-24", note: "Phone layout (designed on an iPhone 18 Pro): Ingredients, Products, Projects, Memo and Sample Submissions show as cards with every field labelled, a Pages button opens the whole menu, the notification bell is back, long read-only texts are shown in full, forms use one or two boxes a line, and tables that still slide sideways say so" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
