@@ -209,7 +209,7 @@ export function renderSubmissionsList(){
     const formNoField = `
       <div class="field" style="margin-bottom:0;">
         <label>Form No.</label>
-        <input type="text" value="${escapeHtml(ms.formNo || 'ระบบจะออกเลขอัตโนมัติ')}" readonly ${ms.formNo ? '' : 'style="color:var(--text-dim);font-style:italic;"'}>
+        <input type="text" value="${escapeHtml(ms.formNo || 'Assigned automatically')}" readonly ${ms.formNo ? '' : 'style="color:var(--text-dim);font-style:italic;"'}>
       </div>
     `;
     // Docs Request -- a checklist (see blankDocs/normalizeDocs) instead of

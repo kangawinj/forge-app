@@ -16,7 +16,7 @@
 // Reverse (budget) direction: max base cost = price * (1 - o - m) - F.
 
 export const TIER_KEYS = ['factory', 'company', 'customer'];
-export const TIER_LABELS = { factory: 'โรงงาน', company: 'บริษัท', customer: 'ลูกค้า' };
+export const TIER_LABELS = { factory: 'Factory', company: 'Company', customer: 'Customer' };
 
 export const isNum = v => typeof v === 'number' && isFinite(v);
 // Tiny epsilons so 28.600000000000001 style float noise can never push a
@@ -53,31 +53,31 @@ export function tierAdjustments(extras, tierKey){
 // leave no room for profit.
 export function calcTier({ base, fixed, oPct, mPct, wPct = null, step }){
   const errors = [];
-  if(!isNum(base)) errors.push('ยังไม่มีต้นทุนตั้งต้น');
-  else if(base < 0) errors.push('ต้นทุนตั้งต้นต้องไม่ติดลบ');
-  if(!isNum(fixed) || fixed < 0) errors.push('ค่าใช้จ่ายเพิ่มเติมต้องเป็นตัวเลขที่ไม่ติดลบ');
-  if(!isNum(oPct) || oPct < 0) errors.push('ค่าใช้จ่าย % ต้องเป็นตัวเลขที่ไม่ติดลบ');
+  if(!isNum(base)) errors.push('No starting cost yet');
+  else if(base < 0) errors.push('Starting cost cannot be negative');
+  if(!isNum(fixed) || fixed < 0) errors.push('Extra costs must be a number of 0 or more');
+  if(!isNum(oPct) || oPct < 0) errors.push('Expenses % must be a number of 0 or more');
   let m = mPct, derivedM = false;
   if(wPct != null){
     if(!isNum(wPct) || wPct <= 0 || wPct >= 100){
-      errors.push('สัดส่วนต้นทุน % ของราคาขาย ต้องมากกว่า 0 และน้อยกว่า 100');
+      errors.push('Cost share % of selling price must be above 0 and below 100');
     }else if(!errors.length){
       if(base <= 0){
-        errors.push('ต้นทุนตั้งต้นต้องมากกว่า 0 จึงจะกำหนดเป็น % ของราคาขายได้');
+        errors.push('Starting cost must be above 0 before it can be set as a % of selling price');
       }else{
         m = 100 * (1 - oPct / 100 - (wPct / 100) * (base + fixed) / base);
         derivedM = true;
         if(m < -1e-9){
           const maxW = (1 - oPct / 100) * base / (base + fixed) * 100;
-          errors.push(`สัดส่วนต้นทุน ${wPct}% + ค่าใช้จ่ายสูงเกินกว่าจะเหลือกำไร — สัดส่วนต้นทุนต้องไม่เกิน ${(Math.floor(maxW * 100) / 100)}% หรือลดค่าใช้จ่าย`);
+          errors.push(`Cost share ${wPct}% plus expenses leaves no profit. Keep the cost share at or below ${(Math.floor(maxW * 100) / 100)}%, or lower the expenses`);
         }
         if(m < 0) m = 0;
       }
     }
   }else if(!isNum(mPct) || mPct < 0){
-    errors.push('กำไรเป้าหมาย % ต้องเป็นตัวเลขที่ไม่ติดลบ');
+    errors.push('Target profit % must be a number of 0 or more');
   }
-  if(!errors.length && oPct + m >= 100) errors.push('ค่าใช้จ่าย % + กำไรเป้าหมาย % ต้องน้อยกว่า 100%');
+  if(!errors.length && oPct + m >= 100) errors.push('Expenses % + target profit % must be below 100%');
   if(errors.length) return { ok: false, errors };
   const o = oPct / 100, mm = m / 100;
   const raw = (base + fixed) / (1 - o - mm);
@@ -104,7 +104,7 @@ export function calcChain(scenario, materialCost, step){
     else base = prev && prev.ok ? prev.price : null;
     let res;
     if(i > 0 && !(prev && prev.ok)){
-      res = { ok: false, errors: ['แก้ลำดับก่อนหน้าให้คำนวณได้ก่อน'] };
+      res = { ok: false, errors: ['Fix the tier before this one first'] };
     }else{
       res = calcTier({ base, fixed: adj.fixed, oPct: oBase + adj.pct, mPct: mBase, wPct: isNum(t.w) ? t.w : null, step });
     }

@@ -7563,3 +7563,11 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
   .ssub-grid4 > .field:has([data-field="customer"]){grid-column:1 / -1 !important;}
 }
 @media print{ .phone-sort-btn, .phone-pages-btn, .phone-pages{display:none !important;} }
+@media screen and (max-width:700px){
+  /* a submission: number and customer beside the arrow, then the date, then Edit / Print / Excel on one line */
+  #submissionsList .part-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  #submissionsList .part-header > .part-toggle-btn{flex:0 0 36px;height:36px;margin:0;}
+  #submissionsList .part-header > .part-toggle-btn + span{flex:1 1 calc(100% - 52px);min-width:0;overflow-wrap:anywhere;}
+  #submissionsList .part-header > .part-header-summary{flex:1 1 100%;margin:0;}
+  #submissionsList .part-header > .btn{flex:1 1 28%;min-width:0;margin:0;padding-left:8px;padding-right:8px;justify-content:center;}
+}

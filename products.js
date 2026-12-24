@@ -365,7 +365,7 @@ export function mountProductsView(){
         <div class="field">
           <label>16. Cooking Instruction</label>
           <input type="text" id="pf-cookingMethodPick" list="cookingMethodDatalist" placeholder="Pick a Cooking Method (Reference Lists) to fill in its Steps below" style="margin-bottom:6px;">
-          <textarea id="pf-cookingInstruction" rows="2" placeholder="e.g. ต้มในน้ำเดือด 10-15 นาที โดยไม่ต้องละลายสินค้า"></textarea>
+          <textarea id="pf-cookingInstruction" rows="2" placeholder="e.g. Boil from frozen for 10-15 minutes, no thawing needed"></textarea>
         </div>
         <div class="field">
           <label>17. Composition (Approx.)</label>

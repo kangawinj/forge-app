@@ -15,11 +15,21 @@ import { computeRecipeOverviewData } from './recipes-excel.js';
 import { TIER_KEYS, TIER_LABELS, isNum, calcChain, calcReverse } from './bd-pricing-calc.js';
 
 const DRAFT_KEY = 'forge_bdWorkspaceDraft';
-const CHANNELS = ['ร้านอาหาร', 'ค้าปลีก / ซูเปอร์มาร์เก็ต', 'Food Service', 'ส่งออก', 'ออนไลน์', 'อื่นๆ'];
+const CHANNELS = ['Restaurant', 'Retail / Supermarket', 'Food Service', 'Export', 'Online', 'Other'];
+// Drafts and proposals saved while this page was in Thai carry these built-in values: show them in English. Names people typed stay as typed.
+const OLD_THAI_VALUES = {
+  'ร้านอาหาร': 'Restaurant', 'ค้าปลีก / ซูเปอร์มาร์เก็ต': 'Retail / Supermarket', 'ส่งออก': 'Export', 'ออนไลน์': 'Online', 'อื่นๆ': 'Other',
+  'ราคาปกติ': 'Standard price', 'ราคาต่อรอง': 'Negotiated price', 'ยอดสั่งซื้อสูง': 'High volume'
+};
+function inEnglish(w){
+  w.channel = OLD_THAI_VALUES[w.channel] || w.channel;
+  w.scenarios.forEach(s => { s.name = OLD_THAI_VALUES[s.name] || s.name; });
+  return w;
+}
 const CURRENCIES = ['THB', 'USD', 'JPY', 'CNY', 'EUR'];
 const STEP_OPTIONS = [
   { v: 0.05, l: '0.05' }, { v: 0.01, l: '0.01' }, { v: 0.1, l: '0.10' },
-  { v: 0.5, l: '0.50' }, { v: 1, l: '1.00' }, { v: 0, l: 'ไม่ปัดเศษ' }
+  { v: 0.5, l: '0.50' }, { v: 1, l: '1.00' }, { v: 0, l: 'No rounding' }
 ];
 const TIER_ICONS = { factory: '1', company: '2', customer: '3' };
 
@@ -44,7 +54,7 @@ function blankScenario(name){
   };
 }
 function blankWorkspace(){
-  const scenarios = [blankScenario('ราคาปกติ'), blankScenario('ราคาต่อรอง'), blankScenario('ยอดสั่งซื้อสูง')];
+  const scenarios = [blankScenario('Standard price'), blankScenario('Negotiated price'), blankScenario('High volume')];
   return {
     customer: '', project: '', recipeId: '', channel: CHANNELS[0],
     currency: 'THB', exchangeRate: null, servingG: null,
@@ -91,16 +101,16 @@ function materialInfo(sc){
   if(!recipe) return { cost: null, source: 'none', warns };
   const ov = computeRecipeOverviewData(recipe);
   if(!ov.hasCost){
-    warns.push('สูตรนี้ยังไม่มีราคาวัตถุดิบ — ยังคำนวณต้นทุนอัตโนมัติไม่ได้');
+    warns.push('This recipe has no ingredient prices yet, so its cost cannot be calculated');
     return { cost: null, source: 'recipe', warns };
   }
-  if(ov.costSuffix === '*') warns.push('วัตถุดิบบางรายการยังไม่มีราคา — ต้นทุนรวมยังไม่ครบ (ต่ำกว่าความเป็นจริง)');
+  if(ov.costSuffix === '*') warns.push('Some ingredients have no price yet, so the total cost is incomplete (lower than the real cost)');
   if(!(isNum(ws.servingG) && ws.servingG > 0)){
-    return { cost: null, source: 'recipe', warns: [...warns, 'ใส่ขนาด Serving (กรัม) เพื่อคำนวณต้นทุนต่อ Serving'] };
+    return { cost: null, source: 'recipe', warns: [...warns, 'Enter the serving size (g) to calculate the cost per serving'] };
   }
   const thb = (ov.totalCost / ov.totalRecipeWeight) * ws.servingG;
   if(ws.currency !== 'THB'){
-    if(!rateOk()) return { cost: null, source: 'recipe', warns: [...warns, 'ยังไม่ได้ใส่อัตราแลกเปลี่ยน จึงแปลงต้นทุนเป็นสกุลเงินนี้ไม่ได้'] };
+    if(!rateOk()) return { cost: null, source: 'recipe', warns: [...warns, 'No exchange rate yet, so the cost cannot be converted to this currency'] };
     return { cost: thb / ws.exchangeRate, source: 'recipe', warns };
   }
   return { cost: thb, source: 'recipe', warns };
@@ -109,22 +119,22 @@ function materialInfo(sc){
 // Everything that must be fixed before a price can be trusted.
 function globalErrors(sc){
   const errs = [];
-  if(!(isNum(ws.servingG) && ws.servingG > 0)) errs.push('ขนาด Serving ต้องมากกว่า 0 กรัม');
-  if(!rateOk()) errs.push(`สกุลเงิน ${ws.currency} ต้องมีอัตราแลกเปลี่ยน (1 ${ws.currency} = กี่ THB) — ระบบไม่สร้างอัตราขึ้นเอง`);
-  if(sc.qty != null && (!isNum(sc.qty) || sc.qty < 0)) errs.push('ปริมาณขายต้องเป็นตัวเลขที่ไม่ติดลบ');
-  if(isNum(sc.materialOverride) && sc.materialOverride < 0) errs.push('ต้นทุนวัตถุดิบต้องไม่ติดลบ');
+  if(!(isNum(ws.servingG) && ws.servingG > 0)) errs.push('Serving size must be above 0 g');
+  if(!rateOk()) errs.push(`${ws.currency} needs an exchange rate (1 ${ws.currency} = ? THB). Forge does not fill one in`);
+  if(sc.qty != null && (!isNum(sc.qty) || sc.qty < 0)) errs.push('Sales volume must be a number of 0 or more');
+  if(isNum(sc.materialOverride) && sc.materialOverride < 0) errs.push('Material cost cannot be negative');
   sc.extras.forEach(e => {
-    if(e.value != null && e.value !== '' && (!isNum(e.value) || e.value < 0)) errs.push(`ค่าใช้จ่าย "${e.name || 'ไม่มีชื่อ'}" ต้องเป็นตัวเลขที่ไม่ติดลบ`);
+    if(e.value != null && e.value !== '' && (!isNum(e.value) || e.value < 0)) errs.push(`Extra cost "${e.name || 'Unnamed'}" must be a number of 0 or more`);
   });
   const seen = new Map();
   sc.extras.forEach(e => {
     const n = (e.name || '').trim().toLowerCase();
     if(!n) return;
     const key = e.tier + '|' + n;
-    if(seen.has(key)) errs.push(`ค่าใช้จ่าย "${e.name.trim()}" ซ้ำกันในลำดับ${TIER_LABELS[e.tier]} — ลบหรือรวมรายการเพื่อไม่ให้นับซ้ำ`);
+    if(seen.has(key)) errs.push(`Extra cost "${e.name.trim()}" is a duplicate in the ${TIER_LABELS[e.tier]} tier. Remove or merge it so it is not counted twice`);
     seen.set(key, true);
   });
-  if(sc.mode === 'target' && !(isNum(sc.targetPrice) && sc.targetPrice > 0)) errs.push('กรอกราคาเป้าหมาย (มากกว่า 0)');
+  if(sc.mode === 'target' && !(isNum(sc.targetPrice) && sc.targetPrice > 0)) errs.push('Enter a target price (above 0)');
   return errs;
 }
 function duplicateAcrossTiers(sc){
@@ -165,19 +175,19 @@ export function mountBdPricingView(){
   if(!canAccessBdPricing()){
     main.innerHTML = `
       <div class="main-header"><div class="section-title-display">BD Pricing Workspace</div></div>
-      <div class="card"><div class="overview-empty">หน้านี้เปิดให้เฉพาะทีม Business Development — ติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์เข้าใช้งาน</div></div>`;
+      <div class="card"><div class="overview-empty">This page is for the Business Development team. Ask an administrator for access</div></div>`;
     return;
   }
   if(!ws){
     const draft = loadDraft();
-    if(draft){ currentProposalId = draft._proposalId || null; delete draft._proposalId; ws = draft; }
+    if(draft){ currentProposalId = draft._proposalId || null; delete draft._proposalId; ws = inEnglish(draft); }
     else ws = blankWorkspace();
   }
   if(!unsubscribeProposals){
     unsubscribeProposals = onSnapshot(bdProposalsCol, snap => {
       proposals = snap.docs.map(d => d.data());
       const btn = document.getElementById('bdpSavedBtn');
-      if(btn) btn.textContent = `ข้อเสนอที่บันทึก (${proposals.length})`;
+      if(btn) btn.textContent = `Saved proposals (${proposals.length})`;
       if(document.getElementById('bdModalOverlay')?.dataset.view === 'saved') renderSavedModal();
     }, err => console.error('Forge: BD proposals listener error', err));
   }
@@ -205,100 +215,100 @@ function renderAll(){
     <div class="bdp-header">
       <div>
         <div class="section-title-display">BD Pricing Workspace</div>
-        <div class="bdp-sub">วางแผนราคาและกำไรสำหรับข้อเสนอลูกค้า</div>
+        <div class="bdp-sub">Plan prices and profit for customer proposals</div>
       </div>
       <div class="bdp-header-actions">
-        <button type="button" class="btn btn-sm" id="bdpSavedBtn">ข้อเสนอที่บันทึก (${proposals.length})</button>
-        <button type="button" class="btn bdp-btn-primary" id="bdpSaveBtn">${icon('save', 16)} บันทึกข้อเสนอ</button>
+        <button type="button" class="btn btn-sm" id="bdpSavedBtn">Saved proposals (${proposals.length})</button>
+        <button type="button" class="btn bdp-btn-primary" id="bdpSaveBtn">${icon('save', 16)} Save proposal</button>
       </div>
     </div>
     <div class="bdp-layout">
       <div class="bdp-main">
 
         <section class="bdp-card">
-          <div class="bdp-card-title"><span class="bdp-num">1</span> ข้อมูลโอกาสขาย</div>
+          <div class="bdp-card-title"><span class="bdp-num">1</span> Opportunity</div>
           <div class="bdp-grid bdp-grid-4">
-            <label class="bdp-field"><span>ลูกค้า</span><input type="text" data-bd="ws.customer" data-type="text" value="${escapeHtml(ws.customer)}" placeholder="เช่น Customer A"></label>
-            <label class="bdp-field"><span>ชื่อโครงการ</span><input type="text" data-bd="ws.project" data-type="text" value="${escapeHtml(ws.project)}" placeholder="เช่น New Sauce"></label>
-            <label class="bdp-field"><span>สินค้าหรือสูตร</span>
+            <label class="bdp-field"><span>Customer</span><input type="text" data-bd="ws.customer" data-type="text" value="${escapeHtml(ws.customer)}" placeholder="e.g. Customer A"></label>
+            <label class="bdp-field"><span>Project name</span><input type="text" data-bd="ws.project" data-type="text" value="${escapeHtml(ws.project)}" placeholder="e.g. New Sauce"></label>
+            <label class="bdp-field"><span>Product or recipe</span>
               <select data-bd="ws.recipeId" data-type="recipe">
-                <option value="">— ไม่ผูกสูตร (กรอกต้นทุนเอง) —</option>
+                <option value="">— No recipe (enter the cost yourself) —</option>
                 ${recipeOptions.map(r => `<option value="${escapeHtml(r.id)}" ${r.id === ws.recipeId ? 'selected' : ''}>${escapeHtml(recipeDisplayLabel(r))}</option>`).join('')}
               </select>
             </label>
-            <label class="bdp-field"><span>ช่องทางขาย</span>
+            <label class="bdp-field"><span>Sales channel</span>
               <select data-bd="ws.channel" data-type="text">
                 ${CHANNELS.map(c => `<option ${c === ws.channel ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
               </select>
             </label>
-            <label class="bdp-field"><span>สกุลเงิน</span>
+            <label class="bdp-field"><span>Currency</span>
               <select data-bd="ws.currency" data-type="currency">
                 ${CURRENCIES.map(c => `<option ${c === ws.currency ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </label>
-            <label class="bdp-field" id="bdpRateField" style="${ws.currency === 'THB' ? 'display:none;' : ''}"><span>อัตราแลกเปลี่ยน (1 ${escapeHtml(ws.currency)} = ? THB)</span>${fieldNum('ws.exchangeRate', `value="${escapeHtml(val(ws.exchangeRate))}" min="0" placeholder="เช่น 36.50"`)}</label>
-            <label class="bdp-field"><span>ขนาดต่อ Serving</span><div class="bdp-unit-input">${fieldNum('ws.servingG', `value="${escapeHtml(val(ws.servingG))}" min="0" placeholder="เช่น 162"`)}<em>g</em></div></label>
-            <label class="bdp-field"><span>ปริมาณขายคาดการณ์ต่อเดือน <small>(${escapeHtml(sc.name)})</small></span><div class="bdp-unit-input">${fieldNum('sc.qty', `value="${escapeHtml(val(sc.qty))}" min="0" placeholder="เช่น 10,000"`)}<em>Serving / เดือน</em></div></label>
+            <label class="bdp-field" id="bdpRateField" style="${ws.currency === 'THB' ? 'display:none;' : ''}"><span>Exchange rate (1 ${escapeHtml(ws.currency)} = ? THB)</span>${fieldNum('ws.exchangeRate', `value="${escapeHtml(val(ws.exchangeRate))}" min="0" placeholder="e.g. 36.50"`)}</label>
+            <label class="bdp-field"><span>Serving size</span><div class="bdp-unit-input">${fieldNum('ws.servingG', `value="${escapeHtml(val(ws.servingG))}" min="0" placeholder="e.g. 162"`)}<em>g</em></div></label>
+            <label class="bdp-field"><span>Expected servings per month <small>(${escapeHtml(sc.name)})</small></span><div class="bdp-unit-input">${fieldNum('sc.qty', `value="${escapeHtml(val(sc.qty))}" min="0" placeholder="e.g. 10,000"`)}<em>/ month</em></div></label>
           </div>
           <div class="bdp-material-row" id="bdpMaterialRow"></div>
         </section>
 
         <section class="bdp-card">
-          <div class="bdp-card-title"><span class="bdp-num">2</span> วิธีตั้งราคา</div>
+          <div class="bdp-card-title"><span class="bdp-num">2</span> Pricing method</div>
           <div class="bdp-mode-row">
             <div class="bdp-mode-btns">
-              <button type="button" class="bdp-mode-btn ${sc.mode === 'cost' ? 'active' : ''}" data-act="mode" data-mode="cost">เริ่มจากต้นทุน</button>
-              <button type="button" class="bdp-mode-btn ${sc.mode === 'target' ? 'active' : ''}" data-act="mode" data-mode="target">เริ่มจากราคาเป้าหมาย</button>
+              <button type="button" class="bdp-mode-btn ${sc.mode === 'cost' ? 'active' : ''}" data-act="mode" data-mode="cost">Start from cost</button>
+              <button type="button" class="bdp-mode-btn ${sc.mode === 'target' ? 'active' : ''}" data-act="mode" data-mode="target">Start from target price</button>
             </div>
             <div class="bdp-target-box" style="${sc.mode === 'target' ? '' : 'display:none;'}">
-              <label class="bdp-field"><span>ราคาเป้าหมาย</span><div class="bdp-unit-input">${fieldNum('sc.targetPrice', `value="${escapeHtml(val(sc.targetPrice))}" min="0" placeholder="เช่น 89.00"`)}<em>${ws.currency === 'THB' ? '฿' : escapeHtml(ws.currency)} / Serving</em></div></label>
-              <label class="bdp-field"><span>ราคาเป้าหมายนี้หมายถึง</span>
+              <label class="bdp-field"><span>Target price</span><div class="bdp-unit-input">${fieldNum('sc.targetPrice', `value="${escapeHtml(val(sc.targetPrice))}" min="0" placeholder="e.g. 89.00"`)}<em>${ws.currency === 'THB' ? '฿' : escapeHtml(ws.currency)} / Serving</em></div></label>
+              <label class="bdp-field"><span>This target price is</span>
                 <select data-bd="sc.targetRef" data-type="text-refresh">
-                  <option value="company" ${sc.targetRef === 'company' ? 'selected' : ''}>ราคาที่บริษัทขายให้ลูกค้า</option>
-                  <option value="customer" ${sc.targetRef === 'customer' ? 'selected' : ''}>ราคาที่ลูกค้าขายต่อปลายทาง</option>
+                  <option value="company" ${sc.targetRef === 'company' ? 'selected' : ''}>Company's price to the customer</option>
+                  <option value="customer" ${sc.targetRef === 'customer' ? 'selected' : ''}>Customer's resale price</option>
                 </select>
               </label>
             </div>
           </div>
           <div class="bdp-settings-row">
-            <label class="bdp-field"><span>ปัดราคาขายขึ้นครั้งละ</span>
+            <label class="bdp-field"><span>Round selling prices up to the next</span>
               <select data-bd="ws.step" data-type="num-select">
-                ${STEP_OPTIONS.map(o => `<option value="${o.v}" ${Number(ws.step) === o.v ? 'selected' : ''}>${o.l}${o.v ? ' ' + (ws.currency === 'THB' ? 'บาท' : ws.currency) : ''}</option>`).join('')}
+                ${STEP_OPTIONS.map(o => `<option value="${o.v}" ${Number(ws.step) === o.v ? 'selected' : ''}>${o.l}${o.v ? ' ' + ws.currency : ''}</option>`).join('')}
               </select>
             </label>
-            <label class="bdp-field"><span>เกณฑ์กำไรขั้นต่ำของบริษัท (% ของราคาขาย)</span><div class="bdp-unit-input">${fieldNum('ws.minMarginPct', `value="${escapeHtml(val(ws.minMarginPct))}" min="0" max="99"`)}<em>%</em></div></label>
+            <label class="bdp-field"><span>Company minimum margin (% of selling price)</span><div class="bdp-unit-input">${fieldNum('ws.minMarginPct', `value="${escapeHtml(val(ws.minMarginPct))}" min="0" max="99"`)}<em>%</em></div></label>
           </div>
         </section>
 
         <section class="bdp-card">
-          <div class="bdp-card-title"><span class="bdp-num">3</span> ต้นทุนและราคาตามลำดับ</div>
+          <div class="bdp-card-title"><span class="bdp-num">3</span> Cost and price by tier</div>
           <div class="bdp-table" id="bdpTable">
             <div class="bdp-tr bdp-th">
-              <div>ลำดับ</div>
-              <div>ต้นทุนตั้งต้น<small>(${ws.currency === 'THB' ? '฿' : escapeHtml(ws.currency)} / Serving และ % ของราคาขาย)</small></div>
-              <div>ค่าใช้จ่ายเพิ่มเติม<small>(฿ / Serving)</small></div>
-              <div>ค่าใช้จ่าย<small>(% ของราคาขาย)</small></div>
-              <div>กำไรเป้าหมาย<small>(% ของราคาขาย)</small></div>
-              <div>ราคาขาย<small>(ปัดแล้ว)</small></div>
-              <div>ค่าใช้จ่ายจริง<small>(฿ / Serving)</small></div>
-              <div>กำไรจริง<small>(฿ / Serving, %)</small></div>
+              <div>Tier</div>
+              <div>Starting cost<small>(${ws.currency === 'THB' ? '฿' : escapeHtml(ws.currency)} / Serving and % of selling price)</small></div>
+              <div>Extra costs<small>(฿ / Serving)</small></div>
+              <div>Expenses<small>(% of selling price)</small></div>
+              <div>Target profit<small>(% of selling price)</small></div>
+              <div>Selling price<small>(rounded)</small></div>
+              <div>Actual expenses<small>(฿ / Serving)</small></div>
+              <div>Actual profit<small>(฿ / Serving, %)</small></div>
             </div>
             ${TIER_KEYS.map((key, i) => `
               <div class="bdp-tr" data-tier="${i}">
-                <div class="bdp-tier-name" data-label="ลำดับ"><span class="bdp-num bdp-num-sm">${TIER_ICONS[key]}</span> ${TIER_LABELS[key]}</div>
-                <div data-label="ต้นทุนตั้งต้น">${i === 0
+                <div class="bdp-tier-name" data-label="Tier"><span class="bdp-num bdp-num-sm">${TIER_ICONS[key]}</span> ${TIER_LABELS[key]}</div>
+                <div data-label="Starting cost">${i === 0
                   ? fieldNum('material', 'id="bdpMaterialInput" min="0"')
                   : `<div class="bdp-out" id="bdp-base-${i}">—</div>`}
-                  <div class="bdp-share" title="${i === 0 ? 'ต้นทุนวัตถุดิบ' : 'ต้นทุนสินค้า (ราคาลำดับก่อนหน้า)'}เป็นกี่ % ของราคาขายลำดับนี้ — กรอกแล้วราคา = ต้นทุน ÷ % นี้ และกำไรเป้าหมายจะถูกคำนวณจากส่วนที่เหลือ (เว้นว่าง = ไม่ใช้)">
-                    ${fieldNum(`sc.tiers.${i}.w`, `value="${escapeHtml(val(sc.tiers[i].w))}" min="0" max="99.99" placeholder="% ${i === 0 ? 'วัตถุดิบ' : 'สินค้า'}"`)}<em>%</em>
+                  <div class="bdp-share" title="${i === 0 ? 'Material cost' : 'Product cost (price of the tier before)'} as a % of this tier's selling price. When filled in, price = cost ÷ this %, and target profit is whatever is left (blank = not used)">
+                    ${fieldNum(`sc.tiers.${i}.w`, `value="${escapeHtml(val(sc.tiers[i].w))}" min="0" max="99.99" placeholder="% cost"`)}<em>%</em>
                   </div>
                   <small class="bdp-hint" id="bdp-w-${i}"></small></div>
-                <div data-label="ค่าใช้จ่ายเพิ่มเติม (฿ / Serving)"><div class="bdp-out" id="bdp-fixed-${i}">—</div></div>
-                <div data-label="ค่าใช้จ่าย (% ของราคาขาย)">${fieldNum(`sc.tiers.${i}.o`, `value="${escapeHtml(val(sc.tiers[i].o))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-oextra-${i}"></small></div>
-                <div data-label="กำไรเป้าหมาย (% ของราคาขาย)">${fieldNum(`sc.tiers.${i}.m`, `value="${escapeHtml(val(sc.tiers[i].m))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-mnote-${i}"></small></div>
-                <div data-label="ราคาขาย"><div class="bdp-out bdp-out-price" id="bdp-price-${i}">—</div><small class="bdp-hint" id="bdp-raw-${i}"></small></div>
-                <div data-label="ค่าใช้จ่ายจริง (฿ / Serving)"><div class="bdp-out" id="bdp-exp-${i}">—</div></div>
-                <div data-label="กำไรจริง"><div class="bdp-out" id="bdp-profit-${i}">—</div><small class="bdp-hint" id="bdp-margin-${i}"></small></div>
+                <div data-label="Extra costs (฿ / Serving)"><div class="bdp-out" id="bdp-fixed-${i}">—</div></div>
+                <div data-label="Expenses (% of selling price)">${fieldNum(`sc.tiers.${i}.o`, `value="${escapeHtml(val(sc.tiers[i].o))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-oextra-${i}"></small></div>
+                <div data-label="Target profit (% of selling price)">${fieldNum(`sc.tiers.${i}.m`, `value="${escapeHtml(val(sc.tiers[i].m))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-mnote-${i}"></small></div>
+                <div data-label="Selling price"><div class="bdp-out bdp-out-price" id="bdp-price-${i}">—</div><small class="bdp-hint" id="bdp-raw-${i}"></small></div>
+                <div data-label="Actual expenses (฿ / Serving)"><div class="bdp-out" id="bdp-exp-${i}">—</div></div>
+                <div data-label="Actual profit"><div class="bdp-out" id="bdp-profit-${i}">—</div><small class="bdp-hint" id="bdp-margin-${i}"></small></div>
                 <div class="bdp-tr-error" id="bdp-err-${i}"></div>
               </div>`).join('')}
           </div>
@@ -307,7 +317,7 @@ function renderAll(){
         </section>
 
         <section class="bdp-card">
-          <div class="bdp-card-title"><span class="bdp-num">4</span> เปรียบเทียบข้อเสนอ</div>
+          <div class="bdp-card-title"><span class="bdp-num">4</span> Compare proposals</div>
           <div class="bdp-scenarios" id="bdpScenarios"></div>
         </section>
       </div>
@@ -346,22 +356,22 @@ function renderExtras(){
   const host = document.getElementById('bdpExtras');
   host.innerHTML = `
     <div class="bdp-extras-head">
-      <b>ค่าใช้จ่ายเพิ่มเติม</b>
-      <button type="button" class="bdp-btn-outline" data-act="add-extra">${icon('plus', 14)} เพิ่มค่าใช้จ่าย</button>
+      <b>Extra costs</b>
+      <button type="button" class="bdp-btn-outline" data-act="add-extra">${icon('plus', 14)} Add cost</button>
     </div>
     ${sc.extras.length ? sc.extras.map((e, i) => `
       <div class="bdp-extra-row" data-extra="${i}">
-        <input type="text" data-bd="sc.extras.${i}.name" data-type="text-refresh-soft" value="${escapeHtml(e.name)}" placeholder="ชื่อรายการ เช่น บรรจุภัณฑ์ ขนส่ง ค่าใช้จ่ายขาย">
-        <select data-bd="sc.extras.${i}.tier" data-type="text-refresh" title="รายการนี้ถูกนับที่ลำดับเดียวเท่านั้น">
-          ${TIER_KEYS.map(k => `<option value="${k}" ${e.tier === k ? 'selected' : ''}>ลำดับ ${TIER_LABELS[k]}</option>`).join('')}
+        <input type="text" data-bd="sc.extras.${i}.name" data-type="text-refresh-soft" value="${escapeHtml(e.name)}" placeholder="Name, e.g. packaging, transport, selling cost">
+        <select data-bd="sc.extras.${i}.tier" data-type="text-refresh" title="This cost is counted in one tier only">
+          ${TIER_KEYS.map(k => `<option value="${k}" ${e.tier === k ? 'selected' : ''}>${TIER_LABELS[k]} tier</option>`).join('')}
         </select>
         <select data-bd="sc.extras.${i}.unit" data-type="text-refresh">
           <option value="amount" ${e.unit === 'amount' ? 'selected' : ''}>${ws.currency === 'THB' ? '฿' : escapeHtml(ws.currency)} / Serving</option>
-          <option value="percent" ${e.unit === 'percent' ? 'selected' : ''}>% ของราคาขาย</option>
+          <option value="percent" ${e.unit === 'percent' ? 'selected' : ''}>% of selling price</option>
         </select>
         ${fieldNum(`sc.extras.${i}.value`, `value="${escapeHtml(val(e.value))}" min="0" placeholder="0"`)}
-        <button type="button" class="icon-btn" data-act="remove-extra" data-i="${i}" title="ลบรายการนี้">${icon('x', 14)}</button>
-      </div>`).join('') : '<div class="bdp-empty">ยังไม่มีค่าใช้จ่ายเพิ่มเติม — เช่น บรรจุภัณฑ์ ขนส่ง ค่าใช้จ่ายขาย (แต่ละรายการนับที่ลำดับเดียวเท่านั้น)</div>'}
+        <button type="button" class="icon-btn" data-act="remove-extra" data-i="${i}" title="Remove this cost">${icon('x', 14)}</button>
+      </div>`).join('') : '<div class="bdp-empty">No extra costs yet, e.g. packaging, transport, selling cost (each is counted in one tier only)</div>'}
     <div class="bdp-warn" id="bdpExtrasWarn"></div>`;
   wireInputs(host);
   host.querySelector('[data-act="add-extra"]').addEventListener('click', () => {
@@ -475,10 +485,10 @@ function refresh(opts = {}){
     const recipe = ws.recipeId ? recipes.find(r => r.id === ws.recipeId) : null;
     const src = res.material.source;
     matRow.innerHTML = `
-      <span class="bdp-badge ${src === 'recipe' ? 'bdp-badge-auto' : 'bdp-badge-manual'}">${src === 'recipe' ? 'คำนวณอัตโนมัติจากสูตร' : src === 'manual' ? 'กรอกเอง' : 'กรอกเอง (ยังไม่ผูกสูตร)'}</span>
-      <span>ต้นทุนวัตถุดิบ / Serving: <b>${res.material.cost != null ? money(res.material.cost) : '—'}</b></span>
-      ${recipe && src === 'manual' ? '<button type="button" class="bdp-link" data-act="use-auto">ใช้ค่าอัตโนมัติจากสูตร</button>' : ''}
-      ${recipe && src !== 'manual' ? '<span class="bdp-muted">แก้ที่ช่องต้นทุนในตารางด้านล่างเพื่อกรอกเอง</span>' : ''}
+      <span class="bdp-badge ${src === 'recipe' ? 'bdp-badge-auto' : 'bdp-badge-manual'}">${src === 'recipe' ? 'Calculated from the recipe' : src === 'manual' ? 'Entered by hand' : 'Entered by hand (no recipe linked)'}</span>
+      <span>Material cost / Serving: <b>${res.material.cost != null ? money(res.material.cost) : '—'}</b></span>
+      ${recipe && src === 'manual' ? '<button type="button" class="bdp-link" data-act="use-auto">Use the recipe cost</button>' : ''}
+      ${recipe && src !== 'manual' ? '<span class="bdp-muted">To enter it by hand, edit the cost box in section 3</span>' : ''}
       ${res.material.warns.map(w => `<span class="bdp-warn-inline">${icon('alert-triangle', 14)} ${escapeHtml(w)}</span>`).join('')}`;
     matRow.querySelector('[data-act="use-auto"]')?.addEventListener('click', () => {
       sc.materialOverride = null;
@@ -492,26 +502,26 @@ function refresh(opts = {}){
     const base = i === 0 ? null : (t.ok ? t.base : (res.chain[i - 1].ok ? res.chain[i - 1].price : null));
     if(i > 0) setText(`bdp-base-${i}`, base != null ? money(base) : '—');
     setText(`bdp-fixed-${i}`, money(t.fixedExtra));
-    setText(`bdp-oextra-${i}`, t.oExtraPct ? `รวม ${+(t.oBasePct + t.oExtraPct).toFixed(2)}% (รวมรายการเพิ่มเติม ${+t.oExtraPct.toFixed(2)}%)` : '');
+    setText(`bdp-oextra-${i}`, t.oExtraPct ? `Total ${+(t.oBasePct + t.oExtraPct).toFixed(2)}% (including ${+t.oExtraPct.toFixed(2)}% extra costs)` : '');
     setText(`bdp-price-${i}`, t.ok ? money(t.price) : '—');
-    setText(`bdp-raw-${i}`, t.ok ? `ก่อนปัด ${money(t.raw)}` : '');
+    setText(`bdp-raw-${i}`, t.ok ? `Before rounding ${money(t.raw)}` : '');
     setText(`bdp-exp-${i}`, t.ok ? money(t.expenses) : '—');
     setText(`bdp-profit-${i}`, t.ok ? money(t.profit) : '—');
-    setText(`bdp-margin-${i}`, t.ok ? `${pctText(t.margin)} (เป้า ${t.mPct}%)` : '');
+    setText(`bdp-margin-${i}`, t.ok ? `${pctText(t.margin)} (target ${t.mPct}%)` : '');
     const wSet = isNum(sc.tiers[i].w);
     const mInput = document.querySelector(`[data-bd="sc.tiers.${i}.m"]`);
     if(mInput) mInput.disabled = wSet;
-    setText(`bdp-mnote-${i}`, wSet ? (t.ok ? `คำนวณจากสัดส่วนต้นทุน = ${+t.mPct.toFixed(2)}%` : 'ใช้สัดส่วนต้นทุน % แทน') : '');
-    setText(`bdp-w-${i}`, wSet && t.ok ? `จริงหลังปัด ${+(t.baseShare * 100).toFixed(2)}%` : '');
+    setText(`bdp-mnote-${i}`, wSet ? (t.ok ? `From the cost share: ${+t.mPct.toFixed(2)}%` : 'Uses the cost share % instead') : '');
+    setText(`bdp-w-${i}`, wSet && t.ok ? `After rounding ${+(t.baseShare * 100).toFixed(2)}%` : '');
     const err = document.getElementById(`bdp-err-${i}`);
     if(err){ err.textContent = t.ok ? '' : t.errors.join(' • '); err.style.display = t.ok ? 'none' : ''; }
     document.querySelector(`.bdp-tr[data-tier="${i}"]`)?.classList.toggle('bdp-tr-bad', !t.ok);
   });
   const dupAcross = duplicateAcrossTiers(sc);
-  setText('bdpExtrasWarn', res.errors.some(e => e.includes('ซ้ำกัน')) ? '' : (dupAcross.length ? `ชื่อ "${dupAcross.join('", "')}" ปรากฏหลายลำดับ — ตรวจสอบว่าไม่ได้ตั้งใจนับซ้ำ` : ''));
+  setText('bdpExtrasWarn', res.errors.some(e => e.includes('is a duplicate')) ? '' : (dupAcross.length ? `"${dupAcross.join('", "')}" appears in more than one tier. Check that it is not counted twice by mistake` : ''));
   const warnEl = document.getElementById('bdpExtrasWarn');
   if(warnEl) warnEl.style.display = warnEl.textContent ? '' : 'none';
-  setText('bdpTableNote', `ค่าใช้จ่ายและกำไรคิดจากราคาขาย • ปัดขึ้นครั้งละ ${stepValue() > 0 ? stepValue().toFixed(2) + ' ' + (ws.currency === 'THB' ? 'บาท' : ws.currency) : '— (ไม่ปัดเศษ)'} • ราคาที่ปัดแล้วของแต่ละลำดับเป็นต้นทุนของลำดับถัดไป`);
+  setText('bdpTableNote', `Expenses and profit are % of selling price • ${stepValue() > 0 ? `Rounded up to the next ${stepValue().toFixed(2)} ${ws.currency}` : 'No rounding'} • Each tier's rounded price is the next tier's cost`);
 
   renderScenarioCards();
   renderSummary(res);
@@ -535,21 +545,21 @@ function renderScenarioCards(){
         <label class="bdp-scn-top">
           <span class="bdp-scn-icon">${icon(icons[i] || 'file-text', 18)}</span>
           <input type="text" class="bdp-scn-name" data-bd="ws.scenarios.${i}.name" data-type="text-scn" value="${escapeHtml(s.name)}">
-          <input type="radio" name="bdpScenario" value="${escapeHtml(s.id)}" ${active ? 'checked' : ''} title="แก้ไขสถานการณ์นี้">
+          <input type="radio" name="bdpScenario" value="${escapeHtml(s.id)}" ${active ? 'checked' : ''} title="Edit this scenario">
         </label>
         <div class="bdp-scn-metrics">
-          <div><span>ราคาเสนอขาย</span><b>${r.chain[1].ok ? money(r.chain[1].price) : '—'}</b></div>
-          <div><span>กำไรต่อเดือน</span><b>${r.monthlyProfit != null ? money(r.monthlyProfit) : '—'}</b></div>
+          <div><span>Offer price</span><b>${r.chain[1].ok ? money(r.chain[1].price) : '—'}</b></div>
+          <div><span>Profit / month</span><b>${r.monthlyProfit != null ? money(r.monthlyProfit) : '—'}</b></div>
         </div>
       </div>`;
   }).join('') + `
     <div class="bdp-scn-copy">
-      <button type="button" class="bdp-link" data-act="copy-scenario">คัดลอกสมมติฐานต้นทุน/ราคาของ "${escapeHtml(activeScenario().name)}" ไปยังสถานการณ์อื่นทั้งหมด</button>
-      <span class="bdp-muted">(ไม่รวมชื่อและปริมาณขาย — แต่ละสถานการณ์ปรับค่าของตัวเองได้ต่อ)</span>
+      <button type="button" class="bdp-link" data-act="copy-scenario">Copy the cost and price settings of "${escapeHtml(activeScenario().name)}" to all other scenarios</button>
+      <span class="bdp-muted">(names and sales volumes are not copied; each scenario can still be changed on its own)</span>
     </div>`;
   host.querySelector('[data-act="copy-scenario"]').addEventListener('click', () => {
     const src = activeScenario();
-    if(!confirm(`คัดลอกสมมติฐานของ "${src.name}" ไปแทนที่สถานการณ์อื่นทั้งหมด? (วิธีตั้งราคา ต้นทุนวัตถุดิบ ค่าใช้จ่าย/กำไรตามลำดับ ค่าใช้จ่ายเพิ่มเติม และราคาเป้าหมาย)`)) return;
+    if(!confirm(`Replace the settings of all other scenarios with those of "${src.name}"? (pricing method, material cost, expenses and profit by tier, extra costs and target price)`)) return;
     ws.scenarios.forEach(s => {
       if(s.id === src.id) return;
       s.mode = src.mode;
@@ -592,38 +602,38 @@ function renderSummary(res){
     const msgs = [...res.errors, ...res.chain.filter(t => !t.ok).flatMap(t => t.errors.map(e => `${TIER_LABELS[t.key]}: ${e}`))];
     body = `
       <div class="bdp-sum-error">
-        <div class="bdp-sum-error-title">${icon('alert-triangle', 18)} ยังคำนวณราคาไม่ได้</div>
+        <div class="bdp-sum-error-title">${icon('alert-triangle', 18)} The price cannot be calculated yet</div>
         <ul>${[...new Set(msgs)].map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul>
       </div>`;
   }else{
     const targetBlock = (sc.mode === 'target' && res.gap != null) ? renderTargetBlock(res) : '';
     body = `
       <div class="bdp-sum-card">
-        <div class="bdp-sum-label">ราคาเสนอขายของบริษัท / Serving</div>
+        <div class="bdp-sum-label">Company offer price / Serving</div>
         <div class="bdp-sum-big">${money(c.price)}</div>
-        <div class="bdp-sum-sub">ราคาขายปลายทาง (ลูกค้า) / Serving <b>${money(u.price)}</b></div>
+        <div class="bdp-sum-sub">Resale price (customer) / Serving <b>${money(u.price)}</b></div>
       </div>
       <div class="bdp-sum-card">
-        <div class="bdp-sum-label">กำไรจริงของบริษัท</div>
+        <div class="bdp-sum-label">Company actual profit</div>
         <div class="bdp-sum-row">
           <div><span class="bdp-sum-profit">${money(c.profit)}</span> <span class="bdp-sum-unit">/ Serving</span></div>
-          <div class="bdp-sum-pct ${res.marginOk ? '' : 'bad'}">${pctText(c.margin)}<small>อัตรากำไรจริง</small></div>
+          <div class="bdp-sum-pct ${res.marginOk ? '' : 'bad'}">${pctText(c.margin)}<small>actual margin</small></div>
         </div>
-        <div class="bdp-sum-sub">เป้าหมาย ${c.mPct}% • เกณฑ์ขั้นต่ำ ${ws.minMarginPct}%</div>
-        <div class="bdp-pill ${res.marginOk ? 'ok' : 'bad'}">${res.marginOk ? '✓ ผ่านเกณฑ์กำไร' : '✕ ไม่ผ่านเกณฑ์กำไร'}</div>
+        <div class="bdp-sum-sub">Target ${c.mPct}% • Minimum ${ws.minMarginPct}%</div>
+        <div class="bdp-pill ${res.marginOk ? 'ok' : 'bad'}">${res.marginOk ? '✓ Meets the minimum margin' : '✕ Below the minimum margin'}</div>
       </div>
       <div class="bdp-sum-card">
-        <div class="bdp-sum-label">กำไรประมาณการต่อเดือน${isNum(sc.qty) ? ` (จาก ${Number(sc.qty).toLocaleString('en-US')} Serving)` : ''}</div>
+        <div class="bdp-sum-label">Estimated profit per month${isNum(sc.qty) ? ` (from ${Number(sc.qty).toLocaleString('en-US')} servings)` : ''}</div>
         <div class="bdp-sum-profit">${res.monthlyProfit != null ? money(res.monthlyProfit) : '—'}</div>
       </div>
       ${targetBlock}`;
   }
   host.innerHTML = `
-    <div class="bdp-sum-title">สรุปข้อเสนอ <small>${escapeHtml(sc.name)}</small></div>
+    <div class="bdp-sum-title">Proposal summary <small>${escapeHtml(sc.name)}</small></div>
     ${body}
     <div class="bdp-sum-actions">
-      <button type="button" class="bdp-btn-outline bdp-wide" id="bdpCompareBtn">${icon('file-text', 16)} เปรียบเทียบข้อเสนอ</button>
-      <button type="button" class="bdp-btn-outline bdp-wide" id="bdpDetailBtn">${icon('list', 16)} ดูรายละเอียดการคำนวณ</button>
+      <button type="button" class="bdp-btn-outline bdp-wide" id="bdpCompareBtn">${icon('file-text', 16)} Compare proposals</button>
+      <button type="button" class="bdp-btn-outline bdp-wide" id="bdpDetailBtn">${icon('list', 16)} See the calculation</button>
     </div>`;
   document.getElementById('bdpCompareBtn').addEventListener('click', openCompareModal);
   document.getElementById('bdpDetailBtn').addEventListener('click', openDetailModal);
@@ -635,7 +645,7 @@ function renderSummary(res){
 
 function renderTargetBlock(res){
   const sc = res.sc;
-  const refLabel = sc.targetRef === 'company' ? 'ราคาที่บริษัทขายให้ลูกค้า' : 'ราคาที่ลูกค้าขายต่อปลายทาง';
+  const refLabel = sc.targetRef === 'company' ? 'Company\'s price to the customer' : 'Customer\'s resale price';
   const calcRef = res.chain[res.refIdx].price;
   const over = res.gap > 1e-9;
   const mat = res.material.cost;
@@ -643,13 +653,13 @@ function renderTargetBlock(res){
   const matBudget = rev[0] && rev[0].ok ? rev[0].maxBase : null;
   let advice;
   if(matBudget == null){
-    advice = `<div class="bdp-advice bad">ราคาเป้าหมายนี้รองรับต้นทุนไม่ได้ — ค่าใช้จ่าย กำไร และค่าใช้จ่ายเพิ่มเติมของลำดับต่างๆ ใช้ราคาไปหมดแล้ว ต้องลดค่าใช้จ่าย/กำไรของลำดับใดลำดับหนึ่ง หรือเพิ่มราคาเป้าหมาย</div>`;
+    advice = `<div class="bdp-advice bad">This target price leaves no room for the material cost: the tiers' expenses, profit and extra costs use all of it. Lower the expenses or profit of a tier, or raise the target price</div>`;
   }else if(mat != null && mat > matBudget + 1e-9){
-    advice = `<div class="bdp-advice bad">ต้องลดต้นทุนวัตถุดิบ <b>${money(mat - matBudget)}</b> / Serving (จาก ${money(mat)} เหลือไม่เกิน <b>${money(matBudget)}</b>) หรือปรับค่าใช้จ่าย/กำไรตามลำดับในตารางด้านล่าง</div>`;
+    advice = `<div class="bdp-advice bad">Material cost must come down by <b>${money(mat - matBudget)}</b> / Serving (from ${money(mat)} to <b>${money(matBudget)}</b> or less), or change the expenses and profit by tier in section 3</div>`;
   }else if(mat != null){
-    advice = `<div class="bdp-advice ok">ต้นทุนวัตถุดิบอยู่ในงบ — เหลือช่องว่างอีก <b>${money(matBudget - mat)}</b> / Serving (งบสูงสุด ${money(matBudget)})</div>`;
+    advice = `<div class="bdp-advice ok">Material cost is within budget, with <b>${money(matBudget - mat)}</b> / Serving to spare (maximum ${money(matBudget)})</div>`;
   }else{
-    advice = `<div class="bdp-advice">งบต้นทุนวัตถุดิบสูงสุดที่รองรับได้: <b>${money(matBudget)}</b> / Serving</div>`;
+    advice = `<div class="bdp-advice">Highest material cost this price can carry: <b>${money(matBudget)}</b> / Serving</div>`;
   }
   const rows = [];
   for(let i = res.refIdx; i >= 0; i--){
@@ -659,26 +669,26 @@ function renderTargetBlock(res){
     rows.push(`<tr>
       <td>${TIER_LABELS[TIER_KEYS[i]]}</td>
       <td>${b && b.priceBudget != null ? money(b.priceBudget) : '—'}</td>
-      <td>${b && b.ok ? money(b.maxBase) : 'รองรับไม่ได้'}</td>
+      <td>${b && b.ok ? money(b.maxBase) : 'Not possible'}</td>
       <td>${actualBase != null ? money(actualBase) : '—'}</td>
-      <td class="${diff != null && diff > 1e-9 ? 'bad' : 'ok'}">${diff == null ? '—' : (diff > 1e-9 ? '+' + money(diff) + ' เกิน' : money(-diff) + ' เหลือ')}</td>
+      <td class="${diff != null && diff > 1e-9 ? 'bad' : 'ok'}">${diff == null ? '—' : (diff > 1e-9 ? '+' + money(diff) + ' over' : money(-diff) + ' left')}</td>
     </tr>`);
   }
   return `
     <div class="bdp-target-card ${over ? 'over' : 'under'}">
-      <div class="bdp-target-title">${over ? icon('alert-triangle', 20) + ' สูงกว่าราคาเป้าหมาย' : '✓ ไม่เกินราคาเป้าหมาย'}
-        <b>${over ? money(res.gap) : money(-res.gap)}</b> <small>/ Serving${over ? '' : ' (ต่ำกว่าเป้า)'}</small></div>
+      <div class="bdp-target-title">${over ? icon('alert-triangle', 20) + ' Above the target price' : '✓ Within the target price'}
+        <b>${over ? money(res.gap) : money(-res.gap)}</b> <small>/ Serving${over ? '' : ' (below target)'}</small></div>
       <div class="bdp-target-cmp">
-        <div><span>${escapeHtml(refLabel)} (ตามการคำนวณ)</span><b>${money(calcRef)}</b></div>
-        <div><span>ราคาเป้าหมาย (${sc.targetRef === 'company' ? 'บริษัท → ลูกค้า' : 'ลูกค้า → ปลายทาง'})</span><b>${money(sc.targetPrice)}</b></div>
+        <div><span>${escapeHtml(refLabel)} (calculated)</span><b>${money(calcRef)}</b></div>
+        <div><span>Target price (${sc.targetRef === 'company' ? 'company → customer' : 'customer → end buyer'})</span><b>${money(sc.targetPrice)}</b></div>
       </div>
       ${advice}
     </div>
-    <button type="button" class="bdp-tip" data-act="toggle-budget">${icon('lightbulb', 18)} <span>ลองปรับต้นทุนหรือกำไรตามลำดับ</span><em>${icon('chevron-down', 16)}</em></button>
+    <button type="button" class="bdp-tip" data-act="toggle-budget">${icon('lightbulb', 18)} <span>Try changing the cost or profit by tier</span><em>${icon('chevron-down', 16)}</em></button>
     <div class="bdp-budget">
-      <div class="bdp-budget-note">ต้นทุนตั้งต้นสูงสุด = ราคา × (1 − ค่าใช้จ่าย% − กำไร%) − ค่าใช้จ่ายเพิ่มเติม — ราคาระหว่างทางปัดลง และงบวัตถุดิบปัดลงเป็น 0.01 เพื่อไม่ให้ต่ำกว่าเป้ากำไร</div>
+      <div class="bdp-budget-note">Highest starting cost = price × (1 − expenses % − profit %) − extra costs. Prices between tiers are rounded down, and the material budget is rounded down to 0.01, so profit does not fall below its target</div>
       <table class="bdp-budget-table">
-        <thead><tr><th>ลำดับ</th><th>ราคาสูงสุดที่รับได้</th><th>ต้นทุนตั้งต้นสูงสุด</th><th>ต้นทุนจริง</th><th>ส่วนต่าง</th></tr></thead>
+        <thead><tr><th>Tier</th><th>Highest price</th><th>Highest starting cost</th><th>Actual cost</th><th>Difference</th></tr></thead>
         <tbody>${rows.join('')}</tbody>
       </table>
     </div>`;
@@ -700,31 +710,31 @@ function openModal(view, title){
   document.getElementById('bdModalTitle').textContent = title;
   ov.classList.add('open');
 }
-function openCompareModal(){ openModal('compare', 'เปรียบเทียบข้อเสนอ'); renderCompareModal(); }
-function openDetailModal(){ openModal('detail', 'รายละเอียดการคำนวณ'); renderDetailModal(); }
-function openSavedModal(){ openModal('saved', 'ข้อเสนอที่บันทึกไว้'); renderSavedModal(); }
+function openCompareModal(){ openModal('compare', 'Compare proposals'); renderCompareModal(); }
+function openDetailModal(){ openModal('detail', 'Calculation details'); renderDetailModal(); }
+function openSavedModal(){ openModal('saved', 'Saved proposals'); renderSavedModal(); }
 
 function renderCompareModal(){
   const results = ws.scenarios.map(s => compute(s));
   const best = results.reduce((b, r, i) => (r.monthlyProfit != null && (b < 0 || r.monthlyProfit > results[b].monthlyProfit)) ? i : b, -1);
-  const row = (label, fn) => `<tr><th>${label}</th>${results.map((r, i) => `<td class="${i === best && label === 'กำไรรวมต่อเดือน' ? 'best' : ''}">${fn(r)}</td>`).join('')}</tr>`;
+  const row = (label, fn) => `<tr><th>${label}</th>${results.map((r, i) => `<td class="${i === best && label === 'Total profit / month' ? 'best' : ''}">${fn(r)}</td>`).join('')}</tr>`;
   document.getElementById('bdModalBody').innerHTML = `
     <div class="bdp-compare-wrap"><table class="bdp-compare">
-      <thead><tr><th></th>${results.map(r => `<th>${escapeHtml(r.sc.name)}${r.sc.id === ws.activeScenarioId ? ' <small>(กำลังแก้ไข)</small>' : ''}</th>`).join('')}</tr></thead>
+      <thead><tr><th></th>${results.map(r => `<th>${escapeHtml(r.sc.name)}${r.sc.id === ws.activeScenarioId ? ' <small>(editing)</small>' : ''}</th>`).join('')}</tr></thead>
       <tbody>
-        ${row('วิธีตั้งราคา', r => r.sc.mode === 'target' ? `เริ่มจากราคาเป้าหมาย ${isNum(r.sc.targetPrice) ? money(r.sc.targetPrice) : '—'}` : 'เริ่มจากต้นทุน')}
-        ${row('ต้นทุนวัตถุดิบ / Serving', r => r.material.cost != null ? money(r.material.cost) : '—')}
-        ${row('ราคาเสนอขาย (บริษัท)', r => r.chain[1].ok ? money(r.chain[1].price) : '—')}
-        ${row('ราคาขายปลายทาง (ลูกค้า)', r => r.chain[2].ok ? money(r.chain[2].price) : '—')}
-        ${row('กำไรต่อหน่วย (บริษัท)', r => r.chain[1].ok ? money(r.chain[1].profit) : '—')}
-        ${row('อัตรากำไรจริง', r => r.chain[1].ok ? pctText(r.chain[1].margin) : '—')}
-        ${row('ปริมาณ / เดือน', r => isNum(r.sc.qty) ? Number(r.sc.qty).toLocaleString('en-US') + ' Serving' : '—')}
-        ${row('กำไรรวมต่อเดือน', r => r.monthlyProfit != null ? money(r.monthlyProfit) : '—')}
-        ${row('เทียบราคาเป้าหมาย', r => r.gap == null ? '—' : (r.gap > 1e-9 ? `<span class="bad">สูงกว่า ${money(r.gap)}</span>` : `<span class="ok">ไม่เกินเป้า (${money(-r.gap)})</span>`))}
-        ${row('เกณฑ์กำไรขั้นต่ำ', r => r.monthlyProfit == null ? '—' : (r.marginOk ? '<span class="ok">ผ่าน</span>' : '<span class="bad">ไม่ผ่าน</span>'))}
+        ${row('Pricing method', r => r.sc.mode === 'target' ? `Start from target price ${isNum(r.sc.targetPrice) ? money(r.sc.targetPrice) : '—'}` : 'Start from cost')}
+        ${row('Material cost / Serving', r => r.material.cost != null ? money(r.material.cost) : '—')}
+        ${row('Offer price (company)', r => r.chain[1].ok ? money(r.chain[1].price) : '—')}
+        ${row('Resale price (customer)', r => r.chain[2].ok ? money(r.chain[2].price) : '—')}
+        ${row('Profit per unit (company)', r => r.chain[1].ok ? money(r.chain[1].profit) : '—')}
+        ${row('Actual margin', r => r.chain[1].ok ? pctText(r.chain[1].margin) : '—')}
+        ${row('Volume / month', r => isNum(r.sc.qty) ? Number(r.sc.qty).toLocaleString('en-US') + ' servings' : '—')}
+        ${row('Total profit / month', r => r.monthlyProfit != null ? money(r.monthlyProfit) : '—')}
+        ${row('Against target price', r => r.gap == null ? '—' : (r.gap > 1e-9 ? `<span class="bad">Above by ${money(r.gap)}</span>` : `<span class="ok">Within target (${money(-r.gap)} below)</span>`))}
+        ${row('Minimum margin', r => r.monthlyProfit == null ? '—' : (r.marginOk ? '<span class="ok">Met</span>' : '<span class="bad">Not met</span>'))}
       </tbody>
     </table></div>
-    <div class="bdp-note">แต่ละสถานการณ์มีราคา ปริมาณ และสมมติฐานต้นทุนของตัวเอง — การเพิ่มปริมาณไม่ลดต้นทุนต่อหน่วยอัตโนมัติ ถ้าต้องการส่วนลดตามปริมาณให้ปรับต้นทุน/ค่าใช้จ่ายของสถานการณ์นั้นเอง</div>`;
+    <div class="bdp-note">Each scenario has its own price, volume and cost settings. A higher volume does not lower the unit cost by itself: for a volume discount, change the cost or expenses of that scenario</div>`;
 }
 
 function renderDetailModal(){
@@ -732,7 +742,7 @@ function renderDetailModal(){
   const res = compute(sc);
   const step = stepValue();
   const parts = [];
-  parts.push(`<div class="bdp-note">สถานการณ์: <b>${escapeHtml(sc.name)}</b> • สกุลเงิน ${ws.currency} • ปัดขึ้นครั้งละ ${step > 0 ? step : 'ไม่ปัด'} • ต้นทุนวัตถุดิบ ${res.material.cost != null ? money(res.material.cost) : '—'}</div>`);
+  parts.push(`<div class="bdp-note">Scenario: <b>${escapeHtml(sc.name)}</b> • Currency ${ws.currency} • ${step > 0 ? `Rounded up to the next ${step}` : 'No rounding'} • Material cost ${res.material.cost != null ? money(res.material.cost) : '—'}</div>`);
   if(res.errors.length) parts.push(`<div class="bdp-sum-error"><ul>${res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div>`);
   res.chain.forEach((t, i) => {
     const name = TIER_LABELS[TIER_KEYS[i]];
@@ -745,21 +755,21 @@ function renderDetailModal(){
       <div class="bdp-detail">
         <h4>${i + 1}. ${name}</h4>
         <table class="bdp-budget-table"><tbody>
-          <tr><th>C ต้นทุนตั้งต้น</th><td>${money(t.base)}${i > 0 ? ` <small>(= ราคาขายลำดับ${TIER_LABELS[TIER_KEYS[i - 1]]})</small>` : ''}</td></tr>
-          <tr><th>F ค่าใช้จ่ายเพิ่มเติม (จำนวนเงิน)</th><td>${money(t.fixed)}</td></tr>
-          <tr><th>o ค่าใช้จ่าย % ของราคาขาย</th><td>${+o.toFixed(4)}%${t.oExtraPct ? ` (พื้นฐาน ${t.oBasePct}% + รายการเพิ่มเติม ${+t.oExtraPct.toFixed(4)}%)` : ''}</td></tr>
-          ${t.wPct != null ? `<tr><th>w ต้นทุนเป็น % ของราคาขาย (กำหนดเอง)</th><td>${t.wPct}% → ราคา = C ÷ w</td></tr>` : ''}
-          <tr><th>m กำไรเป้าหมาย % ของราคาขาย</th><td>${+(+m).toFixed(4)}%${t.derivedM ? ' <small>(คำนวณ: m = 1 − o − w × (C + F) ÷ C)</small>' : ''}</td></tr>
-          <tr><th>ราคาขายก่อนปัด = (C + F) ÷ (1 − o − m)</th><td>(${t.base.toFixed(4)} + ${t.fixed.toFixed(4)}) ÷ (1 − ${(o / 100).toFixed(4)} − ${(m / 100).toFixed(4)}) = <b>${t.raw.toFixed(6)}</b></td></tr>
-          <tr><th>ราคาขายหลังปัด</th><td><b>${money(t.price)}</b></td></tr>
-          <tr><th>ค่าใช้จ่ายจริง = F + ราคา × o</th><td>${t.fixed.toFixed(4)} + ${t.price.toFixed(2)} × ${(o / 100).toFixed(4)} = ${money(t.expenses)}</td></tr>
-          <tr><th>กำไรจริง = ราคา − C − F − ราคา × o</th><td>${money(t.profit)} <small>(เป้าหมายก่อนปัด ${money(t.raw * m / 100)})</small></td></tr>
-          <tr><th>อัตรากำไรจริง = กำไรจริง ÷ ราคา</th><td>${pctText(t.margin)} <small>(เป้า ${m}%)</small></td></tr>
+          <tr><th>C Starting cost</th><td>${money(t.base)}${i > 0 ? ` <small>(= ${TIER_LABELS[TIER_KEYS[i - 1]]} selling price)</small>` : ''}</td></tr>
+          <tr><th>F Extra costs (amount)</th><td>${money(t.fixed)}</td></tr>
+          <tr><th>o Expenses, % of selling price</th><td>${+o.toFixed(4)}%${t.oExtraPct ? ` (base ${t.oBasePct}% + extra costs ${+t.oExtraPct.toFixed(4)}%)` : ''}</td></tr>
+          ${t.wPct != null ? `<tr><th>w Cost as % of selling price (entered by hand)</th><td>${t.wPct}% → price = C ÷ w</td></tr>` : ''}
+          <tr><th>m Target profit, % of selling price</th><td>${+(+m).toFixed(4)}%${t.derivedM ? ' <small>(calculated: m = 1 − o − w × (C + F) ÷ C)</small>' : ''}</td></tr>
+          <tr><th>Selling price before rounding = (C + F) ÷ (1 − o − m)</th><td>(${t.base.toFixed(4)} + ${t.fixed.toFixed(4)}) ÷ (1 − ${(o / 100).toFixed(4)} − ${(m / 100).toFixed(4)}) = <b>${t.raw.toFixed(6)}</b></td></tr>
+          <tr><th>Selling price after rounding</th><td><b>${money(t.price)}</b></td></tr>
+          <tr><th>Actual expenses = F + price × o</th><td>${t.fixed.toFixed(4)} + ${t.price.toFixed(2)} × ${(o / 100).toFixed(4)} = ${money(t.expenses)}</td></tr>
+          <tr><th>Actual profit = price − C − F − price × o</th><td>${money(t.profit)} <small>(target before rounding ${money(t.raw * m / 100)})</small></td></tr>
+          <tr><th>Actual margin = actual profit ÷ price</th><td>${pctText(t.margin)} <small>(target ${m}%)</small></td></tr>
         </tbody></table>
       </div>`);
   });
   if(res.monthlyProfit != null){
-    parts.push(`<div class="bdp-note">กำไรต่อเดือน = กำไรจริงของบริษัทต่อ Serving (ไม่ปัดก่อน ${res.chain[1].profit.toFixed(6)}) × ${Number(sc.qty).toLocaleString('en-US')} Serving = <b>${money(res.monthlyProfit)}</b> (ปัดเป็นจำนวนเต็มตอนแสดงผลเท่านั้น)</div>`);
+    parts.push(`<div class="bdp-note">Profit per month = company actual profit per serving (not rounded first: ${res.chain[1].profit.toFixed(6)}) × ${Number(sc.qty).toLocaleString('en-US')} servings = <b>${money(res.monthlyProfit)}</b> (rounded to a whole number for display only)</div>`);
   }
   document.getElementById('bdModalBody').innerHTML = parts.join('');
 }
@@ -770,18 +780,18 @@ function renderSavedModal(){
     <div class="bdp-saved-list">${sorted.map(p => `
       <div class="bdp-saved-row ${p.id === currentProposalId ? 'current' : ''}">
         <div class="bdp-saved-main">
-          <b>${escapeHtml(p.name || 'ไม่มีชื่อ')}</b>
+          <b>${escapeHtml(p.name || 'Unnamed')}</b>
           <small>${escapeHtml([p.customer, p.project].filter(Boolean).join(' · '))}</small>
-          <small>แก้ไขล่าสุด ${escapeHtml(p.updatedBy || p.createdBy || '-')} · ${p.updatedAt ? escapeHtml(formatActivityDateTime(p.updatedAt)) : ''}</small>
+          <small>Last edited by ${escapeHtml(p.updatedBy || p.createdBy || '-')} · ${p.updatedAt ? escapeHtml(formatActivityDateTime(p.updatedAt)) : ''}</small>
         </div>
-        <button type="button" class="btn btn-sm" data-act="open-saved" data-id="${escapeHtml(p.id)}">เปิด</button>
-        <button type="button" class="btn btn-sm btn-danger" data-act="delete-saved" data-id="${escapeHtml(p.id)}">ลบ</button>
-      </div>`).join('')}</div>` : '<div class="overview-empty">ยังไม่มีข้อเสนอที่บันทึกไว้ — กด "บันทึกข้อเสนอ" เพื่อเก็บงานนี้</div>';
+        <button type="button" class="btn btn-sm" data-act="open-saved" data-id="${escapeHtml(p.id)}">Open</button>
+        <button type="button" class="btn btn-sm btn-danger" data-act="delete-saved" data-id="${escapeHtml(p.id)}">Delete</button>
+      </div>`).join('')}</div>` : '<div class="overview-empty">No saved proposals yet. Press "Save proposal" to keep this one</div>';
   document.querySelectorAll('#bdModalBody [data-act="open-saved"]').forEach(btn => btn.addEventListener('click', () => {
     const p = proposals.find(x => x.id === btn.dataset.id);
     if(!p) return;
-    if(!confirm('เปิดข้อเสนอนี้? ข้อมูลที่กำลังกรอกอยู่ตอนนี้จะถูกแทนที่')) return;
-    ws = clone(p.ws);
+    if(!confirm('Open this proposal? It replaces what is on the page now')) return;
+    ws = inEnglish(clone(p.ws));
     currentProposalId = p.id;
     saveDraftSoon();
     document.getElementById('bdModalOverlay').classList.remove('open');
@@ -790,8 +800,8 @@ function renderSavedModal(){
   }));
   document.querySelectorAll('#bdModalBody [data-act="delete-saved"]').forEach(btn => btn.addEventListener('click', () => {
     const p = proposals.find(x => x.id === btn.dataset.id);
-    if(!p || !confirm(`ลบข้อเสนอ "${p.name || 'ไม่มีชื่อ'}" ? การลบนี้ย้อนกลับไม่ได้`)) return;
-    deleteDoc(doc(bdProposalsCol, p.id)).catch(err => alert('ลบไม่สำเร็จ: ' + err.message));
+    if(!p || !confirm(`Delete the proposal "${p.name || 'Unnamed'}"? This cannot be undone`)) return;
+    deleteDoc(doc(bdProposalsCol, p.id)).catch(err => alert('Could not delete: ' + err.message));
     if(currentProposalId === p.id) currentProposalId = null;
   }));
 }
@@ -800,7 +810,7 @@ function renderSavedModal(){
 async function saveProposal(){
   const btn = document.getElementById('bdpSaveBtn');
   const name = [ws.customer, ws.project].map(s => (s || '').trim()).filter(Boolean).join(' – ');
-  if(!name){ alert('กรอกชื่อลูกค้าหรือชื่อโครงการก่อนบันทึก เพื่อใช้เป็นชื่อข้อเสนอ'); return; }
+  if(!name){ alert('Enter a customer or project name before saving. It becomes the name of the proposal'); return; }
   const existing = proposals.find(p => p.id === currentProposalId);
   const id = existing ? existing.id : uid();
   const now = Date.now();
@@ -815,12 +825,12 @@ async function saveProposal(){
     await setDoc(doc(bdProposalsCol, id), payload);
     currentProposalId = id;
     saveDraftSoon();
-    btn.innerHTML = `${icon('check', 16)} บันทึกแล้ว`;
+    btn.innerHTML = `${icon('check', 16)} Saved`;
   }catch(err){
-    alert('บันทึกไม่สำเร็จ: ' + err.message + '\n(ตรวจสอบว่าบัญชีนี้มีสิทธิ์ BD Pricing)');
-    btn.innerHTML = `${icon('save', 16)} บันทึกข้อเสนอ`;
+    alert('Could not save: ' + err.message + '\n(check that this account has BD Pricing access)');
+    btn.innerHTML = `${icon('save', 16)} Save proposal`;
     btn.disabled = false;
     return;
   }
-  setTimeout(() => { if(document.getElementById('bdpSaveBtn') === btn){ btn.innerHTML = `${icon('save', 16)} บันทึกข้อเสนอ`; btn.disabled = false; } }, 1800);
+  setTimeout(() => { if(document.getElementById('bdpSaveBtn') === btn){ btn.innerHTML = `${icon('save', 16)} Save proposal`; btn.disabled = false; } }, 1800);
 }
