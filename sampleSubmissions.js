@@ -23,10 +23,19 @@ import { submissionDirReady, submissionDirIfGranted, saveSubmissionToDrive, pull
 import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-docs.js';
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
+import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, wireMoreMenu } from './sampleSubmissions-read.js';
 
 let submissions = [];
 let submissionExpandedIds = new Set();
 let submissionEditingId = null;
+// On a computer the page is split: every submission in a list on the left, the chosen one on the right. On narrower screens
+// it stays one column of blocks that open and close.
+const SPLIT = window.matchMedia('(min-width:1101px)');
+let submissionSelectedId = null;
+let submissionSearch = '';
+SPLIT.addEventListener('change', () => {
+  if(document.getElementById('submissionsList') && !window.matchMedia('print').matches) mountSampleSubmissionsView();
+});
 let samplesFullId = null;   // submission whose samples table is shown over the whole app window (the Expand button)
 const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand';
 const ICON_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Collapse';
@@ -76,19 +85,45 @@ export function mountSampleSubmissionsView(){
   samplesFullId = null;
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
-  main.innerHTML = `
+  const renumberBtnHtml = `<button type="button" class="btn btn-sm" id="btnRenumberSubmissions" style="display:none;" title="Give the old SS-year-0000 numbers (from SS-2026-0003 on) the new SS-YYMM-00 format">Renumber old Form Nos.</button>`;
+  main.innerHTML = SPLIT.matches ? `
+    <div class="ssub-layout">
+      <aside class="ssub-side" aria-label="All submissions">
+        <div class="ssub-side-head">
+          <h1>Sample Submissions</h1>
+          <button type="button" class="btn" id="btnAddSubmission" title="New submission">${icon('plus', 14)} New</button>
+        </div>
+        <input type="search" class="ssub-side-search" id="ssubSearch" aria-label="Search submissions" placeholder="Search customer or number" value="${escapeHtml(submissionSearch)}">
+        <div id="ssubSideList"></div>
+        <div class="ssub-side-foot">
+          <button type="button" class="btn" id="btnExportSubmissionsExcel">${icon('download', 14)} Export all to Excel</button>
+          ${renumberBtnHtml}
+        </div>
+      </aside>
+      <section class="ssub-main" aria-label="Submission"><div id="submissionsList"></div></section>
+    </div>
+  ` : `
     <div class="main-header">
       <div class="section-title-display">${icon('clipboard-check', 24)} Sample Submissions</div>
     </div>
     <div class="card">
       <div class="ssub-toolbar" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:16px;">
-      <button type="button" class="btn btn-sm" id="btnRenumberSubmissions" style="display:none;" title="Give the old SS-year-0000 numbers (from SS-2026-0003 on) the new SS-YYMM-00 format">Renumber old Form Nos.</button>
+      ${renumberBtnHtml}
       <button type="button" class="btn btn-sm" id="btnExportSubmissionsExcel">${icon('download', 14)} Export Excel</button>
       <button class="btn btn-primary btn-sm" id="btnAddSubmission">${icon('plus', 14)} New Submission</button>
       </div>
       <div id="submissionsList"></div>
     </div>
   `;
+  document.getElementById('ssubSearch')?.addEventListener('input', e => { submissionSearch = e.target.value; renderSideList(); });
+  document.getElementById('ssubSideList')?.addEventListener('click', e => {
+    const id = e.target.closest('[data-pick-submission]')?.dataset.pickSubmission;
+    if(!id || id === submissionSelectedId) return;
+    submissionSelectedId = id;
+    renderSubmissionsList();
+    window.scrollTo(0, 0);
+    document.querySelector('#ssubSideList [aria-current="true"]')?.focus({ preventScroll: true });
+  });
   wireGridKeys(document.getElementById('submissionsList'));
   document.getElementById('btnRenumberSubmissions').addEventListener('click', async () => {
     const btn = document.getElementById('btnRenumberSubmissions');
@@ -128,7 +163,12 @@ export function mountSampleSubmissionsView(){
       logActivityEvent('created', 'sample submission', submissionLabel(s));
       submissionEditingId = s.id;
       submissionExpandedIds.add(s.id);
+      submissionSelectedId = s.id;
+      submissionSearch = '';
+      const searchBox = document.getElementById('ssubSearch');
+      if(searchBox) searchBox.value = '';
       renderSubmissionsList();
+      window.scrollTo(0, 0);
     } finally {
       btnAddSubmission.disabled = false;
       btnAddSubmission.innerHTML = originalLabel;
@@ -161,16 +201,28 @@ function askToEdit(onEdit){
   ov.querySelector('[data-role="ask-edit"]').focus();
 }
 
+function renderSideList(){
+  const list = document.getElementById('ssubSideList');
+  if(list) list.innerHTML = sideListHtml(submissions, { selectedId: submissionSelectedId, editingId: submissionEditingId, search: submissionSearch });
+}
+
 export function renderSubmissionsList(){
   const container = document.getElementById('submissionsList');
   if(!container) return;
   const renumberBtn = document.getElementById('btnRenumberSubmissions');
   if(renumberBtn) renumberBtn.style.display = isCurrentUserAdmin() && submissions.some(needsRenumber) ? '' : 'none';   // admins only, and only while old numbers remain
   if(submissions.length === 0){
-    container.innerHTML = '<div class="overview-empty">No sample submissions yet — click "+ New Submission" above to start one</div>';
+    container.innerHTML = `<div class="overview-empty">No sample submissions yet — click "${SPLIT.matches ? 'New' : '+ New Submission'}" ${SPLIT.matches ? 'on the left' : 'above'} to start one</div>`;
+    renderSideList();
     return;
   }
-  const sorted = [...submissions].sort((a,b) => b.updatedAt - a.updatedAt);
+  const split = !!container.closest('.ssub-layout');
+  let sorted = [...submissions].sort((a,b) => b.updatedAt - a.updatedAt);
+  if(split){
+    if(!submissions.some(x => x.id === submissionSelectedId)) submissionSelectedId = submissionsByDate(submissions)[0].id;
+    sorted = submissions.filter(x => x.id === submissionSelectedId);
+    renderSideList();
+  }
   // a redraw (e.g. after choosing a product) must not throw the table back to the left or take the cursor away
   const keepScroll = {};
   container.querySelectorAll('.ssub-sample-scroll').forEach(w => { keepScroll[w.dataset.sid] = [w.scrollLeft, w.scrollTop]; });
@@ -181,7 +233,7 @@ export function renderSubmissionsList(){
   } : null;
   container.innerHTML = sorted.map(s => {
     const isEditing = s.id === submissionEditingId;
-    const isExpanded = isEditing || submissionExpandedIds.has(s.id);
+    const isExpanded = split || isEditing || submissionExpandedIds.has(s.id);
     if(!Array.isArray(s.samples)) s.samples = [];
     if(backfillSampleSeqs(s)) scheduleSubmissionSave(s);
     const ms = migrateSubmission(s);
@@ -277,7 +329,7 @@ export function renderSubmissionsList(){
           Shipping documents (Packing List / Sample Invoice)
         </label>
         ${!shipOn ? '' : `
-        <div class="field-hint" style="margin-bottom:10px;">Used by the Packing List and Sample Invoice buttons at the top. Customer, Destination and the samples below are taken from this submission; leave Consignee blank to use the Customer.</div>
+        <div class="field-hint" style="margin-bottom:10px;">Used by the Packing List and Sample Invoice ${split ? 'under the three dots' : 'buttons'} at the top. Customer, Destination and the samples below are taken from this submission; leave Consignee blank to use the Customer.</div>
         <div class="ssub-grid4">
           <div style="grid-column:span 2;">${headerField('Shipper (ship from)', 'shipperName')}</div>
           <div style="grid-column:span 2;">${headerField('Consignee (ship to)', 'consigneeName')}</div>
@@ -369,8 +421,7 @@ export function renderSubmissionsList(){
     }).join('');
 
 
-    return `
-      <div class="part-block${isExpanded ? '' : ' collapsed'}" data-submission-id="${escapeHtml(s.id)}">
+    const header = split ? readHeaderHtml(ms, { isEditing, shipOn }) : `
         <div class="part-header" style="margin-bottom:12px;">
           <button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this submission">${icon('chevron-right')}</button>
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
@@ -383,8 +434,24 @@ export function renderSubmissionsList(){
           <button class="btn btn-sm" data-role="ship-doc" data-kind="invoice" title="Sample Invoice (proforma, no commercial value) for customs">${icon('clipboard-check')} Sample Invoice</button>
           ` : ''}
           ${isEditing ? `<button class="btn btn-sm btn-danger" data-role="delete-submission">${icon('x')} Delete</button>` : ''}
-        </div>
-        <div class="part-body">
+        </div>`;
+    const samplesTable = `
+          <div class="ssub-samples-wrap${samplesFullId === s.id ? ' ssub-full' : ''}">
+          <div class="ssub-samples-head">
+            <div class="card-title" style="font-size:13px;margin:0;">${split ? `${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}` : 'Samples included in this submission'}<span class="ssub-full-label"> — ${escapeHtml(submissionLabel(s))}</span></div>
+            <button type="button" class="btn btn-sm" data-role="samples-fullscreen" title="Fill the whole app window (Esc to go back)">${samplesFullId === s.id ? ICON_COLLAPSE : ICON_EXPAND}</button>
+          </div>
+          <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
+          <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
+            <table class="compare-table ssub-sample-grid">
+              <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-act"></th>' : ''}</tr></thead>
+              <tbody id="ssubSamplesBody-${escapeHtml(s.id)}">${samplesRowsHtml || `<tr><td colspan="${SAMPLE_COLS.length + (isEditing ? 1 : 0)}"><div class="overview-empty">No samples added yet</div></td></tr>`}</tbody>
+            </table>
+          </div>
+          ${isEditing ? `<button class="btn btn-sm add-row-btn" data-role="add-sample" style="margin-top:8px;">+ Add Sample</button>` : ''}
+          </div>`;
+    // being read on a computer: plain text; being edited, or on a narrow screen: the form
+    const body = split && !isEditing ? readSectionHtml(ms, { shipOn, activity, samplesTable }) : `
           <div class="card-title" style="font-size:13px;">Document and delivery information</div>
           <div class="ssub-grid4">
             ${formNoField}
@@ -405,21 +472,7 @@ export function renderSubmissionsList(){
           ${activity.length ? `<div class="reflist-item-meta" style="margin:10px 0;">${activity.join(' &nbsp;|&nbsp; ')}</div>` : ''}
 
           <div style="margin-top:14px;">${headerField('Purpose', 'purpose')}</div>
-
-          <div class="ssub-samples-wrap${samplesFullId === s.id ? ' ssub-full' : ''}">
-          <div class="ssub-samples-head">
-            <div class="card-title" style="font-size:13px;margin:0;">Samples included in this submission<span class="ssub-full-label"> — ${escapeHtml(submissionLabel(s))}</span></div>
-            <button type="button" class="btn btn-sm" data-role="samples-fullscreen" title="Fill the whole app window (Esc to go back)">${samplesFullId === s.id ? ICON_COLLAPSE : ICON_EXPAND}</button>
-          </div>
-          <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
-          <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
-            <table class="compare-table ssub-sample-grid">
-              <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-act"></th>' : ''}</tr></thead>
-              <tbody id="ssubSamplesBody-${escapeHtml(s.id)}">${samplesRowsHtml || `<tr><td colspan="${SAMPLE_COLS.length + (isEditing ? 1 : 0)}"><div class="overview-empty">No samples added yet</div></td></tr>`}</tbody>
-            </table>
-          </div>
-          ${isEditing ? `<button class="btn btn-sm add-row-btn" data-role="add-sample" style="margin-top:8px;">+ Add Sample</button>` : ''}
-          </div>
+          ${samplesTable}
 
           <div class="field" style="margin-top:14px;">
             <label>Notes</label>
@@ -442,7 +495,11 @@ export function renderSubmissionsList(){
                 ${headerField('Date', 'receivedByDate', 'date')}
               </div>
             </div>
-          </div>
+          </div>`;
+    return `
+      <div class="part-block${isExpanded ? '' : ' collapsed'}" data-submission-id="${escapeHtml(s.id)}">
+        ${header}
+        <div class="part-body">${body}
         </div>
       </div>
     `;
@@ -461,7 +518,8 @@ export function renderSubmissionsList(){
     if(!Array.isArray(s.samples)) s.samples = [];
     s.docs = normalizeDocs(s.docs);
 
-    block.querySelector('.part-toggle-btn').addEventListener('click', () => {
+    wireMoreMenu(block);
+    block.querySelector('.part-toggle-btn')?.addEventListener('click', () => {
       if(submissionExpandedIds.has(id)) submissionExpandedIds.delete(id);
       else submissionExpandedIds.add(id);
       renderSubmissionsList();
@@ -540,7 +598,7 @@ export function renderSubmissionsList(){
       // clicking a field or a table cell while not editing offers to start editing (selecting text to copy it does not)
       block.querySelector('.part-body').addEventListener('click', e => {
         if(e.target.closest('button, a, label, .ssub-photo')) return;
-        if(!e.target.closest('input[readonly], textarea[readonly], .ssub-sample-grid td')) return;
+        if(!e.target.closest('input[readonly], textarea[readonly], .ssub-sample-grid td, .ssub-fact')) return;
         if(String(window.getSelection() || '').trim()) return;
         askToEdit(startEdit);
       });
