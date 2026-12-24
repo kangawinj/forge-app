@@ -5,8 +5,9 @@
 // recipes.js's own top-of-file comment for the overall file split.
 import {
   escapeHtml, icon, ingredientMaster, computePrepareWeight,
-  computeIngredientCost, openMaterialDetail
+  computeIngredientCost, openMaterialDetail, findMaterialByLabel, FOOD_ALLERGEN_COLUMNS
 } from './app.js';
+import { splitAllergens } from './sampleSubmissions-allergens.js';
 import { formatWeight, factoryPriceFromShares } from './recipes-data.js';
 
 // Recipe Overview table (see renderOverview) — 'wt' also covers % of
@@ -70,6 +71,51 @@ export function toggleCostingMarginVisible(){
   return costingMarginVisible;
 }
 
+// Allergens of everything in the recipe, as recorded in the Ingredient Library. An ingredient with nothing recorded is
+// reported as "not checked", never as free of allergens ("None" typed as its allergen marks it as checked).
+export function recipeAllergens(ingredients){
+  const found = new Map();                                  // lower-case allergen -> { name, from: Set of ingredient names }
+  const blank = new Set(), unlinked = new Set();
+  (ingredients || []).forEach(i => {
+    const name = (i.name || '').trim();
+    if(!name) return;
+    const m = (i.materialId ? ingredientMaster.find(x => x.id === i.materialId) : null) || findMaterialByLabel(name);
+    if(!m){ unlinked.add(name); return; }
+    const list = Array.isArray(m.allergens) ? m.allergens.filter(Boolean) : splitAllergens(m.allergens);
+    if(!list.length){ blank.add(name); return; }
+    list.filter(a => !/^(none|no allergens?|-)$/i.test(a)).forEach(a => {
+      const key = a.toLowerCase();
+      if(!found.has(key)) found.set(key, { name: FOOD_ALLERGEN_COLUMNS.find(c => c.toLowerCase() === key) || a, from: new Set() });
+      found.get(key).from.add(name);
+    });
+  });
+  const order = a => { const i = FOOD_ALLERGEN_COLUMNS.findIndex(c => c.toLowerCase() === a.name.toLowerCase()); return i < 0 ? 999 : i; };
+  return {
+    allergens: [...found.values()].sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name)).map(a => ({ name: a.name, from: [...a.from] })),
+    blank: [...blank], unlinked: [...unlinked]
+  };
+}
+
+function renderRecipeAllergens(ingredients){
+  const box = document.getElementById('overviewAllergens');
+  if(!box) return;
+  if(!ingredients.length){ box.innerHTML = ''; return; }
+  const { allergens, blank, unlinked } = recipeAllergens(ingredients);
+  const names = list => escapeHtml(list.join(', '));
+  const unchecked = blank.length + unlinked.length;
+  box.innerHTML = `
+    <div class="ra-title">Allergens <span class="ra-dim">from the Ingredient Library</span></div>
+    ${allergens.length
+      ? `<ul class="ra-list">${allergens.map(a => `<li><span class="ra-name">${escapeHtml(a.name)}</span><span class="ra-from">${names(a.from)}</span></li>`).join('')}</ul>`
+      : `<div class="ra-none">${unchecked ? 'None found so far — see below before relying on this.' : 'None recorded for these ingredients.'}</div>`}
+    ${unchecked ? `<div class="ra-warn">
+      <b>Not checked yet (${unchecked}) — the list above may be incomplete.</b>
+      ${blank.length ? `<div>No allergen information in the Ingredient Library: ${names(blank)} <span class="ra-dim">(type “None” as the allergen if it has none)</span></div>` : ''}
+      ${unlinked.length ? `<div>Not linked to the Ingredient Library: ${names(unlinked)}</div>` : ''}
+    </div>` : ''}
+  `;
+}
+
 export function renderOverview(allIngredients, prepareWeightByIng){
   const body = document.getElementById('overviewBody');
   if(!body) return;
@@ -77,6 +123,7 @@ export function renderOverview(allIngredients, prepareWeightByIng){
 
   const costEl = document.getElementById('grandTotalCost');
   const named = allIngredients.filter(i => (i.name||'').trim() !== '');
+  renderRecipeAllergens(named);
   if(named.length === 0){
     body.innerHTML = '<tr><td colspan="6"><div class="overview-empty">No ingredient names entered yet</div></td></tr>';
     if(costEl){ costEl.innerHTML = ''; costEl.title = ''; }

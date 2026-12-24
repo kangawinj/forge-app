@@ -369,6 +369,8 @@ function closeProjectPage(){
 }
 function clearProjectFilters(){
   projectColumnFilters = {};
+  projMuOnlyMissing = false;
+  if(projectVisibilityWho.size){ projectVisibilityWho.clear(); renderProjectWhoFilter(); }
   projColFilters.clear();
   saveProjColFilters();
   document.getElementById('projectSearchInput').value = '';
@@ -392,7 +394,63 @@ function wireProjectToolbar(main){
       renderProjectsList();
     });
   });
-  main.querySelector('#btnProjClearFilters').addEventListener('click', () => { clearProjectFilters(); renderProjectsList(); });
+  main.querySelector('#projChips').addEventListener('click', e => {
+    const chip = e.target.closest('[data-proj-chip]');
+    if(!chip) return;
+    const [kind, key] = chip.dataset.projChip.split(':');
+    if(kind === 'all') clearProjectFilters();
+    else if(kind === 'missing') projMuOnlyMissing = false;
+    else if(kind === 'who'){ projectVisibilityWho.clear(); renderProjectWhoFilter(); }
+    else if(kind === 'column') delete projectColumnFilters[key];
+    else{ projColFilters.delete(key); saveProjColFilters(); }
+    renderProjectsList();
+  });
+  main.addEventListener('click', e => {
+    const btn = e.target.closest?.('[data-proj-menu]');
+    if(btn) toggleProjMenu(btn.closest('.proj-menu'));
+  });
+  if(!window.__projMenusWired){
+    window.__projMenusWired = true;
+    // a menu closes with a click anywhere else, or Esc
+    document.addEventListener('click', e => { if(!e.composedPath().some(n => n.classList?.contains('proj-menu'))) toggleProjMenu(null); }, true);
+    document.addEventListener('keydown', e => {
+      const open = document.querySelector('.proj-menu.open');
+      if(e.key !== 'Escape' || !open) return;
+      e.stopPropagation();
+      toggleProjMenu(null);
+      open.querySelector('[data-proj-menu]')?.focus();
+    }, true);
+  }
+}
+let projOpenMenu = '';   // id of the open menu, so it stays open when the page redraws under it
+function toggleProjMenu(menu){
+  projOpenMenu = menu && !menu.classList.contains('open') ? menu.id : '';
+  document.querySelectorAll('.proj-menu').forEach(m => {
+    m.classList.toggle('open', m.id === projOpenMenu);
+    m.querySelector('[data-proj-menu]').setAttribute('aria-expanded', String(m.id === projOpenMenu));
+  });
+}
+// What the list is narrowed down to, each with its own x
+function projActiveFilters(){
+  const names = (key, set) => { const v = [...set].map(x => projColValueLabel(key, x)); return v.length > 2 ? `${v.length} chosen` : v.join(', ') || 'none'; };
+  const title = key => key === 'priority' ? 'Priority' : key === 'category' ? 'Category' : (PROJ_XL_COLS.find(c => c.key === key) || PROJECT_TOGGLE_COLUMNS.find(c => c.key === key))?.label || 'Project';
+  const out = [];
+  if(['table', 'grid', 'list'].includes(projView)){
+    projColFilters.forEach((set, key) => { if(projView !== 'table' || key === 'priority' || key === 'category') out.push([`list:${key}`, title(key), names(key, set)]); });
+    if(projView === 'table') Object.entries(projectColumnFilters).forEach(([key, set]) => out.push([`column:${key}`, title(key), names(key, set)]));
+    if(projView === 'list' && projMuOnlyMissing) out.push(['missing:', '', 'Not updated this month']);
+  }
+  if(projectVisibilityWho.size) out.push(['who:', 'PD', [...projectVisibilityWho].map(v => v === PROJECT_WHO_UNASSIGNED ? 'Unassigned' : v).join(', ')]);
+  return out;
+}
+// The Monthly updates tools are drawn with the table; they stand in the bar above it, or inside the card while it fills the window
+function placeProjListTools(){
+  const slot = document.getElementById('projListTools');
+  if(!slot) return;
+  const tools = document.querySelector('#projectsDashboard .proj-mu-tools') || slot.querySelector('.proj-mu-tools');   // the newly drawn ones first
+  const card = document.querySelector('#projectsDashboard > .dash-card');
+  if(projView !== 'list' || !tools){ slot.replaceChildren(); return; }
+  if(projListFull) card.prepend(tools); else slot.replaceChildren(tools);
 }
 // Everything above the list that depends on the data: the chosen view, tab counts, the two pick lists
 function syncProjectToolbar(visible, openId){
@@ -417,8 +475,15 @@ function syncProjectToolbar(visible, openId){
   };
   pick('projPriorityPick', 'priority', 'All priorities', PROJECT_PRIORITIES.map((x, i) => [x.key, `${i + 1}. ${x.label}`]), p => p.priority || '');
   pick('projCategoryPick', 'category', 'All categories', PROJECT_CATEGORIES.map(c => [c.key, c.label]), p => projectCategoryOf(p).key);
-  const tableFilters = projView === 'table' ? Object.keys(projectColumnFilters).length + projColFilters.has('priority') + projColFilters.has('category') : projColFilters.size;
-  document.getElementById('btnProjClearFilters').style.display = tableFilters ? '' : 'none';
+  if(projView !== 'list') document.getElementById('projListTools').replaceChildren();
+  const active = projActiveFilters();
+  const count = document.getElementById('projFilterCount');
+  count.hidden = !active.length;
+  count.textContent = active.length;
+  const chips = document.getElementById('projChips');
+  chips.hidden = !active.length;
+  chips.innerHTML = active.map(([id, label, text]) => `<button type="button" data-proj-chip="${escapeHtml(id)}" title="Remove this filter">${label ? `${escapeHtml(label)}: ` : ''}<b>${escapeHtml(text)}</b> ${icon('x', 12)}</button>`).join('')
+    + (active.length > 1 ? '<button type="button" class="proj-chip-all" data-proj-chip="all:">Clear all</button>' : '');
 }
 
 export function mountProjectsView(){
@@ -439,13 +504,18 @@ export function mountProjectsView(){
       <div class="proj-tabs" id="projTabs" role="tablist" aria-label="Status"></div>
       <div id="projectsToolbar">
         <div class="search-box proj-search-box" data-for="table grid list">
-          <input type="text" id="projectSearchInput" placeholder="Search code, name, customer, factory..." aria-label="Search projects">
+          <input type="text" id="projectSearchInput" placeholder="Search projects" title="Code, name, customer, destination, owner, PD or factory" aria-label="Search projects">
           <button type="button" class="search-clear-btn" id="btnClearProjectSearch" title="Clear search" style="display:none;">${icon('x', 14)}</button>
         </div>
-        <select class="proj-pick" id="projPriorityPick" data-for="table grid list" aria-label="Priority"></select>
-        <select class="proj-pick" id="projCategoryPick" data-for="table grid list" aria-label="Category"></select>
-        <div class="task-tracking-who-filter-wrap" id="projectWhoFilterWrap"></div>
-        <button type="button" class="btn btn-sm" id="btnProjClearFilters" data-for="table grid list" style="display:none;">Clear filters</button>
+        <div class="proj-menu" id="projFilterMenu">
+          <button type="button" class="btn" data-proj-menu aria-expanded="false" aria-haspopup="true">${icon('sliders-horizontal', 14)} Filter <span class="proj-filter-n" id="projFilterCount" hidden></span></button>
+          <div class="proj-menu-panel" role="group" aria-label="Filters">
+            <label data-for="table grid list"><span>Priority</span><select class="proj-pick" id="projPriorityPick"></select></label>
+            <label data-for="table grid list"><span>Category</span><select class="proj-pick" id="projCategoryPick"></select></label>
+            <div class="proj-menu-group"><span>Person in charge (PD)</span><div id="projectWhoFilterWrap"></div></div>
+          </div>
+        </div>
+        <div id="projListTools" data-for="list"></div>
         <div class="col-toggle-wrap" data-for="table">
           <button type="button" class="btn btn-sm" id="btnProjectColumns">${icon('sliders-horizontal', 14)} Columns</button>
           <div class="col-toggle-menu" id="projectColumnsMenu">
@@ -459,6 +529,7 @@ export function mountProjectsView(){
         </div>
         <button type="button" class="btn btn-sm" id="btnExportProjectsExcel" data-for="table">${icon('download', 14)} Export Excel</button>
       </div>
+      <div class="proj-chips" id="projChips" hidden></div>
       <div id="projectsDashboard"></div>
       <div id="projectsList"></div>
     </div>
@@ -2023,41 +2094,6 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
   dashboardContainer.querySelectorAll('[data-proj-col]').forEach(btn => {
     btn.addEventListener('click', e => { e.stopPropagation(); openProjColFilter(btn, btn.dataset.projCol); });
   });
-  // Monthly Update comparison's own month picker (List view only) --
-  // an empty/invalid value (e.g. clearing the field) is ignored rather
-  // than re-rendering into a broken "Invalid Date" state.
-  dashboardContainer.querySelector('#projectsByStatusMonthInput')?.addEventListener('change', e => {
-    const v = e.target.value;
-    if(/^\d{4}-\d{2}$/.test(v)){
-      projectsByStatusMonth = v;
-      projMuScrollToMonth = v;   // scroll to that month's column; the other months stay
-      if(isCurrentUserAdmin()){
-        // Picking the current month stores '' (keep following the
-        // calendar) instead of pinning a month that'd go stale.
-        projectsByStatusMonthIsLocal = false;
-        setDoc(doc(appSettingsCol, 'projectsByStatus'), { startMonth: v === bangkokMonthStr() ? '' : v }, { merge: true })
-          .catch(err => alert('Failed to update: ' + err.message));
-      }else{
-        projectsByStatusMonthIsLocal = true;
-      }
-      renderProjectsList();
-    }
-  });
-  // Arrows beside the month picker: slide the whole run of month columns one month back / forward
-  // (a view-only browse for everyone, it never changes the shared starting month the picker saves).
-  dashboardContainer.querySelectorAll('[data-role="proj-mu-month-step"]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const step = parseInt(btn.dataset.step, 10);
-      const [y, m] = projectsByStatusMonth.split('-').map(Number);
-      const d = new Date(y, m - 1 + step, 1);
-      const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      if(next > bangkokMonthStr()) return;
-      projectsByStatusMonth = next;
-      projectsByStatusMonthIsLocal = true;
-      projMuScrollToMonth = next;
-      renderProjectsList();
-    });
-  });
   // Admin-only +/x controls for how many month columns List mode shows --
   // writes the shared setting doc; the onSnapshot listener (see
   // attachProjectsListener) picks up the change and re-renders for
@@ -2132,14 +2168,29 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
     const cell = btn.closest('.proj-mu-cell');
     openProjMuQuickEdit(cell.dataset.projectId, cell.dataset.month);
   }));
-  dashboardContainer.querySelector('[data-role="proj-mu-all-cols"]')?.addEventListener('click', () => {
+  dashboardContainer.querySelector('#projMuGoTo')?.addEventListener('change', e => {
+    const to = e.target.value;
+    e.target.value = '';
+    if(to === 'details'){
+      const box = document.querySelector('.proj-mu-hscroll');
+      if(box) box.scrollLeft = 0;
+    }else if(to){
+      projectsByStatusMonth = to;   // your own view only
+      projectsByStatusMonthIsLocal = true;
+      projMuScrollToMonth = to;
+      renderProjectsList();
+    }
+  });
+  dashboardContainer.querySelector('[data-role="proj-exit-full"]')?.addEventListener('click', () => document.querySelector('[data-role="proj-expand"]')?.click());
+  dashboardContainer.querySelectorAll('[data-proj-cols]').forEach(btn => btn.addEventListener('click', () => {
+    if(projMuAllCols === (btn.dataset.projCols === 'all')) return;
     projMuAllCols = !projMuAllCols;
     try{ localStorage.setItem(PROJ_MU_MONTHS_KEY, projMuAllCols ? '0' : '1'); }catch(e){ /* only lasts until reload */ }
     projCursor = null;
     projListZoom = 1;
     projMuScrollLeft = 0;
     renderProjectsList();
-  });
+  }));
   dashboardContainer.querySelector('[data-role="proj-mu-missing"]')?.addEventListener('click', () => { projMuOnlyMissing = !projMuOnlyMissing; renderProjectsList(); });
   // one click only marks the month box (see wireProjHighlight); a double-click opens it to add / edit the update
   dashboardContainer.querySelectorAll('[data-role="proj-mu-cell-click"]').forEach(cell => {
@@ -2442,33 +2493,48 @@ export function renderProjectsList(){
       <div class="dash-card">
         ${projView === 'grid' ? projPriorityPhotosHtml(visibleProjects.filter(p => projectMatchesCategoryFilter(p))) : ''}
         ${projectsByStatusViewMode === 'list' ? `
-          <div class="proj-mu-month-picker">
+          <div class="proj-mu-tools">
+            <button type="button" class="btn proj-exit-full" data-role="proj-exit-full" title="Back to the normal size (Esc)">${icon('chevron-left', 14)} Exit</button>
+            <span class="proj-full-search">${projSearchBoxHtml()}</span>
             ${(() => {
               const list = visibleProjects.filter(pr => projectMatchesCategoryFilter(pr, true)), missing = list.filter(projMissingThisMonth).length, done = list.length - missing;
-              return `<span class="proj-mu-progress"><b>${escapeHtml(formatMonthYear(bangkokMonthStr()))}</b> ${done} of ${list.length} updated<span class="proj-mu-bar"><span style="width:${list.length ? Math.round(done / list.length * 100) : 0}%"></span></span></span>
-                <button type="button" class="btn btn-sm${projMuOnlyMissing ? ' active' : ''}" data-role="proj-mu-missing" aria-pressed="${projMuOnlyMissing}">No update yet (${missing})</button>`;
+              const month = formatMonthYear(bangkokMonthStr());
+              return `<button type="button" class="btn proj-mu-progress${projMuOnlyMissing ? ' active' : ''}" data-role="proj-mu-missing" aria-pressed="${projMuOnlyMissing}" title="${escapeHtml(month)}: ${done} of ${list.length} projects updated. ${projMuOnlyMissing ? 'Press to show every project again.' : 'Press to show only those without an update.'}">
+                <span class="proj-mu-bar"><span style="width:${list.length ? Math.round(done / list.length * 100) : 0}%"></span></span>${missing || projMuOnlyMissing ? `${missing} not updated` : 'All updated'}</button>`;
             })()}
-            <label for="projectsByStatusMonthInput">Go to</label>
-            ${projectsByStatusMonthColumnCount > 0 ? `<button type="button" class="btn btn-sm proj-mu-month-step" data-role="proj-mu-month-step" data-step="-1" title="Look back one month (your own view only)">${icon('chevron-left', 14)}</button>` : ''}
-            <input type="month" id="projectsByStatusMonthInput" value="${escapeHtml(projectsByStatusMonth)}" max="${escapeHtml(bangkokTodayStr().slice(0,7))}" title="${isCurrentUserAdmin() ? 'Saved as the starting month for everyone (pick the current month to follow the calendar again)' : 'Your own view only — resets to the starting month on refresh'}">
-            ${projectsByStatusMonthColumnCount > 0 ? `<button type="button" class="btn btn-sm proj-mu-month-step" data-role="proj-mu-month-step" data-step="1" title="Look forward one month (your own view only)" ${projectsByStatusMonth >= bangkokMonthStr() ? 'disabled' : ''}>${icon('chevron-right', 14)}</button>` : ''}
-            ${projMuAllCols && isCurrentUserAdmin() && projectsByStatusMonthColumnCount < PROJ_MU_MAX_MONTH_COLUMNS ? `<button type="button" class="btn btn-sm" data-role="add-proj-mu-month-column">${icon('plus', 12)} Add month column</button>` : ''}
-            ${isCurrentUserAdmin() && projectsByStatusHiddenMonths.size ? `<button type="button" class="btn btn-sm" data-role="show-hidden-proj-mu-months" title="Bring back the month columns that were removed">Show removed columns (${projectsByStatusHiddenMonths.size})</button>` : ''}
-            ${projListFull ? projSearchBoxHtml() : ''}
-            ${projMuAllCols ? '<span class="proj-edit-hint">Double-click a cell to edit it (your password is asked to confirm)</span>' : ''}
-            <span class="proj-list-tools" style="margin-left:auto;">
-              <span class="proj-review-count" id="projReviewCount" title="Projects ticked in the Reviewed column">${escapeHtml(projReviewCountText())}</span>
-              ${projReviewedList().length ? `<button type="button" class="btn btn-sm" data-role="proj-review-clear" title="Untick the Reviewed box of every project in this list">${icon('x', 12)} Clear ticks</button>` : ''}
-              <button type="button" class="btn btn-sm${projMuAllCols ? '' : ' active'}" data-role="proj-mu-all-cols" aria-pressed="${!projMuAllCols}" title="A shorter view for reading: only the project and its months. Press again for every column.">${icon('list', 14)} Months only</button>
-              ${projMuAllCols ? `<span class="proj-zoom" title="Zoom the table: hold Ctrl and turn the mouse wheel over it">
-                <button type="button" data-role="proj-zoom-out" title="Zoom out">&minus;</button>
-                <button type="button" data-role="proj-zoom-reset" class="proj-zoom-pct" title="Back to 100%">${Math.round(projListZoom * 100)}%</button>
-                <button type="button" data-role="proj-zoom-in" title="Zoom in">+</button>
-                <button type="button" data-role="proj-zoom-fit" title="Shrink the table so all its columns fit the screen width">Fit width</button>
-              </span>` : ''}
-              <button type="button" class="btn btn-sm" data-role="proj-expand" title="${projListFull ? 'Back to the normal size (Esc)' : 'Fill the whole app window'}">${projListFull ? ICON_PROJ_COLLAPSE : ICON_PROJ_EXPAND}</button>
-              <button type="button" class="btn btn-sm" id="btnExportProjectsStatusExcel" title="Download this table (all status groups and month columns) as an Excel file">${icon('download', 14)} Export Excel</button>
-            </span>
+            <select class="proj-pick" id="projMuGoTo" aria-label="Go to a part of the table">
+              <option value="">Go to&hellip;</option>
+              ${projMuAllCols ? '<option value="details">Project details</option>' : ''}
+              ${monthsBackFrom(bangkokMonthStr(), 24).filter(m => !projectsByStatusHiddenMonths.has(m)).map(m => `<option value="${m}">${escapeHtml(formatMonthYear(m))}</option>`).join('')}
+            </select>
+            <span class="proj-tools-gap"></span>
+            <div class="proj-views" role="group" aria-label="Columns">
+              <button type="button" data-proj-cols="all" aria-pressed="${projMuAllCols}">All columns</button>
+              <button type="button" data-proj-cols="months" aria-pressed="${!projMuAllCols}">Months only</button>
+            </div>
+            <div class="proj-menu proj-menu-right${projOpenMenu === 'projViewMenu' ? ' open' : ''}" id="projViewMenu">
+              <button type="button" class="btn" data-proj-menu aria-expanded="${projOpenMenu === 'projViewMenu'}" aria-haspopup="true">${icon('ellipsis', 14)} More</button>
+              <div class="proj-menu-panel" role="group" aria-label="More">
+                <div class="proj-menu-group"><span>Table size</span>
+                  <div class="proj-menu-line"><span class="proj-zoom" title="Or hold Ctrl and turn the mouse wheel over the table">
+                    <button type="button" data-role="proj-zoom-out" title="Zoom out">&minus;</button>
+                    <button type="button" data-role="proj-zoom-reset" class="proj-zoom-pct" title="Back to 100%">${Math.round(projListZoom * 100)}%</button>
+                    <button type="button" data-role="proj-zoom-in" title="Zoom in">+</button>
+                    <button type="button" data-role="proj-zoom-fit" title="Shrink the table so all its columns fit the screen width">Fit width</button>
+                  </span></div>
+                  <button type="button" class="proj-menu-item" data-role="proj-expand" title="${projListFull ? 'Back to the normal size (Esc)' : 'Fill the whole app window'}">${projListFull ? ICON_PROJ_COLLAPSE : ICON_PROJ_EXPAND}</button>
+                </div>
+                <div class="proj-menu-group"><span id="projReviewCount">${escapeHtml(projReviewCountText())}</span>
+                  <button type="button" class="proj-menu-item" data-role="proj-review-clear" ${projReviewedList().length ? '' : 'disabled'} title="Untick the Reviewed box of every project in this list">${icon('x', 14)} Clear all ticks</button>
+                </div>
+                ${isCurrentUserAdmin() ? `<div class="proj-menu-group"><span>Month columns, for everyone</span>
+                  ${projectsByStatusMonthColumnCount < PROJ_MU_MAX_MONTH_COLUMNS ? `<button type="button" class="proj-menu-item" data-role="add-proj-mu-month-column">${icon('plus', 14)} Add month column</button>` : ''}
+                  ${projectsByStatusHiddenMonths.size ? `<button type="button" class="proj-menu-item" data-role="show-hidden-proj-mu-months">${icon('eye', 14)} Show removed columns (${projectsByStatusHiddenMonths.size})</button>` : ''}
+                </div>` : ''}
+                ${projMuAllCols ? '<p class="proj-menu-note">Double-click a cell to edit it. Your password is asked to confirm.</p>' : ''}
+              </div>
+            </div>
+            <button type="button" class="btn" id="btnExportProjectsStatusExcel" title="Download the projects of this tab as an Excel file">${icon('download', 14)} Excel</button>
           </div>
           <div class="proj-mu-hscroll"><div class="proj-mu-hscroll-inner" style="min-width:${projMuListMinWidth()};">
           <div class="proj-gallery-list-header proj-xl-header" style="grid-template-columns:${escapeHtml(projMuListGridColumns())};">
@@ -2492,8 +2558,10 @@ export function renderProjectsList(){
     renderProjectGanttChart();
     wireProjectsByStatusCardClicks(dashboardContainer);
     wireProjMuScrollbar(dashboardContainer);
+    const exportBtn = dashboardContainer.querySelector('#btnExportProjectsStatusExcel');
+    placeProjListTools();
     // Export Excel: the same rows, in the same order and numbering, as the table on the page
-    dashboardContainer.querySelector('#btnExportProjectsStatusExcel')?.addEventListener('click', () => {
+    exportBtn?.addEventListener('click', () => {
       let no = 0;
       const exportList = projects.filter(p => isProjectCurrentlyVisible(p) && projectMatchesCategoryFilter(p));
       // every month that has a Summary for any exported project, newest first, with no gaps between the newest and the oldest
@@ -4251,7 +4319,7 @@ function projMuMonths(selectedMonth){
   return monthsBackFrom(newest, Math.min(36, span)).filter(m => !projectsByStatusHiddenMonths.has(m));
 }
 function projMuRenderedCount(){
-  return projectsByStatusMonthColumnCount > 0 || !projMuAllCols ? PROJ_MU_MAX_MONTH_COLUMNS : 0;
+  return PROJ_MU_MAX_MONTH_COLUMNS;
 }
 // Month columns: the first (newest) month is wide and read in full; the older ones are narrow and short.
 // The newest column is at least PROJ_MU_LATEST_COL_PX wide, or takes the room left once the older visible columns are placed.
@@ -4286,8 +4354,8 @@ let projMuMinSpan = 0;   // grows when the arrow keys walk past the oldest month
 let projMuScrollToMonth = null;   // a month the table should scroll to after the next draw (the picker / arrows set it)
 let projListZoom = 1;      // zoom of the Projects by Status (List) table (Ctrl + wheel, the - / + buttons, Fit width)
 let projListFull = false;  // the table's card fills the whole app window
-const ICON_PROJ_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand';
-const ICON_PROJ_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Collapse';
+const ICON_PROJ_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Fill the window';
+const ICON_PROJ_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Back to normal size';
 // Height of the bar pinned across the top of the page. On a computer the menu runs down the left side, so nothing is pinned there.
 function pinnedBarHeight(){
   const nav = document.querySelector('.top-navbar');
@@ -4442,6 +4510,8 @@ function wireProjMuScrollbar(root){
       projListFull = !projListFull;
       card?.classList.toggle('proj-card-full', projListFull);
       document.body.classList.toggle('proj-fullopen', projListFull);
+      placeProjListTools();
+      toggleProjMenu(null);
       e.currentTarget.innerHTML = projListFull ? ICON_PROJ_COLLAPSE : ICON_PROJ_EXPAND;
       e.currentTarget.title = projListFull ? 'Back to the normal size (Esc)' : 'Fill the whole app window';
       projMuStickHeader();

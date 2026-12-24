@@ -738,6 +738,7 @@ export function renderRecipeEditor(r){
         </table>
         </div>
       </div>
+      <div id="overviewAllergens" class="recipe-allergens"></div>
     </div>
 
     <div class="card">

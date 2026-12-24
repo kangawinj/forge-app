@@ -8011,3 +8011,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #projPage .proj-xl-header .proj-mu-cell-header{padding-left:14px;padding-right:14px;}
 #projPage .proj-mu-month-picker label{align-self:center;margin-bottom:0;}
 @media screen and (min-width:1101px){ .proj-mu-scrollbar-proxy, .proj-scrollbar-proxy, .trial-scrollbar-proxy{bottom:0;} }   /* no footer bar along the bottom any more */
+
+/* Recipe Overview: allergens worked out from the ingredients */
+.recipe-allergens{margin-top:14px;font-size:13px;}
+.recipe-allergens:empty{display:none;}
+.recipe-allergens .ra-title{font-weight:700;margin-bottom:6px;}
+.recipe-allergens .ra-dim{font-weight:400;color:var(--text-dim);font-size:12px;}
+.recipe-allergens .ra-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.recipe-allergens .ra-list li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;}
+.recipe-allergens .ra-name{display:inline-block;min-width:150px;font-weight:600;background:var(--accent-light);border-radius:6px;padding:2px 8px;}
+.recipe-allergens .ra-from{color:var(--text-dim);overflow-wrap:anywhere;}
+.recipe-allergens .ra-warn{margin-top:8px;border-left:3px solid #e8a200;background:rgba(232,162,0,.09);border-radius:6px;padding:8px 10px;line-height:1.5;overflow-wrap:anywhere;}
