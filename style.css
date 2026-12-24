@@ -7595,6 +7595,11 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
   :is(.pf-composition-table, #subIngredientsTable) :is(input, select){width:100%;min-height:44px;}
   :is(.pf-composition-table, #subIngredientsTable) .icon-btn{min-width:44px;min-height:44px;}
 }
+/* Safari on an iPhone enlarges the text of anything wider than the screen by itself, so lines end up on top of each other: off. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+.paper-holder{margin:0 auto;}
+.ssdoc-toolbar .btn[hidden], .memo-preview-bar .btn[hidden]{display:none;}
+@media screen{.paper-holder > *{transform-origin:0 0;}}
 /* Print previews: real paper width on every screen, made smaller or larger as a whole (see paper-zoom.js) */
 @media screen{
   .ssdoc-sheet, .ssdoc-sheet.ssdoc-landscape{max-width:none;}
@@ -7617,6 +7622,7 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 }
 @media print{
   /* the wide form keeps the width of a landscape page: on an upright page the browser makes it smaller as a whole, the columns are not squeezed */
-  body.ssdoc-open .ssdoc-sheet{zoom:1 !important;}
+  .paper-holder{width:auto !important;height:auto !important;}
+  .paper-holder > *{transform:none !important;}
   body.ssdoc-open .ssdoc-sheet.ssdoc-landscape{width:1058px;max-width:none;}
 }
