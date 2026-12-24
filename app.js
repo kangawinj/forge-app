@@ -138,6 +138,22 @@ const firebaseConfig = {
   measurementId: "G-JXPV3WHGTE"
 };
 
+// Weak connection: before it says who is signed in, Firebase re-checks the saved sign-in with the server, and the whole
+// app waits behind that (for as long as the server stays silent). While the app is opening, that check gets 3 seconds;
+// after that it counts as "no network", which keeps the saved sign-in and opens from the data saved on this device.
+// Sign-in itself is not limited, and the server still checks every read and write.
+const endStartupAuthCap = (() => {
+  const realFetch = window.fetch;
+  let starting = true;
+  window.fetch = function(input, init){
+    const answer = realFetch.call(window, input, init);
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if(!starting || !/^https:\/\/(identitytoolkit\.googleapis\.com\/v1\/accounts:lookup|securetoken\.googleapis\.com\/v1\/token)/.test(url)) return answer;
+    return Promise.race([answer, new Promise((_, fail) => setTimeout(() => fail(new TypeError('sign-in check too slow')), 3000))]);
+  };
+  return () => { starting = false; };
+})();
+
 const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 // Data is kept on this device too (IndexedDB), so a weak connection shows what was loaded before at once and edits made while
@@ -1852,6 +1868,7 @@ function unlockAppAfterApproval(){
 }
 
 onAuthStateChanged(auth, user => {
+  endStartupAuthCap();
   if(user){
     currentUser = user;
     document.getElementById('loginForm').reset();
@@ -1866,6 +1883,8 @@ onAuthStateChanged(auth, user => {
       unlockAppAfterApproval();
     }else if(!unsubscribeMyApproval){
       unsubscribeMyApproval = onSnapshot(doc(userApprovalsCol, user.uid), snap => {
+        // "not on this device yet" is not the same as "no record": wait for the server's answer
+        if(!snap.exists() && snap.metadata.fromCache) return;
         if(!snap.exists()){
           // Self-heals accounts that existed before this feature shipped —
           // they never went through the registration flow that creates
