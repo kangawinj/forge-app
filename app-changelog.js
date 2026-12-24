@@ -1072,6 +1072,11 @@ export const CHANGELOG = [
   { version: "3.0.1030", date: "2026-12-23", note: "Sample Submissions: removed the Load from Excel button. What is typed over in the Excel file still comes into Forge on Edit and on Save to Drive." },
   { version: "3.0.1031", date: "2026-12-23", note: "Sample Submissions: removed the Lot no. column from the samples table, the printed form and the Excel file (Packing List still has it); the MOQ column is wider." },
   { version: "3.0.1032", date: "2026-12-24", note: "Projects by Status (List): new Clear ticks button next to the Reviewed count unticks every reviewed project at once (asks first, with Undo)." },
+  { version: "3.0.1033", date: "2026-12-24", note: "Every page now has the same width and one font (buttons and boxes used Arial before); on a phone the calendar buttons wrap instead of running off the screen." },
+  { version: "3.0.1034", date: "2026-12-24", note: "Projects: an open project fits the page. Details are in short groups, the updates come first, and every blank field is a button in a Still missing box that opens it for editing. In the grid, product names show in full with the customer under them." },
+  { version: "3.0.1035", date: "2026-12-24", note: "Home, Task Tracking: overdue tasks use the full width, most days late first. Tasks of cancelled projects move to a Ready to close list. Needs Attention is grouped by what to do first, and every item can be opened." },
+  { version: "3.0.1036", date: "2026-12-24", note: "Activities, Monthly Updates, Task Tracking, the calendar and status names show English only. The Thai and Japanese text stays saved: point at a text to see it all, or open Edit." },
+  { version: "3.0.1037", date: "2026-12-24", note: "Log In page: labels on the left, clearer boxes, larger buttons and a show-password button; Sign Up is a link under the form." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

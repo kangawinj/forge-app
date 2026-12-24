@@ -154,46 +154,50 @@
 
 <div class="fullpage-screen" id="authScreen">
   <div class="auth-card">
-    <img class="auth-logo" src="Forge_Logo_Navy_Orange_Vector_Large.svg?v=2" alt="Forge logo">
-    <div class="auth-title">Forge</div>
-    <div class="auth-sub">Food Product Development</div>
-
-    <div class="auth-tabs">
-      <button class="auth-tab-btn active" id="tabLoginBtn">Log In</button>
-      <button class="auth-tab-btn" id="tabRegisterBtn">Sign Up</button>
+    <div class="auth-brand">
+      <img class="auth-logo" src="Forge_Logo_Navy_Orange_Vector_Large.svg?v=2" alt="">
+      <div>
+        <div class="auth-title">Forge</div>
+        <div class="auth-sub">Food Product Development</div>
+      </div>
     </div>
 
     <form class="auth-form active" id="loginForm">
       <div class="field">
-        <label>Email</label>
-        <input type="email" id="login-username" autocomplete="username">
+        <label for="login-username">Email</label>
+        <input type="email" id="login-username" autocomplete="username" placeholder="you@th-umios.com">
       </div>
       <div class="field">
-        <label>Password</label>
-        <input type="password" id="login-password" autocomplete="current-password">
+        <label for="login-password">Password</label>
+        <div class="password-input-wrap">
+          <input type="password" id="login-password" autocomplete="current-password">
+          <button type="button" class="password-toggle-btn" id="btnToggleLoginPassword" title="Show password"></button>
+        </div>
+        <button type="button" class="auth-link-btn" id="btnForgotPassword">Forgot password?</button>
       </div>
       <div class="auth-error" id="loginError"></div>
       <div class="auth-success" id="loginResetSent"></div>
       <button type="submit" class="btn btn-primary btn-block">Log In</button>
-      <button type="button" class="auth-link-btn" id="btnForgotPassword">Forgot password?</button>
+      <div class="auth-switch">No account yet? <button type="button" class="auth-link-btn" id="tabRegisterBtn">Sign Up</button></div>
     </form>
 
     <form class="auth-form" id="registerForm">
       <div class="field">
-        <label>Email (must be @th-umios.com)</label>
+        <label for="reg-username">Email (must be @th-umios.com)</label>
         <input type="email" id="reg-username" autocomplete="username" placeholder="you@th-umios.com">
       </div>
       <div class="field">
-        <label>Password (at least 6 characters)</label>
+        <label for="reg-password">Password (at least 6 characters)</label>
         <input type="password" id="reg-password" autocomplete="new-password">
       </div>
       <div class="field">
-        <label>Confirm Password</label>
+        <label for="reg-password2">Confirm Password</label>
         <input type="password" id="reg-password2" autocomplete="new-password">
       </div>
       <div class="auth-error" id="registerError"></div>
       <button type="submit" class="btn btn-primary btn-block">Sign Up</button>
-      <p style="text-align:center;font-size:11px;color:var(--text-dim);margin:10px 0 0;">A team admin needs to approve your account before you can sign in.</p>
+      <p class="auth-note">A team admin needs to approve your account before you can sign in.</p>
+      <div class="auth-switch">Already have an account? <button type="button" class="auth-link-btn" id="tabLoginBtn">Log In</button></div>
     </form>
   </div>
 </div>

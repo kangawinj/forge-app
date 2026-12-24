@@ -580,20 +580,28 @@ function initAuthScreen(){
   const registerForm = document.getElementById('registerForm');
 
   tabLogin.addEventListener('click', () => {
-    tabLogin.classList.add('active');
-    tabRegister.classList.remove('active');
     loginForm.classList.add('active');
     registerForm.classList.remove('active');
   });
   tabRegister.addEventListener('click', () => {
-    tabRegister.classList.add('active');
-    tabLogin.classList.remove('active');
     registerForm.classList.add('active');
     loginForm.classList.remove('active');
   });
 
+  const loginPassword = document.getElementById('login-password');
+  const loginToggle = document.getElementById('btnToggleLoginPassword');
+  const setLoginPasswordVisible = visible => {
+    loginPassword.type = visible ? 'text' : 'password';
+    loginToggle.innerHTML = icon(visible ? 'eye-off' : 'eye', 18);
+    loginToggle.title = visible ? 'Hide password' : 'Show password';
+    loginToggle.setAttribute('aria-label', loginToggle.title);
+  };
+  setLoginPasswordVisible(false);
+  loginToggle.addEventListener('click', () => setLoginPasswordVisible(loginPassword.type === 'password'));
+
   loginForm.addEventListener('submit', e => {
     e.preventDefault();
+    setLoginPasswordVisible(false);
     const email = document.getElementById('login-username').value.trim();
     const password = document.getElementById('login-password').value;
     const errEl = document.getElementById('loginError');

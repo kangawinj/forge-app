@@ -45,6 +45,21 @@ export function priorityRank(p){
   const i = PROJECT_PRIORITIES.findIndex(x => x.key === (p?.priority || ''));
   return i < 0 ? PROJECT_PRIORITIES.length : i;
 }
+// "Harbor Seafood - Poke Bowl" -> { product: "Poke Bowl", customer: "Harbor Seafood" }, so the product is what gets read
+// first. Only when the part before the dash really is the project's customer (one letter may differ, for spelling such as
+// Fukuishi / Fukuichi); any other name is kept whole, with the customer on file under it.
+export function projectNameParts(p){
+  const name = (p?.name || '').trim() || 'Untitled project';
+  const onFile = (p?.customerName || '').trim();
+  const m = name.match(/^(.+?)\s+-\s+(.+)$/);
+  const plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if(m && onFile){
+    const a = plain(m[1]), b = plain(onFile).slice(0, a.length);
+    const off = a.length === b.length ? [...a].filter((ch, i) => ch !== b[i]).length : Infinity;
+    if(a.length >= 3 && off <= (a.length >= 6 ? 1 : 0)) return { product: m[2].trim(), customer: m[1].trim() };
+  }
+  return { product: name, customer: onFile };
+}
 export function priorityPillHtml(key){
   const x = PROJECT_PRIORITIES.find(p => p.key === key);
   return x ? `<span class="prio-badge prio-${x.key}" title="${x.label} -- ${x.hint}">${x.short}</span>` : '';
@@ -52,13 +67,13 @@ export function priorityPillHtml(key){
 
 export const PROJECT_STATUSES = ['Not Started','In Progress','Blocked / On Hold','Paused','In Review','Completed','Cancelled'];
 export const PROJECT_STATUS_LABELS = {
-  'Not Started': 'Not Started (ยังไม่เริ่ม)',
-  'In Progress': 'In Progress (กำลังดำเนินการ)',
-  'Blocked / On Hold': 'Blocked / On Hold (ติดปัญหา / รอการตัดสินใจ)',
-  'Paused': 'Paused (พักโครงการ)',
-  'In Review': 'In Review (รอตรวจสอบ)',
-  'Completed': 'Completed (เสร็จสมบูรณ์)',
-  'Cancelled': 'Cancelled (ยกเลิก)'
+  'Not Started': 'Not Started',
+  'In Progress': 'In Progress',
+  'Blocked / On Hold': 'Blocked / On Hold',
+  'Paused': 'Paused',
+  'In Review': 'In Review',
+  'Completed': 'Completed',
+  'Cancelled': 'Cancelled'
 };
 
 // Position along the pipeline (Not Started -> In Progress -> In Review ->
@@ -330,6 +345,40 @@ export function splitMonthlyText(text){
     out[THAI_CHARS.test(b) ? 'Th' : (JAPANESE_CHARS.test(b) ? 'Ja' : 'En')].push(b);
   });
   return { En: out.En.join('\n\n'), Th: out.Th.join('\n\n'), Ja: out.Ja.join('\n\n') };
+}
+// Activities Updates keep Thai and English together in one box ("English (ไทย)", or one language per line). The app shows
+// the English only; what is stored never changes, and text with no English in it is returned as it is.
+export function englishOnly(text){
+  const original = String(text || '');
+  if(!THAI_CHARS.test(original)) return original;
+  const hasEnglish = s => /[A-Za-z]{2,}/.test(s) && !THAI_CHARS.test(s);
+  // split into what is inside the outermost (...) and what is around it; a "(" nobody closed runs to the end
+  const outside = [], inside = [];
+  let depth = 0, buf = '';
+  for(const ch of original){
+    if(ch === '('){
+      if(depth === 0){ outside.push(buf); buf = ''; }else buf += ch;
+      depth++;
+    }else if(ch === ')' && depth > 0){
+      depth--;
+      if(depth === 0){ inside.push(buf); outside.push(null); buf = ''; }else buf += ch;
+    }else buf += ch;
+  }
+  if(depth > 0){ inside.push(buf); outside.push(null); buf = ''; }
+  outside.push(buf);
+  let i = 0;
+  const withoutThaiNotes = outside.map(part => {
+    if(part !== null) return part;
+    const note = inside[i++];
+    return THAI_CHARS.test(note) ? '' : `(${note})`;
+  }).join('');
+  const lines = withoutThaiNotes.split('\n').filter(l => !THAI_CHARS.test(l)).map(l => l.replace(/[ \t]{2,}/g, ' ').trim());
+  const english = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if(hasEnglish(english) && !/^\([^()]*\)$/.test(english)) return english;
+  // the other way round: Thai first, the English in the brackets
+  // (four words or more: a shorter one is usually a code or an abbreviation spelled out, not a translation)
+  const note = inside.filter(s => hasEnglish(s) && s.trim().split(/\s+/).length >= 4).join(' ').trim();
+  return note || original;
 }
 export function composeMonthlyText(langs){
   return MONTHLY_LANGS.map(l => (langs[l.key] || '').trim()).filter(Boolean).join('\n\n');

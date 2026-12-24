@@ -3,7 +3,7 @@
 // out of app-dashboard.js -- see that file's own top-of-file comment for
 // the overall file split.
 import { escapeHtml, icon, isMyActivity } from './app.js';
-import { projects, migrateMonthlyUpdate, muPlanSummaryLine, getTaskStatus } from './projects.js';
+import { projects, migrateMonthlyUpdate, muPlanSummaryLine, englishOnly, getTaskStatus } from './projects.js';
 // Circular import back to core app-dashboard.js -- safe, same pattern
 // proven throughout this session's splits: every cross-reference below
 // happens inside a function body, never at module-evaluation time.
@@ -27,7 +27,7 @@ export function computeCalendarEvents(){
       events.push({
         projectId: p.id,
         projectName: p.name || 'Untitled project',
-        text: muPlanSummaryLine(mu) || mu.actionTaken || 'Untitled task',
+        text: muPlanSummaryLine({ ...mu, plan: englishOnly(mu.plan) }) || englishOnly(mu.actionTaken) || 'Untitled task',
         date: mu.date,
         who: mu.planWho || '',
         // Added via an empty-cell click and not yet moved to a real

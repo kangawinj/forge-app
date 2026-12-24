@@ -16,10 +16,11 @@ import { createNewRecipe, renderRecipesListGrid } from './recipes-list.js';
 import { ingredientMaster, renderMaterialTable } from './materials.js';
 import {
   projects, projectExpandedIds, renderProjectsList, migrateMonthlyUpdate,
-  muPlanSummaryLine, monthlyUpdateStatus, getTaskStatus, daysBetween,
+  englishOnly, projectNameParts, monthlyUpdateStatus, daysBetween,
   projectProgressPct, statusPillHtml, projectNextAction, setProjectStatusFilter,
   quickAddCalendarPlan, projectHasUpdateThisMonth
 } from './projects.js';
+import { priorityRank } from './projects-data.js';
 import { trials, trialExpandedIds, renderTrialsList } from './trials.js';
 // Circular import back from the Home Calendar split out below -- safe,
 // same pattern proven throughout this session's other splits.
@@ -219,32 +220,50 @@ function renderCountryBarList(groups){
 // gaps in data that already exists: projects with no products yet, trials
 // nobody has scored, active projects missing this month's update, and
 // materials with no price on file (which silently breaks Compare Costing).
-// Sorted by severity so the dashboard card can show the most pressing first.
-const ACTION_SEVERITY_ORDER = { high: 0, medium: 1, low: 2 };
+//
+// Each one belongs to a group, listed here in the order to work through them. A finished project (Cancelled / Completed)
+// has nothing left to add: it goes under "Ready to close" instead of hiding what is still urgent.
+const ACTION_GROUPS = [
+  { key: 'first', title: 'Do first', note: 'In progress, priority 1 or 2, no product yet' },
+  { key: 'active', title: 'Active, no product yet', note: 'In Progress or In Review' },
+  { key: 'monthly', title: "Add this month's update", note: 'In progress, nothing written this month' },
+  { key: 'tests', title: 'Tests to score', note: 'Nobody has scored them yet' },
+  { key: 'wait', title: 'Can wait', note: 'Not started, on hold or paused, no product yet' },
+  { key: 'prices', title: 'Materials without a price', note: 'Compare Costing cannot count them' },
+  { key: 'closing', title: 'Ready to close', note: 'Cancelled or completed, never had a product' }
+];
+const openActionGroups = new Set(['first']);
 function computeActionItems(){
   const items = [];
   projects.forEach(p => {
-    if(!(p.products || []).length){
-      items.push({ severity: 'high', title: 'Add a product to this project', subjectIcon: 'folder', subject: p.name || 'Untitled project', itemType: 'project', itemId: p.id });
-    }
+    // the Unassigned holding pen is not a real project, so it never needs a product
+    if((p.products || []).length || p.isUnassignedBucket) return;
+    const status = p.status || 'Not Started';
+    const urgent = ['critical', 'high'].includes(p.priority);
+    const group = ['Cancelled', 'Completed'].includes(status) ? 'closing'
+      : (status === 'In Progress' && urgent) ? 'first'
+      : ['In Progress', 'In Review'].includes(status) ? 'active' : 'wait';
+    const { product, customer } = projectNameParts(p);
+    items.push({ group, title: product, subject: [customer, p.responsiblePerson].filter(Boolean).join(' · '), priority: p.priority, itemType: 'project', itemId: p.id });
   });
   trials.forEach(t => {
     if((t.recipeIds || []).length && trialAvgScoreRatio(t) === null){
       const label = (t.recipeIds || []).map(id => recipes.find(r => r.id === id)).filter(Boolean).map(recipeDisplayLabel).join(', ') || 'Untitled test';
-      items.push({ severity: 'medium', title: 'Score this test', subjectIcon: 'flask-conical', subject: label, itemType: 'trial', itemId: t.id });
+      items.push({ group: 'tests', title: label, subject: '', itemType: 'trial', itemId: t.id });
     }
   });
   projects.forEach(p => {
     if(p.status === 'In Progress' && (p.products || []).length && !projectHasUpdateThisMonth(p)){
-      items.push({ severity: 'medium', title: "Add this month's update", subjectIcon: 'folder', subject: p.name || 'Untitled project', itemType: 'project', itemId: p.id });
+      const { product, customer } = projectNameParts(p);
+      items.push({ group: 'monthly', title: product, subject: [customer, p.responsiblePerson].filter(Boolean).join(' · '), itemType: 'project', itemId: p.id });
     }
   });
   ingredientMaster.forEach(m => {
     if(m.price === '' || m.price == null){
-      items.push({ severity: 'low', title: 'Add a price', subjectIcon: 'book-open', subject: m.nameEn || 'Untitled material', itemType: 'material', itemId: m.id });
+      items.push({ group: 'prices', title: m.nameEn || 'Untitled material', subject: m.vendorName || '', itemType: 'material', itemId: m.id });
     }
   });
-  return items.sort((a, b) => ACTION_SEVERITY_ORDER[a.severity] - ACTION_SEVERITY_ORDER[b.severity]);
+  return items.sort((a, b) => priorityRank(a) - priorityRank(b));
 }
 
 // Cross-project view of open tasks — every Activities Updates entry that's
@@ -259,11 +278,13 @@ function computeTaskTracking(){
   soonCutoffDate.setDate(soonCutoffDate.getDate() + 7);
   const soonCutoffStr = soonCutoffDate.toISOString().slice(0, 10);
 
-  const overdue = [], dueToday = [], dueSoon = [], completedToday = [];
+  const overdue = [], dueToday = [], dueSoon = [], completedToday = [], readyToClose = [];
   projects.forEach(p => {
     (p.monthlyUpdates || []).map(migrateMonthlyUpdate).forEach(mu => {
       if(!mu.date) return;
       if(!isMyActivity(p, mu)) return;
+      const { product } = projectNameParts(p);
+      const base = { projectId: p.id, projectName: p.isUnassignedBucket ? 'No project yet' : product, projectStatus: p.isUnassignedBucket ? '' : (p.status || 'Not Started'), projectImage: p.image || '', date: mu.date, time: mu.time || '', who: mu.planWho || '', where: mu.planWhere || '' };
       // Uses the entry's own Completed Date (see resolveMuCompletedDate),
       // not its due date — a task logged today that was actually finished
       // yesterday shows up under yesterday, not here, once that date is
@@ -271,14 +292,16 @@ function computeTaskTracking(){
       if(monthlyUpdateStatus(mu) === 'logged'){
         if(mu.completedDate === todayStr){
           // planText set (Task Tracking's other 3 lists never set it) is
-          // what tells taskRowHtml to show the Plan → Done two-line format
+          // what tells taskLineHtml to show the Plan → Done two-line format
           // instead of a single line — so it's clear what was asked for
           // and what actually got done, not just the end result alone.
-          completedToday.push({ projectId: p.id, projectName: p.name || 'Untitled project', projectImage: p.image || '', text: mu.actionTaken || mu.plan || 'Untitled task', planText: muPlanSummaryLine(mu), date: mu.date, who: mu.planWho || '' });
+          completedToday.push({ ...base, text: englishOnly(mu.actionTaken) || englishOnly(mu.plan) || 'Untitled task', planText: englishOnly(mu.plan) });
         }
         return;
       }
-      const task = { projectId: p.id, projectName: p.name || 'Untitled project', projectImage: p.image || '', text: muPlanSummaryLine(mu) || 'Untitled task', date: mu.date, who: mu.planWho || '' };
+      const task = { ...base, text: englishOnly(mu.plan) || 'Untitled task', fullText: mu.plan };
+      // a cancelled project's open tasks are not late work any more -- they only need closing (or moving elsewhere)
+      if(p.status === 'Cancelled'){ readyToClose.push(task); return; }
       if(mu.date < todayStr) overdue.push(task);
       else if(mu.date === todayStr) dueToday.push(task);
       else if(mu.date <= soonCutoffStr) dueSoon.push(task);
@@ -286,7 +309,8 @@ function computeTaskTracking(){
   });
   overdue.sort((a, b) => a.date.localeCompare(b.date));
   dueSoon.sort((a, b) => a.date.localeCompare(b.date));
-  return { overdue, dueToday, dueSoon, completedToday };
+  readyToClose.sort((a, b) => a.date.localeCompare(b.date));
+  return { overdue, dueToday, dueSoon, completedToday, readyToClose };
 }
 
 // Tracks which date the Home dashboard's Activities Calendar is currently
@@ -374,15 +398,16 @@ export function renderDashboardHome(){
   const actionItems = computeActionItems();
   const taskTracking = computeTaskTracking();
   // The Who filter's option list is built from every task currently on the
-  // board (all 4 lists, before filtering) — so selecting one person never
+  // board (every list, before filtering) — so selecting one person never
   // makes the others disappear from the toggle row.
-  const allTaskTrackingItems = [...taskTracking.overdue, ...taskTracking.dueToday, ...taskTracking.dueSoon, ...taskTracking.completedToday];
+  const allTaskTrackingItems = [...taskTracking.overdue, ...taskTracking.dueToday, ...taskTracking.dueSoon, ...taskTracking.completedToday, ...taskTracking.readyToClose];
   const taskTrackingWhoOptions = [...new Set(allTaskTrackingItems.map(t => t.who).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const taskTrackingMatchesFilter = t => !taskTrackingWhoFilters.size || taskTrackingWhoFilters.has(t.who);
   taskTracking.overdue = taskTracking.overdue.filter(taskTrackingMatchesFilter);
   taskTracking.dueToday = taskTracking.dueToday.filter(taskTrackingMatchesFilter);
   taskTracking.dueSoon = taskTracking.dueSoon.filter(taskTrackingMatchesFilter);
   taskTracking.completedToday = taskTracking.completedToday.filter(taskTrackingMatchesFilter);
+  taskTracking.readyToClose = taskTracking.readyToClose.filter(taskTrackingMatchesFilter);
 
   const metrics = [
     { label:'Recipes', value:d.totalRecipes },
@@ -412,10 +437,11 @@ export function renderDashboardHome(){
   const { name: greetingName } = accountDisplayFromEmail(currentUser?.email);
   const todayLabel = new Date().toLocaleDateString('en-US', { day:'numeric', month:'long', year:'numeric' });
 
+  const doFirstCount = actionItems.filter(x => x.group === 'first').length;
   const statCards = [
     { icon:'folder', label:'Active Projects', value:d.activeProjectsCount, action:'filter-in-progress' },
     { icon:'clipboard-check', label:'Pending Review', value:d.inReviewProjectsCount, action:'filter-in-review' },
-    { icon:'alert-triangle', label:'Needs Attention', value:actionItems.length, action:'scroll-attention' },
+    { icon:'alert-triangle', label:'Needs Attention', value:doFirstCount, unit:'to do first', note:`${actionItems.length} in total`, action:'scroll-attention' },
     { icon:'refresh-cw', label:'Updated This Week', value:d.updatedThisWeekAll, action:'scroll-activity' }
   ];
   const statCardsHtml = statCards.map(s => `
@@ -423,7 +449,8 @@ export function renderDashboardHome(){
       <span class="hd2-stat-icon">${icon(s.icon, 20)}</span>
       <span class="hd2-stat-text">
         <span class="hd2-stat-label">${escapeHtml(s.label)}</span>
-        <span class="hd2-stat-value">${s.value}</span>
+        <span class="hd2-stat-value">${s.value}${s.unit ? ` <span class="hd2-stat-unit">${escapeHtml(s.unit)}</span>` : ''}</span>
+        ${s.note ? `<span class="hd2-stat-note">${escapeHtml(s.note)}</span>` : ''}
       </span>
       <span class="hd2-stat-arrow">${icon('chevron-right', 16)}</span>
     </button>
@@ -434,78 +461,65 @@ export function renderDashboardHome(){
   // checks. Actual due-date tracking lives in Task Tracking below instead
   // (see computeTaskTracking), sourced from Activities Updates' Next
   // Action due dates rather than being a separate fabricated system.
-  const SEVERITY_DOT_COLOR = { high:'var(--danger)', medium:'var(--accent)', low:'var(--text-dim)' };
-  const taskRowHtml = t => `
-    <div class="task-tracking-row action-go-btn" data-item-type="project" data-item-id="${escapeHtml(t.projectId)}" data-focus-section="activities">
+  const taskTrackingTodayStr = new Date().toISOString().slice(0, 10);
+  const taskLineHtml = (t, showDaysLate) => {
+    const late = showDaysLate ? daysBetween(t.date, taskTrackingTodayStr) : 0;
+    const dateText = `${formatDateLong(t.date)}${t.time ? `, ${t.time}` : ''}`;
+    return `
+    <button type="button" class="task-line action-go-btn" data-item-type="project" data-item-id="${escapeHtml(t.projectId)}" data-focus-section="activities">
+      <span class="task-when">${late > 0 ? `<b>${late} day${late === 1 ? '' : 's'}</b>` : ''}<span>${escapeHtml(dateText)}</span></span>
       ${t.projectImage
         ? `<img class="task-tracking-thumb" src="${escapeHtml(t.projectImage)}" alt="">`
-        : `<span class="task-tracking-thumb task-tracking-thumb-empty">${icon('folder', 14)}</span>`}
-      <div class="task-tracking-body">
-        ${t.planText ? `
-          <div class="task-tracking-plan-line"><span class="task-tracking-line-label">Plan:</span> ${escapeHtml(t.planText)}</div>
-          <div class="task-tracking-done-line"><span class="task-tracking-line-label">Done:</span> ${escapeHtml(t.text)}</div>
-        ` : `<div class="task-tracking-text">${escapeHtml(t.text)}</div>`}
-        <div class="task-tracking-meta">${icon('folder', 12)} ${escapeHtml(t.projectName)}</div>
+        : `<span class="task-tracking-thumb task-tracking-thumb-empty">${icon('folder', 18)}</span>`}
+      <div class="task-what" title="${escapeHtml(t.fullText || '')}">
+        ${t.planText ? `<div class="task-tracking-plan-line"><span class="task-tracking-line-label">Plan:</span> ${escapeHtml(t.planText)}</div>` : ''}
+        <div>${escapeHtml(t.text)}</div>
       </div>
-    </div>
-  `;
-  // Items already arrive sorted by date (see computeTaskTracking), so a
-  // group heading only needs to go in front of each run of same-date
-  // items — the per-row date this replaced was repeating the same date
-  // over and over down a run, this says it once per group instead.
-  const taskTrackingTodayStr = new Date().toISOString().slice(0, 10);
-  const taskColumnItemsHtml = (items, showOverdueDays) => {
-    let html = '', lastDate = null;
-    items.forEach(t => {
-      if(t.date !== lastDate){
-        const overdueDayCount = daysBetween(t.date, taskTrackingTodayStr);
-        const overdueSuffix = showOverdueDays ? ` <span class="task-tracking-overdue-days">(-${overdueDayCount} Day${overdueDayCount === 1 ? '' : 's'})</span>` : '';
-        html += `<div class="task-tracking-date-heading">${escapeHtml(formatDateLong(t.date))}${overdueSuffix}</div>`;
-        lastDate = t.date;
-      }
-      html += taskRowHtml(t);
-    });
-    return html;
+      <span class="task-project"><span>${escapeHtml(t.projectName)}</span>${t.projectStatus ? statusPillHtml(t.projectStatus) : ''}</span>
+      <span class="task-who"><b>${escapeHtml(t.who || 'No person set')}</b><span>${escapeHtml(t.where)}</span></span>
+    </button>`;
   };
-  const taskTrackingCols = [
-    { key: 'overdue', label: 'Overdue', color: 'var(--danger)', empty: 'Nothing overdue' },
-    { key: 'dueSoon', label: 'Due Soon (7 days)', color: 'var(--primary-dark)', empty: 'Nothing due soon' }
-  ];
-  const renderTaskTrackingCol = col => `
-    <div class="task-tracking-col">
-      <div class="task-tracking-col-title" style="color:${col.color};">${escapeHtml(col.label)} <span class="dbl-count">${taskTracking[col.key].length}</span></div>
-      ${taskTracking[col.key].length ? taskColumnItemsHtml(taskTracking[col.key], col.key === 'overdue') : `<div class="dash-empty">${escapeHtml(col.empty)}</div>`}
+  // Only sections with something in them take up room; the line above names the empty ones.
+  const taskSectionHtml = ({ items, title, color, note, late }) => items.length ? `
+    <section class="task-section" style="--section-color:${color};">
+      <div class="task-section-head"><h3>${escapeHtml(title)} ${items.length}</h3>${note ? `<span>${escapeHtml(note)}</span>` : ''}</div>
+      ${items.map(t => taskLineHtml(t, late)).join('')}
+    </section>` : '';
+  const openTaskCount = taskTracking.overdue.length + taskTracking.dueToday.length + taskTracking.dueSoon.length;
+  const taskTrackingHtml = `
+    <div class="task-tracking-summary">
+      ${[['Overdue', taskTracking.overdue], ['Due today', taskTracking.dueToday], ['Due soon (7 days)', taskTracking.dueSoon]]
+        .filter(([, items]) => !items.length).map(([label]) => `<span>${label} 0</span>`).join('')}
     </div>
-  `;
-  // "Due Today" always has exactly one possible date (today), unlike the
-  // other two columns, so its heading shows even with nothing due — and it
-  // gets a second, separate list right below for entries due today that
-  // are already logged (see completedToday in computeTaskTracking), so the
-  // column reads as "today's full picture", not just what's still open.
-  const dueTodayColHtml = `
-    <div class="task-tracking-col">
-      <div class="task-tracking-col-title" style="color:var(--accent);">Due Today <span class="dbl-count">${taskTracking.dueToday.length}</span></div>
-      <div class="task-tracking-date-heading">${escapeHtml(formatDateLong(taskTrackingTodayStr))}</div>
-      ${taskTracking.dueToday.length ? taskTracking.dueToday.map(taskRowHtml).join('') : `<div class="dash-empty">Nothing due today</div>`}
-      ${taskTracking.completedToday.length ? `
-      <div class="task-tracking-completed-heading">${icon('check', 12)} Completed Today <span class="dbl-count">${taskTracking.completedToday.length}</span></div>
-      ${taskTracking.completedToday.map(taskRowHtml).join('')}
-      ` : ''}
-    </div>
-  `;
-  const taskTrackingHtml = renderTaskTrackingCol(taskTrackingCols[0]) + dueTodayColHtml + renderTaskTrackingCol(taskTrackingCols[1]);
-  const shownActionItems = actionItems.slice(0, 5);
-  const actionItemsHtml = shownActionItems.length
-    ? shownActionItems.map(item => `
-        <div class="action-item">
-          <span class="action-dot" style="background:${SEVERITY_DOT_COLOR[item.severity]};"></span>
-          <div class="action-item-body">
-            <div class="action-item-title">${escapeHtml(item.title)}</div>
-            <div class="action-item-subject">${icon(item.subjectIcon, 14)} ${escapeHtml(item.subject)}</div>
+    ${openTaskCount ? '' : '<div class="dash-empty">Nothing overdue or due in the next 7 days</div>'}`
+    + taskSectionHtml({ items: taskTracking.overdue, title: 'Overdue', color: 'var(--danger)', late: true })
+    + taskSectionHtml({ items: taskTracking.dueToday, title: 'Due today', color: '#a8500b' })
+    + taskSectionHtml({ items: taskTracking.completedToday, title: 'Completed today', color: 'var(--ok)' })
+    + taskSectionHtml({ items: taskTracking.dueSoon, title: 'Due soon', color: 'var(--primary-dark)' })
+    + taskSectionHtml({ items: taskTracking.readyToClose, title: 'Ready to close', color: '#5b6473', note: 'The project was cancelled. Close the task, or move it to another project.', late: true });
+
+  // These are honest data gaps (missing products/scores/updates/prices),
+  // not date-driven — see computeActionItems() for exactly what each one
+  // checks. Actual due-date tracking lives in Task Tracking above instead.
+  const actionItemsHtml = actionItems.length
+    ? ACTION_GROUPS.map(g => ({ ...g, items: actionItems.filter(x => x.group === g.key) })).filter(g => g.items.length).map(g => `
+        <div class="attn-group attn-${g.key}${openActionGroups.has(g.key) ? ' open' : ''}">
+          <button type="button" class="attn-head" data-attn-group="${g.key}" aria-expanded="${openActionGroups.has(g.key)}">
+            <span class="attn-count">${g.items.length}</span>
+            <span class="attn-words"><span class="attn-title">${escapeHtml(g.title)}</span><span class="attn-note">${escapeHtml(g.note)}</span></span>
+            <span class="attn-chevron">${icon('chevron-down', 16)}</span>
+          </button>
+          <div class="attn-list">${g.items.map(item => `
+            <div class="action-item">
+              ${g.key === 'first' ? `<span class="prio-num prio-${item.priority}" title="Priority ${priorityRank(item) + 1}">${priorityRank(item) + 1}</span>` : ''}
+              <div class="action-item-body">
+                <div class="action-item-title">${escapeHtml(item.title)}</div>
+                ${item.subject ? `<div class="action-item-subject">${escapeHtml(item.subject)}</div>` : ''}
+              </div>
+              <button class="btn btn-sm action-go-btn" data-item-type="${escapeHtml(item.itemType)}" data-item-id="${escapeHtml(item.itemId)}">Open</button>
+            </div>`).join('')}
           </div>
-          <button class="btn btn-sm action-go-btn" data-item-type="${escapeHtml(item.itemType)}" data-item-id="${escapeHtml(item.itemId)}">Go</button>
-        </div>
-      `).join('') + (actionItems.length > shownActionItems.length ? `<div class="dash-empty">+${actionItems.length - shownActionItems.length} more</div>` : '')
+        </div>`).join('')
     : `<div class="dash-empty">Nothing needs attention right now ${icon('party-popper', 14)}</div>`;
 
   const mergedActivityHtml = d.mergedRecentActivity.length
@@ -597,7 +611,7 @@ export function renderDashboardHome(){
             </div>
           </div>
         </div>
-        <div class="task-tracking-grid">${taskTrackingHtml}</div>
+        ${taskTrackingHtml}
       </div>
 
       ${renderCalendarCardHtml(homeCalendarViewDate, computeCalendarEvents())}
@@ -804,6 +818,15 @@ export function wireDashboardHome(){
     refreshDashboardHome();
   });
 
+  main.querySelectorAll('[data-attn-group]').forEach(head => {
+    head.addEventListener('click', () => {
+      const key = head.dataset.attnGroup;
+      const open = !openActionGroups.has(key);
+      if(open) openActionGroups.add(key); else openActionGroups.delete(key);
+      head.parentElement.classList.toggle('open', open);
+      head.setAttribute('aria-expanded', String(open));
+    });
+  });
   main.querySelectorAll('.action-go-btn').forEach(el => {
     el.addEventListener('click', () => {
       const type = el.dataset.itemType, id = el.dataset.itemId;

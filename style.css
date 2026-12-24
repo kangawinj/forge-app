@@ -14,10 +14,14 @@
     --ok:#2e8b3d;
     --ok-light:#e6f4ea;
     --radius:14px;
+    --page-width:1300px;   /* one width for every page, so nothing shifts sideways when switching menus */
     --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI","Leelawadee UI","Tahoma",sans-serif;
   }
   *{box-sizing:border-box;}
+  /* Browsers give form controls their own font (Arial on Windows) unless told otherwise. No class here, so any rule
+     that names a font on purpose (codes, printed memos, sheets) still wins. */
+  button,input,select,textarea{font-family:inherit;}
   html{min-width:0;}
   /* Easing fade+rise played on #mainArea every time a page is switched to
      (see playContentTransition, called from renderMain and each
@@ -539,14 +543,13 @@
   /* Main */
   .main{
     padding:24px 32px 60px;
-    max-width:960px;
+    max-width:var(--page-width);
     width:100%;
     min-width:0;
     margin:0 auto;
   }
-  /* Compare Recipes and Projects need more room than the 960px default
-     (they used wider modals before converting to full-page views). */
-  .main.main-wide{max-width:1300px;}
+  /* Every page shares --page-width; Test Results (A4, right below) is the one exception. */
+  .main.main-wide{max-width:var(--page-width);}
   /* Test Results -- per request, widened to A4 landscape width specifically
      (297mm) rather than reusing .main-wide's 1300px; the row header (date/
      product list on the left, a growing list of action buttons on the
@@ -554,14 +557,13 @@
      Test/Print/Delete) was cramped into a narrow sliver at the 960px
      default with several products' worth of buttons alongside it. */
   .main.trials-a4-width{max-width:297mm;}
-  .main:has(.home-dashboard){max-width:1200px;}
   /* The 210mm (A4) cap made the Recipe Overview table's 5 columns of
      numeric data plus long bilingual ingredient names feel cramped on
      screen -- widened to the same 1300px as Compare/Projects (.main-wide
      above) instead. This only affects the on-screen editor; printing
      already forces .main{max-width:100%} of the physical paper size
      regardless (see @media print), so the printed page is unaffected. */
-  .main:has(#recipeCards){max-width:1300px;}
+  .main:has(#recipeCards){max-width:var(--page-width);}
   .main-header{
     display:flex;
     justify-content:space-between;
@@ -2848,75 +2850,45 @@
     box-shadow:var(--shadow);
     padding:32px;
     width:100%;
-    max-width:380px;
+    max-width:440px;
   }
+  .auth-brand{display:flex;align-items:center;gap:14px;margin-bottom:24px;}
   .auth-logo{
-    width:64px;height:64px;
-    margin:0 auto 12px;
+    width:50px;height:50px;
     display:block;
   }
   .auth-title{
-    text-align:center;
-    font-size:20px;
+    font-size:24px;
+    line-height:1.2;
     font-weight:700;
     color:var(--primary-dark);
   }
   .auth-sub{
-    text-align:center;
-    font-size:12px;
+    font-size:14px;
     color:var(--text-dim);
-    margin-bottom:24px;
   }
-  .auth-tabs{
-    display:flex;
-    border:1px solid var(--border);
-    border-radius:var(--radius);
-    overflow:hidden;
-    margin-bottom:20px;
-  }
-  .auth-tab-btn{
-    flex:1;
-    padding:9px;
-    border:none;
-    background:var(--panel);
-    color:var(--text-dim);
-    font-weight:600;
-    font-size:13px;
-    cursor:pointer;
-    font-family:inherit;
-  }
-  .auth-tab-btn.active{background:var(--primary);color:#fff;}
   .auth-form{display:none;}
   .auth-form.active{display:block;}
-  .auth-form .field label{text-align:center;}
-  .auth-form .field input{text-align:center;}
-  .auth-error{text-align:center;}
-  .auth-error{
-    color:var(--danger);
-    font-size:12px;
-    min-height:16px;
-    margin:6px 0 10px;
-  }
-  .auth-success{
-    color:var(--ok);
-    font-size:12px;
-    min-height:16px;
-    margin:6px 0 10px;
-  }
+  .auth-form .field label{font-size:14px;font-weight:600;color:var(--text);}
+  .auth-form .field input{height:48px;padding-left:14px;border-color:#7d8797;border-radius:10px;font-size:16px;}
+  .auth-form .btn-block{height:48px;border-radius:24px;font-size:16px;font-weight:600;}
+  .auth-error, .auth-success{font-size:13px;margin:6px 0 10px;}
+  .auth-error{color:var(--danger);}
+  .auth-success{color:var(--ok);}
+  .auth-error:empty, .auth-success:empty{display:none;}
+  .auth-switch{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-top:20px;padding-top:12px;border-top:1px solid var(--border);font-size:14px;color:var(--text-dim);}
+  .auth-note{margin:12px 0 0;font-size:12px;color:var(--text-dim);}
   .auth-link-btn{
-    display:block;
-    width:100%;
-    text-align:center;
+    min-height:44px;
+    padding:0;
     background:none;
     border:none;
     color:var(--primary);
-    font-size:12px;
-    font-family:inherit;
+    font-size:14px;
     cursor:pointer;
-    margin-top:10px;
-    padding:4px;
+    text-decoration:underline;
+    text-underline-offset:3px;
   }
-  .auth-link-btn:hover{text-decoration:underline;}
 
 
   .steps-list, .process-steps-list{
@@ -3518,48 +3490,68 @@
      same .material-detail-list dt/dd styling the Ingredient Library detail
      view already uses, so a project you're just looking at reads like a
      document instead of a form full of disabled inputs. */
+  /* The open project is as wide as the card, not as the table's columns (--proj-visible-width is set in
+     syncProjScrollbarProxy), and stays put when the table itself is scrolled sideways on a small screen. */
+  .proj-detail-inner{position:sticky;left:0;box-sizing:border-box;width:var(--proj-visible-width,100%);max-width:100%;padding:8px 12px 12px;}
+  .proj-detail-row > td{padding:0 !important;}
   .project-detail-view{
     display:flex;
-    align-items:stretch;
-    gap:20px;
-    margin-bottom:14px;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:14px 20px;
+    margin-bottom:18px;
   }
-  .project-detail-photo{flex:0 0 140px;}
+  .project-detail-photo{flex:none;}
+  .project-detail-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .project-prio-pill{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;background:#1b7a35;}
+  .project-detail-pills .project-prio-pill.prio-critical{background:#c62f25;color:#fff;}
+  .project-detail-pills .project-prio-pill.prio-high{background:#f29900;color:var(--primary-dark);}
+  .project-detail-pills .project-prio-pill.prio-normal{background:#1b7a35;color:#fff;}
+  .project-detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  .project-detail-actions .btn{min-height:40px;padding:0 14px;}
+  .project-delete-btn{min-height:40px;padding:0 10px;border:0;background:none;color:var(--danger);font-size:13px;cursor:pointer;}
+  .project-delete-btn:hover{text-decoration:underline;}
+  .project-detail-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 28px;padding:16px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+  .project-detail-group h3{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--primary-dark);}
+  .project-detail-group dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px;line-height:1.4;}
+  .project-detail-group dt{color:var(--text-dim);}
+  .project-detail-group dd{margin:0;overflow-wrap:anywhere;}
+  .project-detail-columns{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px 32px;}
+  .project-detail-main{flex:999 1 480px;min-width:0;}
+  .project-detail-main .field > label, .project-detail-main .proj-mu-summary-section > div:first-child > label{font-size:15px;font-weight:700;color:var(--primary-dark);}
+  .project-detail-main .field > label{display:block;margin-bottom:10px;}
+  .project-missing{flex:1 1 280px;box-sizing:border-box;margin-top:16px;padding:16px;border-radius:var(--radius);background:var(--bg);}
+  .project-missing h3{margin:0;font-size:15px;color:var(--primary-dark);}
+  .project-missing p{margin:2px 0 0;font-size:12px;color:var(--text-dim);}
+  .project-missing-group{margin-top:14px;}
+  .project-missing-group h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--text);}
+  .project-missing-group > div{display:flex;flex-wrap:wrap;gap:6px;}
+  .project-missing-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid #b9c1ce;border-radius:10px;background:var(--panel);color:var(--primary);font-size:13px;font-weight:400;margin:0;cursor:pointer;}
+  .project-missing-btn:hover{border-color:var(--primary);}
+  .project-missing-btn:focus-within, .project-missing-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+  .project-missing-btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0;}
+  .project-doc-slots{display:flex;flex-wrap:wrap;gap:20px;margin-top:20px;}
   .project-detail-photo img, .project-detail-photo-empty{
-    width:140px;
-    height:140px;
+    width:112px;
+    height:112px;
     object-fit:cover;
     border-radius:10px;
     border:1px solid var(--border);
     display:block;
   }
   .project-detail-photo-empty{background:var(--accent-light);}
-  .project-detail-info{flex:1;min-width:0;}
+  .project-detail-info{flex:1 1 260px;min-width:0;}
   /* Quotation/Specification document slots (see projectDocSlotHtml) --
      click the box to upload; once filled it shows a real inline preview
      (an image directly, a PDF via the browser's own built-in viewer in an
-     iframe) at A4 proportions. Requirements now renders as its own
-     full-width block AFTER .project-detail-view (used to be nested inside
-     .project-detail-info) specifically so these slots -- stretched via
-     align-items:stretch above to match the row's tallest item, the info
-     column -- cap out at the info column's own height instead of Requirements'
-     much taller one, and so never overlap into Requirements below. */
-  .project-doc-slot{flex:0 0 260px;display:flex;flex-direction:column;align-items:center;}
+     iframe) at A4 proportions. Only filled slots show; an empty one is a
+     button in the "Still missing" box. */
+  .project-doc-slot{flex:0 0 200px;display:flex;flex-direction:column;align-items:center;}
   .project-doc-slot-box{
     position:relative;
     display:block;
-    /* Fills the stretched column's height (flex:1 in this flex-direction:
-       column parent means "height", not "width"), then aspect-ratio
-       derives the width from THAT -- not the other way around -- so a
-       real PDF's own rendering can never push this box past the info
-       column's height. min-height:0 is required for a flex child to be
-       allowed to shrink below its content's natural size at all; no
-       explicit width so aspect-ratio is free to compute one from the
-       resolved height, capped by max-width for a project with an
-       unusually short info column (few optional fields filled in). */
-    flex:1 1 auto;
-    min-height:0;
-    max-width:260px;
+    flex:none;
+    width:200px;
     aspect-ratio:210/297;
     border:1px solid var(--border);
     border-radius:8px;
@@ -3632,9 +3624,9 @@
   }
   .project-detail-title{
     font-weight:700;
-    font-size:16px;
+    font-size:22px;
+    line-height:1.25;
     color:var(--primary-dark);
-    margin-bottom:10px;
   }
   .proj-select{
     width:100%;
@@ -4253,29 +4245,33 @@
      Each status's photo strip sits above that status's own bar inside
      "Projects by Status" — see .dash-status-group below. */
   .proj-gallery-grid{
-    display:flex;
-    flex-wrap:wrap;
-    gap:14px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    gap:4px 12px;
   }
   .proj-gallery-item{
     display:flex;
-    flex-direction:column;
     align-items:center;
-    gap:4px;
-    width:76px;
+    gap:12px;
+    min-height:76px;
     background:none;
     border:none;
+    border-radius:12px;
     cursor:pointer;
-    padding:0;
+    padding:6px;
     font:inherit;
+    color:inherit;
+    text-align:left;
   }
+  .proj-gallery-item:hover{background:var(--bg);}
   .proj-gallery-thumb{
     width:64px;
     height:64px;
     border-radius:50%;
     object-fit:cover;
-    border-width:5px;
+    border-width:4px;
     border-style:solid;
+    flex:none;
   }
   /* A project with no photo yet still gets a circle in the strip (same size/
      status-colored border as a real photo) so it isn't just left out. */
@@ -4287,15 +4283,9 @@
     color:var(--text-dim);
     box-sizing:border-box;
   }
-  .proj-gallery-name{
-    font-size:11px;
-    color:var(--text-dim);
-    text-align:center;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    max-width:100%;
-  }
+  .proj-gallery-text{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere;}
+  .proj-gallery-name{font-size:14px;line-height:1.3;font-weight:600;}
+  .proj-gallery-customer{font-size:12px;line-height:1.3;color:var(--text-dim);}
   /* "Projects by Status" List view (per request) -- same per-status
      grouping/clickable photo as the Grid view above, just one row per
      project across 4 columns (Project / Responsible Person / selected
@@ -4657,32 +4647,54 @@
   .hd2-stat-value{font-size:22px;font-weight:700;color:var(--primary-dark);}
   .hd2-stat-arrow{font-size:18px;color:var(--text-dim);flex-shrink:0;}
 
-  .action-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;}
+  .hd2-stat-unit{font-size:13px;font-weight:600;}
+  .hd2-stat-note{font-size:11px;color:var(--text-dim);}
+  /* Needs Attention: one line per reason, in the order to work through them; a click opens the list under it */
+  .attn-group{border-top:1px solid var(--border);}
+  .attn-head{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 4px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;}
+  .attn-head:hover{background:var(--bg);}
+  .attn-count{flex:none;min-width:34px;font-size:20px;font-weight:700;color:var(--primary-dark);}
+  .attn-first .attn-count{color:var(--danger);}
+  .attn-closing .attn-count{color:var(--text-dim);}
+  .attn-words{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+  .attn-title{font-size:14px;font-weight:600;}
+  .attn-note{font-size:12px;color:var(--text-dim);}
+  .attn-chevron{transition:transform .15s;}
+  .attn-group.open .attn-chevron{transform:rotate(180deg);}
+  .attn-list{display:none;max-height:420px;overflow-y:auto;padding:0 4px 8px;}
+  .attn-group.open .attn-list{display:block;}
+  .attn-list .prio-num{flex:none;width:22px;height:22px;border-radius:7px;font-size:12px;line-height:22px;font-weight:700;text-align:center;color:#fff;background:#c62f25;}
+  .attn-list .prio-num.prio-high{background:#f29900;color:var(--primary-dark);}
+  .action-item{display:flex;align-items:center;gap:10px;padding:9px 0;}
   .action-item + .action-item{border-top:1px solid var(--border);}
   .action-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
   .action-item-body{flex:1;min-width:0;}
   .action-item-title{font-size:13px;font-weight:600;}
   .action-item-subject{font-size:11px;color:var(--text-dim);margin-top:2px;}
-  /* Task Tracking — 3 columns (Overdue / Due Today / Due Soon), each row
-     reusing the same .action-go-btn click-to-navigate pattern the other
+  /* Task Tracking — full-width sections (Overdue / Due Today / Due Soon /
+     Ready to close; an empty one is only a number on the summary line), each
+     row reusing the same .action-go-btn click-to-navigate pattern the other
      dashboard lists already use, so clicking a task jumps straight to its
      project, expanded, instead of needing a dedicated task detail view. */
-  .task-tracking-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
-  .task-tracking-col-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;}
-  .task-tracking-col-title .dbl-count{color:var(--text-dim);font-weight:600;text-transform:none;letter-spacing:normal;}
-  .task-tracking-row{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;background:none;border:none;padding:8px 0;cursor:pointer;}
-  .task-tracking-row + .task-tracking-row{border-top:1px solid var(--border);}
-  /* Groups same-date rows under one heading instead of repeating the date
-     on every row (see taskColumnItemsHtml) — no border-top needed right
-     under a heading since it already reads as its own section start. */
-  .task-tracking-date-heading{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--border);}
-  .task-tracking-date-heading:first-child{margin-top:0;}
-  .task-tracking-overdue-days{color:var(--danger);font-weight:700;}
-  .task-tracking-completed-heading{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ok);text-transform:uppercase;letter-spacing:.03em;margin-top:14px;padding-bottom:4px;border-bottom:1px solid var(--border);}
+  .task-tracking-summary{display:flex;flex-wrap:wrap;gap:4px 24px;margin:4px 0 0;font-size:13px;color:var(--text-dim);}
+  .task-section{margin-top:18px;}
+  .task-section-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-bottom:8px;border-bottom:2px solid var(--section-color,var(--border));}
+  .task-section-head h3{margin:0;font-size:16px;font-weight:700;color:var(--section-color,var(--text));}
+  .task-section-head span{font-size:12px;color:var(--text-dim);}
+  .task-line{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;width:100%;padding:12px 6px;border:0;border-bottom:1px solid var(--border);background:none;color:inherit;text-align:left;cursor:pointer;}
+  .task-line:hover{background:var(--bg);}
+  .task-when{flex:none;width:92px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--text-dim);}
+  .task-when b{font-size:15px;color:var(--section-color,var(--text));}
+  .task-what{flex:1 1 320px;min-width:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere;}
+  .task-what > div:last-child{font-weight:600;}
+  .task-project{flex:0 1 220px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;}
+  .task-who{flex:0 0 130px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--text-dim);overflow-wrap:anywhere;}
+  .task-who b{font-size:13px;font-weight:600;color:var(--text);}
   /* Task Tracking's "Who" filter — a single "Who ▾" trigger that opens a
      checklist popover (more than one person can be picked at once), same
      .proj-col-filter-menu popover the Projects table's column filters
      already use, just anchored to this small wrapper instead of a <th>. */
+  @media (max-width:700px){ .cal-nav{flex-wrap:wrap;} .cal-dow{overflow:hidden;} }
   .task-tracking-who-filter-wrap{position:relative;}
   .task-tracking-who-filter-wrap .btn.active{border-color:var(--primary);color:var(--primary);}
   /* Activities Calendar — a Month-view grid on the Home dashboard, same
@@ -4694,7 +4706,7 @@
   .cal-header-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;}
   .cal-nav{display:flex;align-items:center;gap:6px;}
   .cal-month-label{font-size:14px;font-weight:700;color:var(--primary-dark);min-width:140px;text-align:center;}
-  .cal-dow-row{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:2px solid var(--border);}
+  .cal-dow-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:2px solid var(--border);}
   .cal-dow{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-dim);padding:4px 6px;text-align:left;}
   .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid var(--border);border-top:1px solid var(--border);max-width:100%;}
   /* min-width:0 overrides the browser default of "shrink no further than
@@ -4833,7 +4845,7 @@
   }
   .cal-mini-month:hover{border-color:var(--primary);}
   .cal-mini-month-title{font-size:12px;font-weight:700;color:var(--primary-dark);margin-bottom:6px;}
-  .cal-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;}
+  .cal-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;}
   .cal-mini-cell{
     position:relative;
     font-size:9px;
@@ -4896,8 +4908,8 @@
   .cal-pane-expanded .cal-dow{font-size:11px;padding:4px 6px;}
   .cal-pane-expanded{grid-column:1/-1;}
   .task-tracking-thumb{
-    width:28px;
-    height:28px;
+    width:40px;
+    height:40px;
     border-radius:6px;
     object-fit:cover;
     flex-shrink:0;
@@ -4909,8 +4921,6 @@
     justify-content:center;
     color:var(--text-dim);
   }
-  .task-tracking-body{min-width:0;flex:1;}
-  .task-tracking-text{font-size:13px;font-weight:600;color:var(--text);}
   /* Completed Today rows only (see planText in computeTaskTracking) —
      shows what was asked for and what actually got done as two lines
      instead of just the end result on its own, which read fine for a
@@ -4919,10 +4929,6 @@
   .task-tracking-done-line{font-size:13px;font-weight:600;color:var(--text);margin-top:2px;}
   .task-tracking-line-label{font-weight:700;color:var(--text-dim);}
   .task-tracking-done-line .task-tracking-line-label{color:var(--ok);}
-  .task-tracking-meta{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-dim);margin-top:2px;}
-  @media (max-width:900px){
-    .task-tracking-grid{grid-template-columns:1fr;}
-  }
 
   .status-pill{
     display:inline-block;
@@ -5156,6 +5162,8 @@
        projects.js) is a working log for the team, not something meant to
        go out on a printed/PDF'd project sheet -- leave it off. */
     [id^="activities-updates-"]{display:none !important;}
+    .project-missing, .project-detail-actions{display:none !important;}
+    .proj-detail-inner{position:static !important;width:auto !important;padding:0 !important;}
 
     /* The recipe title always prints as "Name  CODE" on one line. At the
        on-screen 54px/25px sizing this doesn't reliably fit within a
@@ -6846,12 +6854,12 @@
   .prio-dot.prio-high{background:#f29900;}
   .prio-dot.prio-normal{background:#1e8e3e;}
   .proj-gallery-item{position:relative;}
-  .proj-prio-tag{position:absolute;top:-2px;right:8px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border:2px solid #fff;box-sizing:content-box;line-height:1;}
+  .proj-prio-tag{position:absolute;top:2px;left:54px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border:2px solid #fff;box-sizing:content-box;line-height:1;}
   .proj-prio-tag.prio-critical{background:#d93025;}
-  .proj-prio-tag.prio-high{background:#f29900;}
+  .proj-prio-tag.prio-high{background:#f29900;color:var(--primary-dark);}
   .proj-prio-tag.prio-normal{background:#1e8e3e;}
   .proj-prio-filter{margin-bottom:10px;}
-  .proj-prio-photos{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0 0 14px;padding:10px 12px 4px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);}
+  .proj-prio-photos{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;padding:10px 12px 4px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);}
   .proj-prio-group-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;}
   .cost-unit{font-size:11px;font-weight:400;color:var(--text-dim);white-space:nowrap;}
 

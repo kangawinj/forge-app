@@ -22,7 +22,7 @@ import {
 import {
   CURRENCY_OPTIONS, PROJECT_STATUSES, PROJECT_STATUS_LABELS, PROJECT_STATUS_BAR, PROJECT_STATUS_PILL,
   projectStatusBarHtml, projectPhotoStatusColor, TASK_STATUS_META, migrateMonthlyUpdate,
-  muPlanSummaryLine, monthlyUpdateStatus, getTaskStatus, daysBetween, projectHasUpdateThisMonth,
+  muPlanSummaryLine, englishOnly, projectNameParts, monthlyUpdateStatus, getTaskStatus, daysBetween, projectHasUpdateThisMonth,
   projectProgressPct, statusPillHtml, projectNextAction, blankProject, blankFlavor,
   selectTextOnFocus, blankProduct, formatPortionWeight, formatInnerPacking, formatOuterPacking,
   formatProjectMoq, duplicateProject, saveProjectToCloud, deleteProjectFromCloud,
@@ -1161,6 +1161,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeProjColFilter(); });
 
+// The words beside a photo in the grid: the product in full, the customer on a line under it.
+function projGalleryNameHtml(p){
+  const { product, customer } = projectNameParts(p);
+  return `<span class="proj-gallery-text"><span class="proj-gallery-name">${escapeHtml(product)}</span>${customer ? `<span class="proj-gallery-customer">${escapeHtml(customer)}</span>` : ''}</span>`;
+}
 // Photos of the projects that matter most (1 Critical / Urgent, 2 High / Important), under the Priority chips; a click opens the
 // project. Finished (Completed) and Cancelled projects are left out -- nothing is urgent about them any more.
 function projPriorityPhotosHtml(list){
@@ -1177,7 +1182,7 @@ function projPriorityPhotosHtml(list){
           ${p.image
             ? `<img class="proj-gallery-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}" style="border-color:${projectPhotoStatusColor(p.status)};box-shadow:0 0 10px ${projectPhotoStatusColor(p.status)};">`
             : `<span class="proj-gallery-thumb proj-gallery-thumb-empty" style="border-color:${projectPhotoStatusColor(p.status)};box-shadow:0 0 10px ${projectPhotoStatusColor(p.status)};">${icon('folder', 22)}</span>`}
-          <span class="proj-gallery-name">${escapeHtml(p.name || 'Untitled project')}</span>
+          ${projGalleryNameHtml(p)}
         </button>`).join('')}
       </div>
     </div>`).join('')}</div>`;
@@ -2758,7 +2763,7 @@ export function renderProjectsList(){
                     <div class="mu-card mu-card-clickable" data-section="plan" title="Click to update">
                       <div class="mu-card-title">${icon('file-text', 14)} PLAN${source ? ' <span class="mu-badge">AUTO-CREATED</span>' : ''}${status === 'planned' ? ' <span class="mu-status-pill">PLANNED</span>' : ''}</div>
                       ${(mu.time || mu.planWho) ? `<div class="mu-plan-detail-line">${mu.time ? `<b>When:</b> ${escapeHtml(mu.time)}` : ''}${mu.time && mu.planWho ? ' &nbsp;·&nbsp; ' : ''}${mu.planWho ? escapeHtml(mu.planWho) : ''}</div>` : ''}
-                      <div class="mu-card-text">${mu.plan ? escapeHtml(mu.plan) : '<span class="mu-empty">No plan recorded</span>'}</div>
+                      <div class="mu-card-text" title="${escapeHtml(mu.plan)}">${mu.plan ? escapeHtml(englishOnly(mu.plan)) : '<span class="mu-empty">No plan recorded</span>'}</div>
                       ${mu.planWith ? `<div class="mu-plan-detail-line"><b>With:</b> ${escapeHtml(mu.planWith)}</div>` : ''}
                       ${mu.planWhere ? `<div class="mu-plan-detail-line"><b>@</b> ${escapeHtml(mu.planWhere)}</div>` : ''}
                       ${mu.planOwner ? `<div class="mu-plan-detail-line"><b>PD:</b> ${escapeHtml(mu.planOwner)}</div>` : ''}
@@ -2766,13 +2771,13 @@ export function renderProjectsList(){
                     </div>
                     <div class="mu-card mu-card-clickable" data-section="action" title="Click to update">
                       <div class="mu-card-title">${icon('check', 14)} ACTION TAKEN</div>
-                      <div class="mu-card-text">${mu.actionTaken ? escapeHtml(mu.actionTaken) : '<span class="mu-empty">Not yet taken action</span>'}</div>
+                      <div class="mu-card-text" title="${escapeHtml(mu.actionTaken)}">${mu.actionTaken ? escapeHtml(englishOnly(mu.actionTaken)) : '<span class="mu-empty">Not yet taken action</span>'}</div>
                     </div>
                     ${mu.nextAction ? `
                     <div class="mu-card mu-card-clickable" data-section="nextaction" title="Click to update">
                       <div class="mu-card-title">${icon('clock', 14)} NEXT ACTION${mu.nextActionDue ? `<span class="mu-due-inline${nextActionSuperseded ? ' mu-due-superseded' : ''}">Due ${escapeHtml(formatDateLong(mu.nextActionDue))}</span>` : ''}</div>
                       ${(mu.nextActionTime || mu.nextActionWho) ? `<div class="mu-plan-detail-line">${mu.nextActionTime ? `<b>When:</b> ${escapeHtml(mu.nextActionTime)}` : ''}${mu.nextActionTime && mu.nextActionWho ? ' &nbsp;·&nbsp; ' : ''}${mu.nextActionWho ? escapeHtml(mu.nextActionWho) : ''}</div>` : ''}
-                      <div class="mu-card-text">${escapeHtml(mu.nextAction)}</div>
+                      <div class="mu-card-text" title="${escapeHtml(mu.nextAction)}">${escapeHtml(englishOnly(mu.nextAction))}</div>
                       ${mu.nextActionWith ? `<div class="mu-plan-detail-line"><b>With:</b> ${escapeHtml(mu.nextActionWith)}</div>` : ''}
                       ${mu.nextActionWhere ? `<div class="mu-plan-detail-line"><b>@</b> ${escapeHtml(mu.nextActionWhere)}</div>` : ''}
                       ${mu.nextActionOwner ? `<div class="mu-plan-detail-line"><b>PD:</b> ${escapeHtml(mu.nextActionOwner)}</div>` : ''}
@@ -2812,44 +2817,77 @@ export function renderProjectsList(){
             }) ? icon('check', 14) : '<span class="proj-missing" title="Missing">—</span>'}</td>
             <td data-col="productCount">${productCount === 0 ? '<span class="proj-missing" title="No products yet">0</span>' : productCount}</td>
             <td class="proj-actions-cell" style="white-space:nowrap;">
-              ${(isExpanded && !isEditing)
-                ? `<button class="btn btn-sm" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button><button class="btn btn-sm" data-role="print-project" title="Print this project">${icon('printer')}</button><button class="btn btn-sm" data-role="edit-project">${icon('pencil')} Edit</button>${p.isUnassignedBucket ? '' : `<button class="btn btn-sm btn-danger" data-role="delete-project">${icon('x')} Delete</button>`}`
-                : ''}
             </td>
           </tr>
         `;
 
-        // Read-only view: photo on the left, a clean label/value list on the
-        // right (same dt/dd styling as the Ingredient Library's detail
-        // view) — replaces the disabled-input grid so a project you're just
-        // looking at (not editing) reads like a document, not a form.
+        // Read-only view: who and what at the top, the filled-in details in
+        // short groups, and every blank gathered in one "Still missing" box
+        // instead of a long column of dashes.
         const detailRowsHtml = rows => rows.map(([label, value]) => `
           <dt>${escapeHtml(label)}</dt>
           <dd>${escapeHtml(value || '-')}</dd>
         `).join('');
-        // Split around the Flavor/Filling table (below) so it lands exactly
-        // where it visually used to sit as a single field — right after
-        // Factory, before Portion Weight — even though it's no longer part
-        // of the flat label/value list itself.
-        const readOnlyDetailRowsBefore = detailRowsHtml([
-          ['Status', PROJECT_STATUS_LABELS[p.status] || p.status || PROJECT_STATUSES[0]],
-          ['Request Date', p.requestDate],
-          ['Start Date', p.startDate],
-          ['Target / End Date', p.targetEndDate],
-          ['Customer Name', p.customerName],
-          ['Destination Country', p.destinationCountry],
-          ['Project Owner', p.ownerSalesRep],
-          ['Factory Sales Rep', p.factorySalesRep],
-          ['Responsible Person (PD)', p.responsiblePerson],
-          ['Factory', p.factoryName]
-        ]);
-        const readOnlyDetailRowsAfter = detailRowsHtml([
-          ['Portion Weight', p.portionWeightQty ? formatPortionWeight(p) : ''],
-          ['Inner Packing', p.innerPackQty ? formatInnerPacking(p) : ''],
-          ['Outer Packing', p.outerPackQty ? formatOuterPacking(p) : ''],
-          ['MOQ', p.moqQty ? formatProjectMoq(p) : '']
-        ]);
         const flavors = p.flavors || [];
+        // [label, value, the edit form's own input -- where "Still missing" puts the cursor]
+        const detailGroups = [
+          ['Customer', [
+            ['Name', p.customerName, '.proj-customer'],
+            ['Destination', p.destinationCountry, '.proj-destination']
+          ]],
+          ['People', [
+            ['Responsible (PD)', p.responsiblePerson, '.proj-responsible'],
+            ['Project owner', p.ownerSalesRep, '.proj-owner'],
+            ['Factory sales rep', p.factorySalesRep, '.proj-factory-rep']
+          ]],
+          ['Factory and dates', [
+            ['Factory', p.factoryName, '.proj-factory'],
+            ['Requested', p.requestDate, '.proj-request-date'],
+            ['Start date', p.startDate, '.proj-start-date'],
+            ['Target / end date', p.targetEndDate, '.proj-target-end-date']
+          ]],
+          ['Product', [
+            ['Portion weight', p.portionWeightQty ? formatPortionWeight(p) : '', '.proj-portion-qty'],
+            ['Inner packing', p.innerPackQty ? formatInnerPacking(p) : '', '.proj-inner-qty'],
+            ['Outer packing', p.outerPackQty ? formatOuterPacking(p) : '', '.proj-outer-qty'],
+            ['MOQ', p.moqQty ? formatProjectMoq(p) : '', '.proj-moq-qty']
+          ]]
+        ];
+        const detailGroupsHtml = detailGroups.map(([title, fields]) => {
+          const filled = fields.filter(([, value]) => value);
+          return filled.length ? `
+            <section class="project-detail-group">
+              <h3>${title}</h3>
+              <dl>${detailRowsHtml(filled)}</dl>
+            </section>` : '';
+        }).join('');
+        const certificateText = certificateSummaryText(req.certificate);
+        const missingGroups = detailGroups.map(([title, fields]) => [title, [
+          ...(title === 'Product' && !p.products.length ? [['Product', '', '.add-product-select']] : []),
+          ...fields.filter(([, value]) => !value)
+        ]]);
+        const missingDocs = [['Quotation', 'quotationAttachment'], ['Specification', 'specAttachment']].filter(([, key]) => !p[key]);
+        const certificateMissing = !certificateText || certificateText === '-';
+        const missingCount = missingGroups.reduce((n, [, fields]) => n + fields.length, 0) + missingDocs.length + (certificateMissing ? 1 : 0);
+        const missingFieldBtn = (label, selector) => `<button type="button" class="project-missing-btn" data-role="fill-missing" data-target="${selector}">+ ${escapeHtml(label)}</button>`;
+        const missingBoxHtml = missingCount ? `
+          <section class="project-missing">
+            <h3>Still missing ${missingCount}</h3>
+            <p>Select one to fill it in</p>
+            ${missingGroups.filter(([, fields]) => fields.length).map(([title, fields]) => `
+              <div class="project-missing-group">
+                <h4>${title}</h4>
+                <div>${fields.map(([label, , selector]) => missingFieldBtn(label, selector)).join('')}</div>
+              </div>`).join('')}
+            ${(missingDocs.length || certificateMissing) ? `
+              <div class="project-missing-group">
+                <h4>Documents</h4>
+                <div>
+                  ${missingDocs.map(([label, key]) => `<label class="project-missing-btn" title="One file: a PDF under 700 KB, or a photo">+ ${label}<input type="file" class="project-doc-slot-input" data-doc-slot="${key}" data-attach-noted="1" accept=".pdf,image/*"></label>`).join('')}
+                  ${certificateMissing ? missingFieldBtn('Certificate', '.proj-certificate-field input') : ''}
+                </div>
+              </div>` : ''}
+          </section>` : '';
         const formatFlavorPrice = (f, price) => price ? `${escapeHtml(price)} ${escapeHtml(f.priceCurrency || 'THB')} / ${escapeHtml(f.priceUnit || 'kg')}` : '-';
         const readOnlyFlavorsHtml = flavors.length ? `
           <div class="flavor-table-scroll">
@@ -2899,23 +2937,44 @@ export function renderProjectsList(){
             ` : ''}
             ${req.packagingCondition ? `<div class="material-detail-notes-label">Packaging condition</div><div class="material-detail-notes">${escapeHtml(req.packagingCondition)}</div>` : ''}
             ${req.note ? `<div class="material-detail-notes-label">Note</div><div class="material-detail-notes">${escapeHtml(req.note)}</div>` : ''}
-            <dl class="material-detail-list requirements-box-divider">${detailRowsHtml([
-              ['Certificate', certificateSummaryText(req.certificate)]
-            ])}</dl>
+            ${certificateMissing ? '' : `<dl class="material-detail-list requirements-box-divider">${detailRowsHtml([['Certificate', certificateText]])}</dl>`}
           </div>
         `;
+        const nameParts = projectNameParts(p);
+        const priorityIndex = PROJECT_PRIORITIES.findIndex(x => x.key === p.priority);
+        const docSlotsHtml = [['quotationAttachment', 'Quotation'], ['specAttachment', 'Specification']]
+          .filter(([key]) => p[key]).map(([key, label]) => projectDocSlotHtml(p[key], key, label)).join('');
+        const activitiesHtml = `
+          <div class="field" style="margin-bottom:0;margin-top:20px;" id="activities-updates-${escapeHtml(p.id)}">
+            <label>Activities</label>
+            <div class="mu-timeline proj-monthly-list">${monthlyUpdatesHtml}</div>
+          </div>`;
         const readOnlyDetailView = `
           <div class="project-detail-view">
             <div class="project-detail-photo">
               ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}">` : '<div class="project-detail-photo-empty"></div>'}
             </div>
             <div class="project-detail-info">
-              <div class="project-detail-title">${projectCodeHtml(p)}${escapeHtml(p.name || 'Untitled project')}</div>
-              <dl class="material-detail-list">${readOnlyDetailRowsBefore}${readOnlyDetailRowsAfter}</dl>
+              ${projectCodeHtml(p)}
+              <div class="project-detail-title">${escapeHtml(nameParts.product)}</div>
+              <div class="project-detail-pills">${statusPillHtml(p.status)}${priorityIndex >= 0 ? `<span class="project-prio-pill prio-${p.priority}">${priorityIndex + 1}. ${escapeHtml(PROJECT_PRIORITIES[priorityIndex].label)}</span>` : ''}</div>
             </div>
-            ${projectDocSlotHtml(p.quotationAttachment, 'quotationAttachment', 'Quotation')}
-            ${projectDocSlotHtml(p.specAttachment, 'specAttachment', 'Specification')}
+            <div class="project-detail-actions">
+              <button class="btn btn-primary" data-role="edit-project">${icon('pencil')} Edit</button>
+              <button class="btn" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button>
+              <button class="btn" data-role="print-project" title="Print this project">${icon('printer')} Print</button>
+              ${p.isUnassignedBucket ? '' : `<button class="project-delete-btn" data-role="delete-project">Delete</button>`}
+            </div>
           </div>
+          ${detailGroupsHtml ? `<div class="project-detail-groups">${detailGroupsHtml}</div>` : ''}
+          <div class="project-detail-columns">
+            <div class="project-detail-main">
+              ${monthlyUpdatesSectionHtml(p, false)}
+              ${activitiesHtml}
+            </div>
+            ${missingBoxHtml}
+          </div>
+          ${docSlotsHtml ? `<div class="project-doc-slots">${docSlotsHtml}</div>` : ''}
           ${readOnlyRequirementsHtml}
           ${allAttachments.length ? `
           <div class="material-detail-notes-label">Attachments (${allAttachments.length})</div>
@@ -2925,7 +2984,7 @@ export function renderProjectsList(){
 
         const detailRow = isExpanded ? `
           <tr class="proj-detail-row">
-            <td colspan="${projectDetailColspan()}">
+            <td colspan="${projectDetailColspan()}"><div class="proj-detail-inner">
               ${isEditing ? `
               <div class="proj-edit-toolbar">
                 <button class="btn btn-primary btn-sm" data-role="save-project">${icon('save')} Save</button>
@@ -3131,7 +3190,7 @@ export function renderProjectsList(){
                       <label>Note</label>
                       <textarea class="proj-req-note" ${ro} placeholder="Anything else not covered above">${escapeHtml(req.note)}</textarea>
                     </div>
-                    <div class="field requirements-box-divider" style="margin-bottom:0;">
+                    <div class="field requirements-box-divider proj-certificate-field" style="margin-bottom:0;">
                       <label>Certificate</label>
                       ${certificateChecklistHtml(req.certificate, isEditing)}
                     </div>
@@ -3144,7 +3203,7 @@ export function renderProjectsList(){
                 <thead><tr><th>Product</th><th>Sales Rep</th><th>Stage</th><th>Last Update</th><th></th></tr></thead>
                 <tbody>${rows}</tbody>
               </table>
-              ` : `<div class="overview-empty">No products yet${isEditing ? ' — add one below' : ''}</div>`}
+              ` : (isEditing ? `<div class="overview-empty">No products yet — add one below</div>` : '')}
 
               ${isEditing ? `
               <div class="project-add-row" style="margin-top:12px;">
@@ -3156,6 +3215,7 @@ export function renderProjectsList(){
               </div>
               ` : ''}
 
+              ${isEditing ? `
               ${monthlyUpdatesSectionHtml(p, isEditing)}
 
               <div class="field" style="margin-bottom:0;margin-top:16px;" id="activities-updates-${escapeHtml(p.id)}">
@@ -3267,7 +3327,8 @@ export function renderProjectsList(){
                 ` : ''}
                 <div class="mu-timeline proj-monthly-list">${monthlyUpdatesHtml}</div>
               </div>
-            </td>
+              ` : ''}
+            </div></td>
           </tr>
         ` : '';
 
@@ -3292,6 +3353,8 @@ export function renderProjectsList(){
     const needsScroll = tableScroll.scrollWidth > tableScroll.clientWidth + 1;
     scrollbarProxy.style.display = needsScroll ? 'block' : 'none';
     scrollbarProxyInner.style.width = tableScroll.scrollWidth + 'px';
+    // an open project never gets wider than the card, however wide the table's columns are (see .proj-detail-inner)
+    tableScroll.style.setProperty('--proj-visible-width', tableScroll.clientWidth + 'px');
   }
   syncProjScrollbarProxy();
   // renderProjectsList() re-runs on every search/sort/edit, which would
@@ -3747,6 +3810,15 @@ export function renderProjectsList(){
         referenceImagesEditing = getRequirements(p).referenceImages.map(img => ({...img}));
         recipeAttachmentsEditing = getRequirements(p).recipeAttachments.map(a => ({...a}));
         renderProjectsList();
+      });
+      // "Still missing": opens the edit form with the cursor already in that field
+      block.querySelectorAll('[data-role="fill-missing"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          block.querySelector('[data-role="edit-project"]').click();
+          const field = document.querySelector(`#projectsList tbody[data-project-id="${CSS.escape(id)}"]`)?.querySelector(btn.dataset.target);
+          field?.scrollIntoView({ block: 'center' });
+          field?.focus({ preventScroll: true });
+        });
       });
     }
 
@@ -4705,7 +4777,7 @@ function monthlyUpdatesSectionHtml(p, isEditing){
                 <button type="button" class="icon-btn" title="Delete" data-role="delete-monthly-summary">${icon('x', 12)}</button>
               ` : ''}
             </div>
-            <div class="proj-mu-summary-entry-text">${escapeHtml(ms.text || '-')}</div>
+            <div class="proj-mu-summary-entry-text" title="${escapeHtml(ms.text)}">${escapeHtml((monthlyLangsOf(ms).En || '').trim() || ms.text || '-')}</div>
             ${ms.photos && ms.photos.length ? `<div class="mu-attachments-chiplist proj-mu-photos-grid" data-role="proj-mu-summary-photos">${muAttachmentChipsHtml(ms.photos, false)}</div>` : ''}
           </div>
         `;
@@ -4778,7 +4850,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
             ? `<img class="proj-gallery-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}" style="border-color:${projectPhotoStatusColor(p.status)};box-shadow:0 0 10px ${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">`
             : `<span class="proj-gallery-thumb proj-gallery-thumb-empty" style="border-color:${projectPhotoStatusColor(p.status)};box-shadow:0 0 10px ${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">${icon('folder', 22)}</span>`}
           ${p.priority ? `<span class="proj-prio-tag prio-${p.priority}" title="${escapeHtml(PROJECT_PRIORITIES.find(x => x.key === p.priority)?.label || '')}">${PROJECT_PRIORITIES.findIndex(x => x.key === p.priority) + 1}</span>` : ''}
-          <span class="proj-gallery-name">${escapeHtml(p.name || 'Untitled project')}</span>
+          ${projGalleryNameHtml(p)}
         </button>
       `).join('')}
     </div>
@@ -4907,7 +4979,7 @@ export function presenceProjectActivity(){
 }
 
 export {
-  projectExpandedIds, unsubscribeProjects, openProjectFilterMenuKey, activeProjScrollbarProxySync,
+  englishOnly, projectNameParts, projectExpandedIds, unsubscribeProjects, openProjectFilterMenuKey, activeProjScrollbarProxySync,
   PROJECT_STATUS_LABELS, getRequirements, projectWhoMenuOpen, migrateMonthlyUpdate, muPlanSummaryLine,
   monthlyUpdateStatus, getTaskStatus, daysBetween, projectHasUpdateThisMonth, projectProgressPct,
   statusPillHtml, projectNextAction, blankProduct, scheduleProjectSave, certificateSummaryText

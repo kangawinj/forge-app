@@ -10,6 +10,7 @@
       "_headers",
       "firestore.rules",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**",
       "dev/**"
     ],
