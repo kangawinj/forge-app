@@ -7936,8 +7936,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #projPage .pl-filter-btn{color:var(--text-dim);}
 #projPage .pl-filter-btn.active{color:#fff;}
 #projPage .proj-cat-section{margin:0;}
-#projPage[data-view="list"] .proj-cat-heading{margin:0;padding:8px 12px;border-radius:0;border-bottom:1px solid var(--border);background:#fafbfc;color:var(--primary-dark);font-size:13px;}
-#projPage[data-view="list"] .proj-cat-heading-count{padding:0;background:none;color:var(--text-dim);}
+/* each category has a colour of its own (Monthly updates and Photos) */
+#projPage .proj-cat-heading{background:#5b6473;color:#fff;font-size:14px;}
+#projPage [data-proj-cat-section="international"] > .proj-cat-heading{background:#1f4e8c;}
+#projPage [data-proj-cat-section="domestic"] > .proj-cat-heading{background:#0f6b62;}
+#projPage [data-proj-cat-section="checking"] > .proj-cat-heading{background:#8a5608;}
+#projPage [data-proj-cat-section="longtime"] > .proj-cat-heading{background:#5f4a93;}
+#projPage[data-view="list"] .proj-cat-heading{margin:0;padding:9px 12px;border-radius:0;}
 #projPage .proj-xl-list{margin:0 !important;}
 #projPage .proj-xl-row > .pl-cell, #projPage .proj-xl-row > .proj-mu-cell{margin:0;border:0;border-bottom:1px solid #e8ebf0;border-right:1px solid #eef0f4;}
 #projPage .proj-xl-row > .pl-sticky-code{left:46px;}
