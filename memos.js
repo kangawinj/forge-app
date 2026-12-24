@@ -12,6 +12,7 @@ import {
 import {
   collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { paperZoom } from './paper-zoom.js';
 import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, paginateMemoPreview, readMemoDocx } from './memos-docx.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
@@ -696,14 +697,17 @@ async function showMemoPreview(memo, photos, note){
   const html = await memoPreviewHtml(memo, photos);
   const ov = document.createElement('div');
   ov.className = 'memo-preview-overlay';
-  ov.innerHTML = `<div class="memo-preview-bar"><span>${escapeHtml(note)}</span><button type="button" class="btn btn-sm" data-role="close">${icon('x', 14)} Close</button></div>${html}`;
-  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  ov.innerHTML = `<div class="memo-preview-bar"><span>${escapeHtml(note)}</span><button type="button" class="btn btn-sm" data-role="zoom" hidden>Enlarge</button><button type="button" class="btn btn-sm" data-role="close">${icon('x', 14)} Close</button></div>${html}`;
+  let stopZoom = () => {};
+  const close = () => { stopZoom(); ov.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if(e.key === 'Escape') close(); };
   ov.querySelector('[data-role="close"]').addEventListener('click', close);
   ov.addEventListener('click', e => { if(e.target === ov) close(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(ov);
-  await paginateMemoPreview(ov.querySelector('.mp-doc'));
+  const paper = ov.querySelector('.mp-doc');
+  await paginateMemoPreview(paper);
+  if(ov.isConnected) stopZoom = paperZoom({ scroller: ov, sheet: paper, button: ov.querySelector('[data-role="zoom"]'), paper: 816, large: 1 });
 }
 
 function readForm(){

@@ -7595,3 +7595,28 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
   :is(.pf-composition-table, #subIngredientsTable) :is(input, select){width:100%;min-height:44px;}
   :is(.pf-composition-table, #subIngredientsTable) .icon-btn{min-width:44px;min-height:44px;}
 }
+/* Print previews: real paper width on every screen, made smaller or larger as a whole (see paper-zoom.js) */
+@media screen{
+  .ssdoc-sheet, .ssdoc-sheet.ssdoc-landscape{max-width:none;}
+  .ssdoc-toolbar{position:sticky;left:0;top:-14px;z-index:2;padding:8px 0;background:#e9ecf2;box-shadow:0 0 0 12px #e9ecf2;}
+  .ssdoc-overlay, .memo-preview-overlay{touch-action:manipulation;}
+}
+@media screen and (max-width:850px){
+  .memo-preview-overlay{padding:0 12px 40px;}
+  .memo-preview-bar{left:0;z-index:2;background:#334155;box-shadow:0 0 0 100vmax #334155;clip-path:inset(0 -100vmax);}
+  .memo-preview-bar > span{flex:1;}
+  .mp-doc{width:816px;}
+}
+@media screen and (max-width:700px){
+  .ssdoc-toolbar{flex-wrap:wrap;width:100%;}
+  .ssdoc-hint{flex:1 1 100%;}
+  .ssdoc-toolbar .btn:not([hidden]){flex:1 1 0;justify-content:center;min-height:44px;}
+  /* recipe preview: the name wraps instead of running off the screen, and the page keeps a margin */
+  body.preview-print-mode .main{padding-left:12px !important;padding-right:12px !important;}
+  body.preview-print-mode .recipe-title-display{white-space:normal !important;font-size:26px !important;padding-right:52px;}
+}
+@media print{
+  /* the wide form keeps the width of a landscape page: on an upright page the browser makes it smaller as a whole, the columns are not squeezed */
+  body.ssdoc-open .ssdoc-sheet{zoom:1 !important;}
+  body.ssdoc-open .ssdoc-sheet.ssdoc-landscape{width:1058px;max-width:none;}
+}

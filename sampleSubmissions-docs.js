@@ -3,6 +3,7 @@
 // fields filled in on the submission. Shown on screen as an A4 sheet in an overlay with a Print button (choose "Save as PDF"
 // in the print dialog to get a file); nothing is stored by this module.
 import { escapeHtml, compositionSummaryText } from './app.js';
+import { paperZoom } from './paper-zoom.js';
 import { linkedProduct, sampleProductName, sampleIdFor, toNum, overallAvg, computeQuantitySummary, computeFollowUpSummary, sampleSpec, formatMoney } from './sampleSubmissions-data.js';
 
 const LAST_SHIPPER_KEY = 'forgeLastShipper';
@@ -178,7 +179,8 @@ export function openShipDoc(s, kind){
   overlay.className = 'ssdoc-overlay';
   overlay.innerHTML = `
     <div class="ssdoc-toolbar">
-      <span class="ssdoc-hint">${kind === 'form' ? 'In the print dialog choose "Save as PDF" for a file.' : 'Fill any blank on the submission (Shipping documents section) and open this again. In the print dialog choose "Save as PDF" for a file.'}</span>
+      <span class="ssdoc-hint">${kind === 'form' ? 'Paper: A4 landscape. In the print dialog choose "Save as PDF" for a file.' : 'Fill any blank on the submission (Shipping documents section) and open this again. In the print dialog choose "Save as PDF" for a file.'}</span>
+      <button type="button" class="btn btn-sm" data-role="ssdoc-zoom" hidden>Enlarge</button>
       <button type="button" class="btn btn-primary btn-sm" data-role="ssdoc-print">Print</button>
       <button type="button" class="btn btn-sm" data-role="ssdoc-close">Close</button>
     </div>
@@ -188,7 +190,11 @@ export function openShipDoc(s, kind){
   // the form has many columns: print it on A4 landscape (the other documents stay portrait)
   let pageStyle = null;
   if(kind === 'form'){ pageStyle = document.createElement('style'); pageStyle.textContent = '@page{size:A4 landscape;margin:8mm;}'; document.head.appendChild(pageStyle); }
-  const close = () => { overlay.remove(); pageStyle?.remove(); document.body.classList.remove('ssdoc-open'); document.removeEventListener('keydown', onKey); };
+  const stopZoom = paperZoom({
+    scroller: overlay, sheet: overlay.querySelector('.ssdoc-sheet'), button: overlay.querySelector('[data-role="ssdoc-zoom"]'),
+    paper: kind === 'form' ? 1123 : 794, large: kind === 'form' ? 1.6 : 1.15
+  });
+  const close = () => { stopZoom(); overlay.remove(); pageStyle?.remove(); document.body.classList.remove('ssdoc-open'); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if(e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   overlay.querySelector('[data-role="ssdoc-close"]').addEventListener('click', close);
