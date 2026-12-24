@@ -923,3 +923,12 @@ function deleteMemo(m, onDone){
     }
   });
 }
+
+// For the app-wide search
+export function searchableMemos(){ return memos; }
+export async function showMemo(id){
+  const m = memos.find(x => x.id === id);
+  if(!m) return;
+  try{ showMemoPreview(m, await loadPhotos(m.id), 'Preview of the saved memo'); }
+  catch(err){ alert('Could not show the preview: ' + (err.message || err)); }
+}

@@ -232,6 +232,7 @@
   </div>
   <div class="navbar-tabs">
     <button type="button" class="nav-home" id="btnNavHome">Home</button>
+    <button type="button" class="nav-home nav-search" id="btnNavSearch" title="Search everything (Ctrl+K)">Search</button>
     <div class="nav-group"><span class="nav-group-name">Development</span>
     <button class="nav-tab" id="btnOpenProjects">Projects</button>
     <button class="nav-tab" id="btnRecipesTab">Recipes</button>
@@ -251,6 +252,7 @@
   <button type="button" class="nav-mini-btn" id="btnNavMini">Collapse menu</button>
   <div class="navbar-right">
     <button type="button" class="phone-pages-btn" id="btnPhonePages" aria-expanded="false" aria-controls="phonePages"><span>Home</span></button>
+    <button type="button" class="search-top-btn" id="btnSearchTop" title="Search everything" aria-label="Search everything">Search</button>
     <div class="navbar-online-users" id="navbarOnlineUsers"></div>
     <div class="navbar-notifications" id="navbarNotifications">
       <button class="navbar-icon-btn" id="btnNavbarNotifications" title="Notifications">🔔</button>
@@ -752,6 +754,7 @@
 <script type="module" src="app.js"></script>
 <script type="module" src="attach-notes.js"></script>
 <script type="module" src="phone.js"></script>
+<script type="module" src="global-search.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
     const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);

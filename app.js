@@ -1615,7 +1615,7 @@ function applyStaticIcons(){
   prefixIcon('btnImportExcel', 'upload');
   prefixIcon('btnImport', 'upload');
   prefixIcon('btnLogoutFromApp', 'log-out');
-  Object.entries({ btnNavHome: 'home', btnOpenProjects: 'folder', btnRecipesTab: 'file-text', btnOpenTrials: 'flask-conical', btnOpenSampleSubmissionsTab: 'clipboard-check',
+  Object.entries({ btnNavHome: 'home', btnNavSearch: 'search', btnOpenProjects: 'folder', btnRecipesTab: 'file-text', btnOpenTrials: 'flask-conical', btnOpenSampleSubmissionsTab: 'clipboard-check',
     btnOpenMaterialLibSidebar: 'book-open', btnOpenProductsTab: 'package', btnOpenRefLists: 'list', btnOpenBdPricing: 'bar-chart', btnOpenMemos: 'pencil' })
     .forEach(([id, name]) => { const el = document.getElementById(id); el.innerHTML = `${icon(name, 17)}<span>${el.textContent.trim()}</span>`; });
   const versionsTitle = document.querySelector('#versionsModalOverlay .modal-title');

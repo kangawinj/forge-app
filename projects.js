@@ -5087,3 +5087,13 @@ export {
   monthlyUpdateStatus, getTaskStatus, daysBetween, projectHasUpdateThisMonth, projectProgressPct,
   statusPillHtml, projectNextAction, blankProduct, scheduleProjectSave, certificateSummaryText
 };
+
+// For the app-wide search: the projects this person can see, and opening one of them
+export function searchableProjects(){
+  return projects.filter(p => !p.isUnassignedBucket && (canSeeAllProjects() || isProjectCurrentlyVisible(p)));
+}
+export function showProject(id){
+  const p = projects.find(x => x.id === id);
+  if(p && !isProjectCurrentlyVisible(p)){ projectVisibilityWho.clear(); renderProjectWhoFilter(); }   // a PD filter would hide it
+  openProjectPage(id);
+}
