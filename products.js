@@ -193,8 +193,6 @@ export function renderProductTable(){
       <td>${p.exwPrice !== '' && p.exwPrice != null ? '฿' + escapeHtml(String(p.exwPrice)) : '-'}</td>
       <td>
         <button class="icon-btn" data-edit-product="${escapeHtml(p.id)}" title="Edit this product">${icon('pencil')}</button>
-        <button class="icon-btn" data-copy-product="${escapeHtml(p.id)}" title="Copy as a new product">${icon('copy')}</button>
-        <button class="icon-btn" data-del-product="${escapeHtml(p.id)}" title="Remove this product from the list">${icon('x')}</button>
       </td>
     </tr>
   `).join('');
@@ -206,35 +204,9 @@ export function renderProductTable(){
       if(p) startEditProduct(p);
     });
   });
-  body.querySelectorAll('[data-copy-product]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-copy-product');
-      const p = productList.find(x => x.id === id);
-      if(p) startCopyProduct(p);
-    });
-  });
-  body.querySelectorAll('[data-del-product]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-del-product');
-      const p = productList.find(x => x.id === id);
-      if(!p) return;
-      if(!confirm(`Permanently remove "${productLabel(p)}" from the product list?`)) return;
-      requestAuthConfirm(
-        'Confirm Deletion',
-        `Enter the approver's email and password to permanently remove "${productLabel(p)}" from the product list`,
-        () => {},
-        {
-          requireEmail: DELETE_APPROVER_EMAIL,
-          approverAction: () => moveToTrash('productList', id, p, productLabel(p))
-            .then(() => deleteDoc(doc(approverProductsCol, id)))
-            .then(() => logActivityEvent('deleted', 'product', productLabel(p)))
-        }
-      );
-    });
-  });
   body.querySelectorAll('[data-view-product]').forEach(tr => {
     tr.addEventListener('click', e => {
-      if(e.target.closest('button')) return; // let edit/copy/delete handle their own click
+      if(e.target.closest('button')) return; // let the edit button handle its own click
       const id = tr.getAttribute('data-view-product');
       const p = productList.find(x => x.id === id);
       if(p) openProductDetail(p);
@@ -389,6 +361,8 @@ export function mountProductsView(){
         </div>
         <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Add to Product List</button>
         <button class="btn btn-sm" id="btnCancelEditProduct" style="display:none;">Cancel</button>
+        <button type="button" class="btn btn-sm" id="btnCopyProduct" style="display:none;">${icon('copy', 14)} Copy as new</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnDeleteProduct" style="display:none;">${icon('x', 14)} Delete</button>
         <span class="ing-hint" id="productFormError"></span>
       </div>
 
@@ -424,6 +398,14 @@ export function mountProductsView(){
   document.getElementById('productSearchInput').addEventListener('input', renderProductTable);
   document.getElementById('btnExportProductsExcel').addEventListener('click', () => exportProductsToExcel(productList));
   document.getElementById('btnCancelEditProduct').addEventListener('click', cancelEditProduct);
+  document.getElementById('btnCopyProduct').addEventListener('click', () => {
+    const p = productList.find(x => x.id === editingProductId);
+    if(p) startCopyProduct(p);
+  });
+  document.getElementById('btnDeleteProduct').addEventListener('click', () => {
+    const p = productList.find(x => x.id === editingProductId);
+    if(p) deleteProduct(p);
+  });
   document.getElementById('btnShowAddProduct').addEventListener('click', () => {
     setProductFormOpen(true);
     document.getElementById('pf-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -635,7 +617,7 @@ function fillProductForm(p){
   ['pf-description', 'pf-cookingInstruction', 'pf-remarks'].forEach(id => autoGrowTextarea(document.getElementById(id)));
 }
 
-// The add / edit form is folded away until "Add Product" (or Edit / Copy on a row) opens it, and folds again after Save or Cancel
+// The add / edit form is folded away until "Add Product" (or Edit on a row) opens it, and folds again after Save or Cancel
 function setProductFormOpen(open){
   const form = document.getElementById('productAddForm');
   if(form) form.style.display = open ? '' : 'none';
@@ -644,7 +626,30 @@ function setProductFormOpen(open){
   if(open) document.getElementById('btnCancelEditProduct').style.display = 'inline-flex';
 }
 
+// Copy and Delete only show while an existing product is being edited
+function showEditProductActions(show){
+  ['btnCopyProduct', 'btnDeleteProduct'].forEach(id => { document.getElementById(id).style.display = show ? '' : 'none'; });
+}
+
+function deleteProduct(p){
+  const id = p.id;
+  if(!confirm(`Permanently remove "${productLabel(p)}" from the product list?`)) return;
+  requestAuthConfirm(
+    'Confirm Deletion',
+    `Enter the approver's email and password to permanently remove "${productLabel(p)}" from the product list`,
+    () => {},
+    {
+      requireEmail: DELETE_APPROVER_EMAIL,
+      approverAction: () => moveToTrash('productList', id, p, productLabel(p))
+        .then(() => deleteDoc(doc(approverProductsCol, id)))
+        .then(() => logActivityEvent('deleted', 'product', productLabel(p)))
+        .then(() => { if(editingProductId === id && document.getElementById('productAddForm')) cancelEditProduct(); })
+    }
+  );
+}
+
 function startEditProduct(p){
+  showEditProductActions(true);
   setProductFormOpen(true);
   editingProductId = p.id;
   productEditSnapshotBefore = snapshotMainFields(p, PRODUCT_DIFF_FIELDS);
@@ -659,8 +664,9 @@ function startEditProduct(p){
 
 function startCopyProduct(p){
   setProductFormOpen(true);
+  showEditProductActions(false);
   editingProductId = null;
-  fillProductForm(p);
+  productEditSnapshotBefore = null;
   document.getElementById('pf-sampleCode').value = '';
   document.getElementById('productFormTitle').innerHTML = `${icon('copy')} Copy of "${escapeHtml(productLabel(p))}" — review and add as new`;
   document.getElementById('btnAddProduct').textContent = '+ Add to Product List';
@@ -671,6 +677,7 @@ function startCopyProduct(p){
 }
 
 function cancelEditProduct(){
+  showEditProductActions(false);
   editingProductId = null;
   productEditSnapshotBefore = null;
   PRODUCT_FORM_FIELD_IDS.forEach(id => { document.getElementById(id).value = ''; });

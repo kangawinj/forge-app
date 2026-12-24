@@ -176,8 +176,6 @@ export function renderMaterialTable(){
       <td>${escapeHtml(formatMoq(m.moq) || '-')}</td>
       <td>
         <button class="icon-btn" data-edit-material="${escapeHtml(m.id)}" title="Edit this ingredient">${icon('pencil')}</button>
-        <button class="icon-btn" data-copy-material="${escapeHtml(m.id)}" title="Copy as a new ingredient">${icon('copy')}</button>
-        <button class="icon-btn" data-del-material="${escapeHtml(m.id)}" title="Remove this ingredient from the library">${icon('x')}</button>
       </td>
     </tr>
   `).join('');
@@ -189,35 +187,9 @@ export function renderMaterialTable(){
       if(m) startEditMaterial(m);
     });
   });
-  body.querySelectorAll('[data-copy-material]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-copy-material');
-      const m = ingredientMaster.find(x => x.id === id);
-      if(m) startCopyMaterial(m);
-    });
-  });
-  body.querySelectorAll('[data-del-material]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-del-material');
-      const m = ingredientMaster.find(x => x.id === id);
-      if(!m) return;
-      if(!confirm(`Permanently remove "${materialLabel(m)}" from the ingredient library?`)) return;
-      requestAuthConfirm(
-        'Confirm Deletion',
-        `Enter the approver's email and password to permanently remove "${materialLabel(m)}" from the ingredient library`,
-        () => {},
-        {
-          requireEmail: DELETE_APPROVER_EMAIL,
-          approverAction: () => moveToTrash('ingredientMaster', id, m, materialLabel(m))
-            .then(() => deleteDoc(doc(approverMaterialsCol, id)))
-            .then(() => logActivityEvent('deleted', 'material', materialLabel(m)))
-        }
-      );
-    });
-  });
   body.querySelectorAll('[data-view-material]').forEach(tr => {
     tr.addEventListener('click', e => {
-      if(e.target.closest('button')) return; // let edit/copy/delete handle their own click
+      if(e.target.closest('button')) return; // let the edit button handle its own click
       const id = tr.getAttribute('data-view-material');
       const m = ingredientMaster.find(x => x.id === id);
       if(m) openMaterialDetail(m);
@@ -319,6 +291,8 @@ export function mountMaterialsView(){
         </div>
         <button class="btn btn-primary btn-sm" id="btnAddMaterial">+ Add to Library</button>
         <button class="btn btn-sm" id="btnCancelEditMaterial" style="display:none;">Cancel</button>
+        <button type="button" class="btn btn-sm" id="btnCopyMaterial" style="display:none;">${icon('copy', 14)} Copy as new</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btnDeleteMaterial" style="display:none;">${icon('x', 14)} Delete</button>
         <span class="ing-hint" id="materialFormError"></span>
       </div>
 
@@ -351,6 +325,14 @@ export function mountMaterialsView(){
   document.getElementById('materialSearchInput').addEventListener('input', renderMaterialTable);
   document.getElementById('btnExportMaterialsExcel').addEventListener('click', () => exportMaterialsToExcel(ingredientMaster));
   document.getElementById('btnCancelEditMaterial').addEventListener('click', cancelEditMaterial);
+  document.getElementById('btnCopyMaterial').addEventListener('click', () => {
+    const m = ingredientMaster.find(x => x.id === editingMaterialId);
+    if(m) startCopyMaterial(m);
+  });
+  document.getElementById('btnDeleteMaterial').addEventListener('click', () => {
+    const m = ingredientMaster.find(x => x.id === editingMaterialId);
+    if(m) deleteMaterial(m);
+  });
   document.getElementById('btnShowAddMaterial').addEventListener('click', () => {
     setMaterialFormOpen(true);
     document.getElementById('mf-nameEn').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -614,7 +596,7 @@ function renderMaterialFactoriesList(){
   });
 }
 
-// The add / edit form is folded away until "Add Ingredient" (or Edit / Copy on a row) opens it, and folds again after Save or Cancel
+// The add / edit form is folded away until "Add Ingredient" (or Edit on a row) opens it, and folds again after Save or Cancel
 function setMaterialFormOpen(open){
   const form = document.getElementById('materialAddForm');
   if(form) form.style.display = open ? '' : 'none';
@@ -623,7 +605,30 @@ function setMaterialFormOpen(open){
   if(open) document.getElementById('btnCancelEditMaterial').style.display = 'inline-flex';
 }
 
+// Copy and Delete only show while an existing ingredient is being edited
+function showEditMaterialActions(show){
+  ['btnCopyMaterial', 'btnDeleteMaterial'].forEach(id => { document.getElementById(id).style.display = show ? '' : 'none'; });
+}
+
+function deleteMaterial(m){
+  const id = m.id;
+  if(!confirm(`Permanently remove "${materialLabel(m)}" from the ingredient library?`)) return;
+  requestAuthConfirm(
+    'Confirm Deletion',
+    `Enter the approver's email and password to permanently remove "${materialLabel(m)}" from the ingredient library`,
+    () => {},
+    {
+      requireEmail: DELETE_APPROVER_EMAIL,
+      approverAction: () => moveToTrash('ingredientMaster', id, m, materialLabel(m))
+        .then(() => deleteDoc(doc(approverMaterialsCol, id)))
+        .then(() => logActivityEvent('deleted', 'material', materialLabel(m)))
+        .then(() => { if(editingMaterialId === id && document.getElementById('materialAddForm')) cancelEditMaterial(); })
+    }
+  );
+}
+
 function startEditMaterial(m){
+  showEditMaterialActions(true);
   setMaterialFormOpen(true);
   editingMaterialId = m.id;
   materialEditSnapshotBefore = snapshotMainFields(m, MATERIAL_DIFF_FIELDS);
@@ -638,8 +643,9 @@ function startEditMaterial(m){
 
 function startCopyMaterial(m){
   setMaterialFormOpen(true);
+  showEditMaterialActions(false);
   editingMaterialId = null;
-  fillMaterialForm(m);
+  materialEditSnapshotBefore = null;
   document.getElementById('materialFormTitle').innerHTML = `${icon('copy')} Copy of "${escapeHtml(materialLabel(m))}" — review and add as new`;
   document.getElementById('btnAddMaterial').textContent = '+ Add to Library';
   document.getElementById('btnCancelEditMaterial').style.display = 'inline-flex';
@@ -649,6 +655,7 @@ function startCopyMaterial(m){
 }
 
 function cancelEditMaterial(){
+  showEditMaterialActions(false);
   editingMaterialId = null;
   materialEditSnapshotBefore = null;
   MATERIAL_FORM_FIELD_IDS.forEach(id => { document.getElementById(id).value = ''; });
