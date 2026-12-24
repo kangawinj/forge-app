@@ -2134,11 +2134,10 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
   }));
   dashboardContainer.querySelector('[data-role="proj-mu-all-cols"]')?.addEventListener('click', () => {
     projMuAllCols = !projMuAllCols;
-    try{ localStorage.setItem(PROJ_MU_ALL_KEY, projMuAllCols ? '1' : '0'); }catch(e){ /* only lasts until reload */ }
+    try{ localStorage.setItem(PROJ_MU_MONTHS_KEY, projMuAllCols ? '0' : '1'); }catch(e){ /* only lasts until reload */ }
     projCursor = null;
     projListZoom = 1;
     projMuScrollLeft = 0;
-    projMuInitialScrolled = false;
     renderProjectsList();
   });
   dashboardContainer.querySelector('[data-role="proj-mu-missing"]')?.addEventListener('click', () => { projMuOnlyMissing = !projMuOnlyMissing; renderProjectsList(); });
@@ -2460,7 +2459,7 @@ export function renderProjectsList(){
             <span class="proj-list-tools" style="margin-left:auto;">
               <span class="proj-review-count" id="projReviewCount" title="Projects ticked in the Reviewed column">${escapeHtml(projReviewCountText())}</span>
               ${projReviewedList().length ? `<button type="button" class="btn btn-sm" data-role="proj-review-clear" title="Untick the Reviewed box of every project in this list">${icon('x', 12)} Clear ticks</button>` : ''}
-              <button type="button" class="btn btn-sm${projMuAllCols ? ' active' : ''}" data-role="proj-mu-all-cols" aria-pressed="${projMuAllCols}" title="Status, priority, pictures, customer, category, owner, dates, factory and overview, each in a column you can edit">${icon('grid', 14)} All columns</button>
+              <button type="button" class="btn btn-sm${projMuAllCols ? '' : ' active'}" data-role="proj-mu-all-cols" aria-pressed="${!projMuAllCols}" title="A shorter view for reading: only the project and its months. Press again for every column.">${icon('list', 14)} Months only</button>
               ${projMuAllCols ? `<span class="proj-zoom" title="Zoom the table: hold Ctrl and turn the mouse wheel over it">
                 <button type="button" data-role="proj-zoom-out" title="Zoom out">&minus;</button>
                 <button type="button" data-role="proj-zoom-reset" class="proj-zoom-pct" title="Back to 100%">${Math.round(projListZoom * 100)}%</button>
@@ -4206,11 +4205,14 @@ const PROJ_XL_COLS = [
   { label: 'Owner', w: 96, key: 'ownerSalesRep' }, { label: 'PD-Owner', w: 100, key: 'responsiblePerson' },
   { label: 'Date Received', w: 100, key: 'requestDate' }, { label: 'Cooked', w: 72, key: 'cooked' }, { label: 'Factory', w: 100, key: 'factoryName' }, { label: 'Overview', w: 300 }
 ];
-// Monthly updates opens as a reading view: the project, the Reviewed tick, then the months. "All columns" brings back the whole table.
+// Monthly updates shows every column. "Months only" is a shorter reading view: the project, the Reviewed tick, then the months.
 const PROJ_XL_READ_COLS = [{ label: 'No.', w: 46, sticky: 'no' }, { label: 'Project', w: 320, sticky: 'name', key: 'name' }, { label: 'Reviewed', w: 96, key: 'reviewed' }];
-const PROJ_MU_ALL_KEY = 'forgeProjAllColumns';
-let projMuAllCols = false;
-try{ projMuAllCols = localStorage.getItem(PROJ_MU_ALL_KEY) === '1'; }catch(e){ /* storage blocked: the reading view */ }
+const PROJ_MU_MONTHS_KEY = 'forgeProjMonthsOnly';
+let projMuAllCols = true;
+try{
+  const saved = localStorage.getItem(PROJ_MU_MONTHS_KEY);
+  projMuAllCols = saved === null ? !window.matchMedia('(max-width:700px)').matches : saved !== '1';   // a phone has no room for 18 columns
+}catch(e){ /* storage blocked: every column */ }
 let projMuOnlyMissing = false;   // only the projects with nothing written for this month yet
 const projXlCols = () => projMuAllCols ? PROJ_XL_COLS : PROJ_XL_READ_COLS;
 const projXlFixedPx = () => projXlCols().reduce((s, c) => s + c.w, 0);
@@ -4282,7 +4284,6 @@ function projReviewCountText(){
 }
 let projMuMinSpan = 0;   // grows when the arrow keys walk past the oldest month column: further months are added on the right
 let projMuScrollToMonth = null;   // a month the table should scroll to after the next draw (the picker / arrows set it)
-let projMuInitialScrolled = false; // the first draw of the session also scrolls to the saved starting month
 let projListZoom = 1;      // zoom of the Projects by Status (List) table (Ctrl + wheel, the - / + buttons, Fit width)
 let projListFull = false;  // the table's card fills the whole app window
 const ICON_PROJ_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand';
@@ -4467,12 +4468,7 @@ function wireProjMuScrollbar(root){
   sync();
   scroll.scrollLeft = projMuScrollLeft;
   proxy.scrollLeft = scroll.scrollLeft;
-  // go to the column of the month that was chosen (or the saved starting month, on the first draw), right after the frozen
-  // No. / Product Name columns -- every other month column stays where it is
-  if(projMuAllCols && !projMuInitialScrolled && projectsByStatusMonth){   // the reading view starts at the newest month
-    projMuInitialScrolled = true;
-    if(projectsByStatusMonth !== bangkokMonthStr()) projMuScrollToMonth = projectsByStatusMonth;
-  }
+  // go to the column of the month that was chosen, right after the frozen columns; the page itself opens at the first column
   if(projMuScrollToMonth){
     const month = projMuScrollToMonth;
     projMuScrollToMonth = null;
@@ -4963,7 +4959,6 @@ export function resetProjectsState(){
   projectsByStatusSharedStartMonth = '';
   projectsByStatusMonthIsLocal = false;
   projectsByStatusMonth = null;
-  projMuInitialScrolled = false;
   projMuMinSpan = 0;
   projMuScrollToMonth = null;
   projMuExpandedMonths.clear();

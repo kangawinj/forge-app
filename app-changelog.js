@@ -1091,6 +1091,7 @@ export const CHANGELOG = [
   { version: "3.0.1049", date: "2026-12-25", note: "Products and Ingredients on a computer: the list stands beside the chosen record with every detail, Edit, Copy as new, and Add beside each empty one; arrow keys walk the list. The add / edit form has the page to itself and its Save button stays in sight" },
   { version: "3.0.1050", date: "2026-12-25", note: "Projects > Monthly updates opens for reading: each project beside its newest month in full, older months next to it, status tabs, how many are updated this month and a button for those without an update; All columns brings back the whole editable table" },
   { version: "3.0.1051", date: "2026-12-25", note: "Projects > Monthly updates and Photos: each category heading is a band in a colour of its own" },
+  { version: "3.0.1052", date: "2026-12-25", note: "Projects > Monthly updates shows every column again, as before; Months only is a button for the shorter reading view" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
