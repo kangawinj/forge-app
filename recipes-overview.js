@@ -83,7 +83,7 @@ export function recipeAllergens(ingredients){
     if(!m){ unlinked.add(name); return; }
     const list = Array.isArray(m.allergens) ? m.allergens.filter(Boolean) : splitAllergens(m.allergens);
     if(!list.length){ blank.add(name); return; }
-    list.filter(a => !/^(none|no allergens?|-)$/i.test(a)).forEach(a => {
+    list.filter(a => !/^(non|none|no allergens?|-)$/i.test(a)).forEach(a => {
       const key = a.toLowerCase();
       if(!found.has(key)) found.set(key, { name: FOOD_ALLERGEN_COLUMNS.find(c => c.toLowerCase() === key) || a, from: new Set() });
       found.get(key).from.add(name);

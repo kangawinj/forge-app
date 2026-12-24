@@ -1,4 +1,4 @@
-const VERSION = "forge-pwa-v3.0.1058";
+const VERSION = "forge-pwa-v3.0.1059";
 
 // The app's own files (pages, scripts, styles, images) are kept on the device as one complete set, so a weak connection
 // never makes the page wait. Every time a page is opened the whole set is compared with the server in the background. A new

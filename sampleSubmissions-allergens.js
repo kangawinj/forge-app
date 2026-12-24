@@ -18,10 +18,14 @@ export function openAllergenPopover(anchor, getList, setList){
   pop.id = 'ssubAllergenPop';
   pop.className = 'ssub-allergen-pop';
   const has = (list, a) => list.some(x => x.toLowerCase() === a.toLowerCase());
-  let draft = [...getList()];
+  // "None" (no allergen) stands alone: ticking it clears the others, ticking another one clears it
+  const isNone = a => /^(non|none)$/i.test(a);
+  let draft = getList().map(a => isNone(a) ? 'None' : a);
+  const add = name => { if(!has(draft, name)) draft = isNone(name) ? ['None'] : [...draft.filter(a => !isNone(a)), name]; };
   const build = (keepSearch) => {
     const sel = draft;
-    const all = [...FOOD_ALLERGEN_COLUMNS, ...sel.filter(a => !has(FOOD_ALLERGEN_COLUMNS, a))];
+    const known = ['None', ...FOOD_ALLERGEN_COLUMNS];
+    const all = [...known, ...sel.filter(a => !has(known, a))];
     pop.innerHTML = `<input type="text" class="ssub-allergen-search" value="${escapeHtml(keepSearch || '')}" placeholder="Search, or type your own and press Enter" autocomplete="off">
       <div class="ssub-allergen-list">${all.map(a => `<label class="ssub-allergen-opt" data-name="${escapeHtml(a.toLowerCase())}"><input type="checkbox" value="${escapeHtml(a)}"${has(sel, a) ? ' checked' : ''}> ${escapeHtml(a)}</label>`).join('')}</div>
       <div class="ssub-allergen-foot"><button type="button" class="btn btn-sm" data-role="allergen-cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-role="allergen-ok">OK</button></div>`;
@@ -34,12 +38,13 @@ export function openAllergenPopover(anchor, getList, setList){
       e.preventDefault();
       const v = search.value.trim();
       if(!v) return;
-      if(!has(draft, v)) draft = [...draft, (all.find(a => a.toLowerCase() === v.toLowerCase()) || v)];
+      add(isNone(v) ? 'None' : all.find(a => a.toLowerCase() === v.toLowerCase()) || v);
       build('');
       pop.querySelector('.ssub-allergen-search').focus();
     });
     pop.querySelectorAll('.ssub-allergen-opt input').forEach(cb => cb.addEventListener('change', () => {
-      draft = cb.checked ? (has(draft, cb.value) ? draft : [...draft, cb.value]) : draft.filter(a => a.toLowerCase() !== cb.value.toLowerCase());
+      if(cb.checked) add(cb.value); else draft = draft.filter(a => a.toLowerCase() !== cb.value.toLowerCase());
+      pop.querySelectorAll('.ssub-allergen-opt input').forEach(c => { c.checked = has(draft, c.value); });
     }));
     pop.querySelector('[data-role="allergen-ok"]').addEventListener('click', () => { closeAllergenPopover(); setList(draft); });
     pop.querySelector('[data-role="allergen-cancel"]').addEventListener('click', closeAllergenPopover);
