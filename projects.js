@@ -2097,6 +2097,25 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
     };
     apply(cb.checked, true);
   }));
+  // "Clear ticks": unticks every reviewed project in the list at once (asks first; the Undo bar puts the ticks back)
+  dashboardContainer.querySelector('[data-role="proj-review-clear"]')?.addEventListener('click', () => {
+    const ticked = projReviewedList();
+    if(!ticked.length || !confirm(`Untick Reviewed on all ${ticked.length} ticked project${ticked.length === 1 ? '' : 's'}?\nThis changes what everyone sees.`)) return;
+    const was = ticked.map(p => ({ id: p.id, by: p.reviewedBy || '', at: p.reviewedAt || 0 }));
+    const set = (old, on) => {
+      const p = projects.find(x => x.id === old.id);
+      if(!p || !!p.reviewed === on) return;
+      const before = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
+      p.reviewed = on;
+      p.reviewedBy = on ? old.by : '';
+      p.reviewedAt = on ? old.at : 0;
+      scheduleProjectSave(p);
+      logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
+    };
+    was.forEach(o => set(o, false));
+    renderProjectsList();
+    showProjUndoToast(`${was.length} review tick${was.length === 1 ? '' : 's'} removed`, () => { was.forEach(o => set(o, true)); renderProjectsList(); });
+  });
   dashboardContainer.querySelectorAll('[data-gallery-project-id]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.galleryProjectId;
@@ -2405,6 +2424,7 @@ export function renderProjectsList(){
             ${projSearchBoxHtml()}
             <span class="proj-list-tools" style="margin-left:auto;">
               <span class="proj-review-count" id="projReviewCount" title="Projects ticked in the Reviewed column">${escapeHtml(projReviewCountText())}</span>
+              ${projReviewedList().length ? `<button type="button" class="btn btn-sm" data-role="proj-review-clear" title="Untick the Reviewed box of every project in this list">${icon('x', 12)} Clear ticks</button>` : ''}
               <span class="proj-zoom" title="Zoom the table: hold Ctrl and turn the mouse wheel over it">
                 <button type="button" data-role="proj-zoom-out" title="Zoom out">&minus;</button>
                 <button type="button" data-role="proj-zoom-reset" class="proj-zoom-pct" title="Back to 100%">${Math.round(projListZoom * 100)}%</button>
@@ -4159,9 +4179,10 @@ let projMuScrollLeft = 0;
 // Keep the column headings in view while the page scrolls down through a long list. position:sticky can't do it here
 // (the table scrolls sideways, which makes it its own scroll container), so the heading row is slid down by hand.
 // "Reviewed 12 / 47": how many of the projects in the list have been ticked as checked
+const projReviewListAll = () => projects.filter(p => isProjectCurrentlyVisible(p) && projectMatchesCategoryFilter(p));
+const projReviewedList = () => projReviewListAll().filter(p => p.reviewed);
 function projReviewCountText(){
-  const list = projects.filter(p => isProjectCurrentlyVisible(p) && projectMatchesCategoryFilter(p));
-  return `Reviewed ${list.filter(p => p.reviewed).length} / ${list.length}`;
+  return `Reviewed ${projReviewedList().length} / ${projReviewListAll().length}`;
 }
 let projMuMinSpan = 0;   // grows when the arrow keys walk past the oldest month column: further months are added on the right
 let projMuScrollToMonth = null;   // a month the table should scroll to after the next draw (the picker / arrows set it)

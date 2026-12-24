@@ -1071,6 +1071,7 @@ export const CHANGELOG = [
   { version: "3.0.1029", date: "2026-12-23", note: "Sample Submissions: the buttons in each list row (including Load from Excel) are all the same size; a long title wraps instead of squeezing them." },
   { version: "3.0.1030", date: "2026-12-23", note: "Sample Submissions: removed the Load from Excel button. What is typed over in the Excel file still comes into Forge on Edit and on Save to Drive." },
   { version: "3.0.1031", date: "2026-12-23", note: "Sample Submissions: removed the Lot no. column from the samples table, the printed form and the Excel file (Packing List still has it); the MOQ column is wider." },
+  { version: "3.0.1032", date: "2026-12-24", note: "Projects by Status (List): new Clear ticks button next to the Reviewed count unticks every reviewed project at once (asks first, with Undo)." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
