@@ -336,28 +336,116 @@ async function importSubmission(){
   document.getElementById('newProjectPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// The page shows one view at a time (remembered on this browser); opening a project replaces the view with that project's own page.
+const PROJ_VIEWS = [['table', 'Table', 'list'], ['grid', 'Photos', 'grid'], ['list', 'Monthly updates', 'clock'], ['people', 'By PD', 'users'], ['timeline', 'Timeline', 'sliders-horizontal']];
+const PROJ_VIEW_KEY = 'forgeProjView';
+let projView = 'table';
+try{ const v = localStorage.getItem(PROJ_VIEW_KEY); if(PROJ_VIEWS.some(x => x[0] === v)) projView = v; }catch(e){ /* storage blocked: start with the table */ }
+function setProjView(v){
+  projView = v;
+  try{ localStorage.setItem(PROJ_VIEW_KEY, v); }catch(e){ /* only lasts until reload */ }
+}
+// Status tabs above the table: Active = everything not finished or cancelled
+let projStatusTab = 'Active';
+const projStatusOf = p => p.status || PROJECT_STATUSES[0];
+const projInTab = (p, tab) => tab === 'All' || (tab === 'Active' ? !['Completed', 'Cancelled'].includes(projStatusOf(p)) : projStatusOf(p) === tab);
+// The project whose own page is open: the last one asked for (projectExpandedIds), or the one being edited
+function openProjectId(){
+  const id = projectEditingId || [...projectExpandedIds].pop();
+  return id && projects.some(p => p.id === id && (id === projectEditingId || isProjectCurrentlyVisible(p))) ? id : null;
+}
+let projListScroll = 0;   // where the list was, to come back to the same place
+function openProjectPage(id){
+  if(!openProjectId()) projListScroll = window.scrollY;
+  projectExpandedIds.clear();
+  projectExpandedIds.add(id);
+  renderProjectsList();
+  window.scrollTo(0, 0);
+}
+function closeProjectPage(){
+  projectExpandedIds.clear();
+  renderProjectsList();
+  window.scrollTo(0, projListScroll);
+}
+function clearProjectFilters(){
+  projectColumnFilters = {};
+  projColFilters.clear();
+  saveProjColFilters();
+  document.getElementById('projectSearchInput').value = '';
+  document.getElementById('btnClearProjectSearch').style.display = 'none';
+}
+function wireProjectToolbar(main){
+  main.querySelectorAll('[data-proj-view]').forEach(btn => btn.addEventListener('click', () => { setProjView(btn.dataset.projView); renderProjectsList(); }));
+  main.querySelector('#projTabs').addEventListener('click', e => {
+    const tab = e.target.closest('[data-proj-tab]');
+    if(!tab) return;
+    projStatusTab = tab.dataset.projTab;
+    renderProjectsList();
+    document.querySelector(`#projTabs [data-proj-tab="${CSS.escape(projStatusTab)}"]`)?.focus({ preventScroll: true });
+  });
+  [['projPriorityPick', 'priority'], ['projCategoryPick', 'category']].forEach(([id, key]) => {
+    main.querySelector('#' + id).addEventListener('change', e => {
+      const v = e.target.value;
+      if(v === 'all') projColFilters.delete(key);
+      else projColFilters.set(key, new Set([v === 'none' ? '' : v]));
+      saveProjColFilters();
+      renderProjectsList();
+    });
+  });
+  main.querySelector('#btnProjClearFilters').addEventListener('click', () => { clearProjectFilters(); renderProjectsList(); });
+}
+// Everything above the list that depends on the data: the chosen view, tab counts, the two pick lists
+function syncProjectToolbar(visible, openId){
+  const page = document.getElementById('projPage');
+  page.dataset.view = projView;
+  page.toggleAttribute('data-record', !!openId);
+  page.querySelectorAll('[data-proj-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.projView === projView)));
+  page.querySelectorAll('#projectsToolbar [data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(projView); });
+  const tabs = ['Active', ...PROJECT_STATUSES.filter(s => s === projStatusTab || visible.some(p => projStatusOf(p) === s)), 'All'];
+  document.getElementById('projTabs').innerHTML = tabs.map(t => `<button type="button" role="tab" data-proj-tab="${escapeHtml(t)}" aria-selected="${t === projStatusTab}">${escapeHtml(t)} <span>${visible.filter(p => projInTab(p, t)).length}</span></button>`).join('');
+  const pick = (id, key, all, options, valueOf) => {
+    const set = projColFilters.get(key), counts = new Map();
+    visible.forEach(p => { const v = valueOf(p); counts.set(v, (counts.get(v) || 0) + 1); });
+    const now = !set ? 'all' : set.size === 1 ? ([...set][0] || 'none') : 'some';
+    document.getElementById(id).innerHTML = `<option value="all">${all}</option>`
+      + (now === 'some' ? '<option value="some" disabled>Several chosen</option>' : '')
+      + options.map(([k, label]) => `<option value="${escapeHtml(k)}">${escapeHtml(label)} (${counts.get(k) || 0})</option>`).join('')
+      + `<option value="none">Not set (${counts.get('') || 0})</option>`;
+    document.getElementById(id).value = now;
+    document.getElementById(id).classList.toggle('active', !!set);
+  };
+  pick('projPriorityPick', 'priority', 'All priorities', PROJECT_PRIORITIES.map((x, i) => [x.key, `${i + 1}. ${x.label}`]), p => p.priority || '');
+  pick('projCategoryPick', 'category', 'All categories', PROJECT_CATEGORIES.map(c => [c.key, c.label]), p => projectCategoryOf(p).key);
+  const tableFilters = projView === 'table' ? Object.keys(projectColumnFilters).length + projColFilters.has('priority') + projColFilters.has('category') : projColFilters.size;
+  document.getElementById('btnProjClearFilters').style.display = tableFilters ? '' : 'none';
+}
+
 export function mountProjectsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('trials-a4-width');
   main.classList.add('main-wide');
   main.innerHTML = `
-    <div class="card">
-      <div class="proj-actions-row" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:16px;">
+    <div class="card" id="projPage">
+      <div class="proj-actions-row">
       <h1 class="page-title">Projects</h1>
       <button type="button" class="btn btn-sm" id="btnAssignProjectCodes" style="display:none;" title="Give the projects made before Project Codes existed their PJ-YYMM-NN code (in Request Date order)">Give Project Codes</button>
-      <button class="btn btn-primary btn-sm" id="btnAddProject">${icon('plus', 14)} New Project</button>
+      <div class="proj-views" role="group" aria-label="View">${PROJ_VIEWS.map(([key, label, ic]) => `<button type="button" data-proj-view="${key}">${icon(ic, 14)} ${label}</button>`).join('')}</div>
+      <button class="btn btn-primary" id="btnAddProject">${icon('plus', 14)} New Project</button>
       </div>
       <div id="shareLinkPanel"></div>
       <div id="pendingSubmissionsPanel"></div>
       <div id="newProjectPanel"></div>
-      <div id="projectsDashboard"></div>
-      <div id="projectsToolbar" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
-        <div class="search-box" style="margin:0;flex:1;min-width:200px;position:relative;">
-          <input type="text" id="projectSearchInput" style="padding-right:28px;" placeholder="Search projects (code, name, customer, destination, owner, factory...)">
+      <div class="proj-tabs" id="projTabs" role="tablist" aria-label="Status"></div>
+      <div id="projectsToolbar">
+        <div class="search-box proj-search-box" data-for="table grid list">
+          <input type="text" id="projectSearchInput" placeholder="Search code, name, customer, factory..." aria-label="Search projects">
           <button type="button" class="search-clear-btn" id="btnClearProjectSearch" title="Clear search" style="display:none;">${icon('x', 14)}</button>
         </div>
+        <select class="proj-pick" id="projPriorityPick" data-for="table grid list" aria-label="Priority"></select>
+        <select class="proj-pick" id="projCategoryPick" data-for="table grid list" aria-label="Category"></select>
         <div class="task-tracking-who-filter-wrap" id="projectWhoFilterWrap"></div>
-        <div class="col-toggle-wrap">
+        <button type="button" class="btn btn-sm" id="btnProjClearFilters" data-for="table grid list" style="display:none;">Clear filters</button>
+        <div class="col-toggle-wrap" data-for="table">
           <button type="button" class="btn btn-sm" id="btnProjectColumns">${icon('sliders-horizontal', 14)} Columns</button>
           <div class="col-toggle-menu" id="projectColumnsMenu">
             ${PROJECT_TOGGLE_COLUMNS.map(c => `
@@ -368,11 +456,14 @@ export function mountProjectsView(){
             `).join('')}
           </div>
         </div>
-        <button type="button" class="btn btn-sm" id="btnExportProjectsExcel">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-sm" id="btnExportProjectsExcel" data-for="table">${icon('download', 14)} Export Excel</button>
       </div>
+      <div id="projectsDashboard"></div>
       <div id="projectsList"></div>
     </div>
   `;
+  projStatusSearch = '';
+  wireProjectToolbar(main);
 
   document.getElementById('btnAddProject').addEventListener('click', () => {
     newProjectOpen = true;
@@ -1236,8 +1327,8 @@ let unsubscribeProjectsByStatusSettings = null;
 let projMuQuickEditContext = null;
 let projMuQuickEditDraftPhotos = [];
 const PROJ_MU_QUICK_EDIT_MAX_PHOTOS = 6;
-let projectSortKey = 'updatedAt';
-let projectSortDir = 'desc';
+let projectSortKey = 'priority';   // most urgent first, then the latest change
+let projectSortDir = 'asc';
 // Whichever renderProjectsList() call is most recent owns this — see the
 // single persistent window resize listener wired near the bottom of the
 // script, which just calls whatever this currently points at.
@@ -1300,7 +1391,8 @@ export function initUnsavedChangesGuard(){
 // this column's value mean," text columns lowercased so sorting isn't
 // case-sensitive.
 const PROJECT_SORT_ACCESSORS = {
-  name: p => (p.name || '').toLowerCase(),
+  priority: p => { const i = PROJECT_PRIORITIES.findIndex(x => x.key === p.priority); return i < 0 ? 99 : i; },
+  name: p => projectNameParts(p).product.toLowerCase(),
   status: p => p.status || PROJECT_STATUSES[0],
   requestDate: p => p.requestDate || '',
   customerName: p => (p.customerName || '').toLowerCase(),
@@ -1316,7 +1408,7 @@ function compareProjects(a, b){
   const accessor = PROJECT_SORT_ACCESSORS[projectSortKey] || PROJECT_SORT_ACCESSORS.updatedAt;
   const av = accessor(a), bv = accessor(b);
   const cmp = (typeof av === 'number' && typeof bv === 'number') ? av - bv : String(av).localeCompare(String(bv));
-  return projectSortDir === 'asc' ? cmp : -cmp;
+  return (projectSortDir === 'asc' ? cmp : -cmp) || (b.updatedAt || 0) - (a.updatedAt || 0);
 }
 
 // Same fields as PROJECT_SORT_ACCESSORS, but the *raw* display value (not
@@ -1325,6 +1417,7 @@ function compareProjects(a, b){
 // value is compared against, so it needs to read the same as the cell
 // itself rather than the folded-for-sorting version.
 const PROJECT_FILTER_ACCESSORS = {
+  priority: p => PROJECT_PRIORITIES.find(x => x.key === p.priority)?.label || '',
   name: p => p.name || '',
   status: p => p.status || PROJECT_STATUSES[0],
   requestDate: p => p.requestDate || '',
@@ -1415,23 +1508,24 @@ function sortableProjectHeader(label, key){
 // detail row's colspan (see projectDetailColspan below) so it always spans
 // exactly however many columns are currently visible.
 const PROJECT_TOGGLE_COLUMNS = [
+  { key: 'priority', label: 'Priority' },
   { key: 'photo', label: 'Photo' },
   { key: 'status', label: 'Status' },
-  { key: 'requestDate', label: 'Requested' },
   { key: 'customerName', label: 'Customer' },
   { key: 'destinationCountry', label: 'Destination' },
-  { key: 'ownerSalesRep', label: 'Owner' },
-  { key: 'factorySalesRep', label: 'Factory Rep' },
   { key: 'responsiblePerson', label: 'PD' },
+  { key: 'ownerSalesRep', label: 'Owner' },
   { key: 'factoryName', label: 'Factory' },
+  { key: 'factorySalesRep', label: 'Factory Rep' },
+  { key: 'requestDate', label: 'Requested' },
   { key: 'requirements', label: 'Reqs' },
   { key: 'productCount', label: 'Products' }
 ];
 const PROJECT_TABLE_TOTAL_COLUMNS = 14;
 const PROJECT_HIDDEN_COLUMNS_KEY = 'forgeProjectHiddenColumns';
-let projectHiddenColumns = new Set();
+let projectHiddenColumns = new Set(['factorySalesRep', 'requirements', 'productCount']);   // until someone picks their own
 try{
-  const saved = JSON.parse(localStorage.getItem(PROJECT_HIDDEN_COLUMNS_KEY) || '[]');
+  const saved = JSON.parse(localStorage.getItem(PROJECT_HIDDEN_COLUMNS_KEY) || 'null');
   if(Array.isArray(saved)) projectHiddenColumns = new Set(saved);
 }catch(e){ /* ignore corrupt/old localStorage value, just start with nothing hidden */ }
 function projectDetailColspan(){
@@ -1896,24 +1990,6 @@ function renderNewProjectPanel(){
 // Called once after every dashboardContainer rebuild, same as the Gantt
 // chart's own click wiring right above it.
 function wireProjectsByStatusCardClicks(dashboardContainer){
-  dashboardContainer.querySelectorAll('#projPriorityFilter [data-proj-priority]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const v = btn.dataset.projPriority;
-      if(v === 'all') projColFilters.delete('priority');
-      else projColFilters.set('priority', new Set([v === 'none' ? '' : v]));
-      saveProjColFilters();
-      renderProjectsList();
-    });
-  });
-  dashboardContainer.querySelectorAll('#projCategoryFilter [data-proj-category]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const v = btn.dataset.projCategory;
-      if(v === 'all') projColFilters.delete('category');
-      else projColFilters.set('category', new Set([v === 'none' ? '' : v]));
-      saveProjColFilters();
-      renderProjectsList();
-    });
-  });
   // the search box: filters the list / grid as you type, and keeps the cursor in it across the redraw
   const statusSearch = dashboardContainer.querySelector('#projStatusSearch');
   if(statusSearch){
@@ -1921,7 +1997,7 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
     statusSearch.addEventListener('input', () => {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
-        projStatusSearch = statusSearch.value;
+        document.getElementById('projectSearchInput').value = statusSearch.value;
         renderProjectsList();
         const again = document.getElementById('projStatusSearch');
         if(again){ again.focus(); const n = again.value.length; try{ again.setSelectionRange(n, n); }catch(e){ /* not a text box */ } }
@@ -1941,19 +2017,8 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
     cell.addEventListener('dblclick', e => { if(!e.target.classList.contains('pl-cell-img')) open(); });
     cell.querySelector('.pl-imgadd')?.addEventListener('click', e => { e.stopPropagation(); open(); });
   });
-  dashboardContainer.querySelector('[data-role="proj-clear-col-filters"]')?.addEventListener('click', () => {
-    projColFilters.clear();
-    saveProjColFilters();
-    renderProjectsList();
-  });
   dashboardContainer.querySelectorAll('[data-proj-col]').forEach(btn => {
     btn.addEventListener('click', e => { e.stopPropagation(); openProjColFilter(btn, btn.dataset.projCol); });
-  });
-  dashboardContainer.querySelector('#projectsByStatusViewToggle')?.querySelectorAll('.view-mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      projectsByStatusViewMode = btn.dataset.mode;
-      renderProjectsList();
-    });
   });
   // Monthly Update comparison's own month picker (List view only) --
   // an empty/invalid value (e.g. clearing the field) is ignored rather
@@ -2121,44 +2186,24 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
   });
   dashboardContainer.querySelectorAll('[data-gallery-project-id]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.galleryProjectId;
-      projectExpandedIds.add(id);
-      renderProjectsList();
-      const find = () => document.querySelector(`tbody[data-project-id="${CSS.escape(id)}"]`);
-      if(!find()){   // hidden by the list's own search / column filters: clear them so the project can be shown
-        projectColumnFilters = {};
-        const search = document.getElementById('projectSearchInput');
-        if(search) search.value = '';
-        renderProjectsList();
-      }
-      // jump straight to the top of the project's own section (no scrolling down by hand), and flash it so it is easy to spot
-      // the project's row ends up right under the pinned top bar AND the pinned column headings (PHOTO / PROJECT / STATUS ...),
-      // with its details below, so nothing is hidden behind them
-      const jump = () => {
-        const el = find();
-        if(!el) return null;
-        const head = document.querySelector('#projectsList .proj-overview-table thead');
-        const pinned = pinnedBarHeight() + (head ? head.offsetHeight : 0) + 6;
-        window.scrollBy(0, el.getBoundingClientRect().top - pinned);
-        return el;
-      };
-      const el = jump();
-      requestAnimationFrame(jump);   // once more after the page has settled (images / charts can shift the layout)
-      if(el){ el.classList.remove('proj-jump-flash'); void el.offsetWidth; el.classList.add('proj-jump-flash'); }
+      openProjectPage(btn.dataset.galleryProjectId);
     });
   });
   dashboardContainer.querySelectorAll('[data-status-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
-      projectColumnFilters = { ...projectColumnFilters, status: new Set([btn.dataset.statusFilter]) };
+      setProjView('table');
+      projStatusTab = btn.dataset.statusFilter;
       renderProjectsList();
-      document.getElementById('projectsList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.scrollTo(0, 0);
     });
   });
   dashboardContainer.querySelectorAll('[data-responsible-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
-      projectColumnFilters = { ...projectColumnFilters, responsiblePerson: new Set([btn.dataset.responsibleFilter]) };
+      setProjView('table');
+      projStatusTab = 'All';
+      projectColumnFilters = { responsiblePerson: new Set([btn.dataset.responsibleFilter]) };
       renderProjectsList();
-      document.getElementById('projectsList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.scrollTo(0, 0);
     });
   });
   // "Status" popover on the Responsible Person (PD) card — which
@@ -2283,10 +2328,7 @@ function renderProjectGanttChart(){
 
   container.querySelectorAll('[data-gantt-project-id]').forEach(el => {
     el.addEventListener('click', () => {
-      const id = el.dataset.ganttProjectId;
-      projectExpandedIds.add(id);
-      renderProjectsList();
-      document.querySelector(`tbody[data-project-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      openProjectPage(el.dataset.ganttProjectId);
     });
   });
 }
@@ -2305,26 +2347,15 @@ export function renderProjectsList(){
   // add specific colleagues' projects too within the same session,
   // without changing what a fresh login defaults back to.
   const visibleProjects = projects.filter(isProjectCurrentlyVisible);
-  if(visibleProjects.length === 0){
+  const openId = openProjectId();
+  projStatusSearch = document.getElementById('projectSearchInput').value;   // one search box for every view
+  syncProjectToolbar(visibleProjects, openId);
+  if(visibleProjects.length === 0 && !openId){
     if(dashboardContainer) dashboardContainer.innerHTML = '';
     container.innerHTML = '<div class="overview-empty">No projects yet — click "+ New Project" above to start one</div>';
     return;
   }
 
-  // The search box lives outside both #projectsDashboard and #projectsList
-  // (a sibling, static element) so re-rendering these containers on every
-  // keystroke never destroys/recreates the input itself — the cursor and
-  // focus just stay put, same trick the recipe sidebar search already uses.
-  const searchQuery = (document.getElementById('projectSearchInput')?.value || '').trim().toLowerCase();
-  const matchesSearch = p => {
-    if(!searchQuery) return true;
-    const haystack = [
-      p.projectCode, p.name, p.customerName, p.destinationCountry, p.ownerSalesRep,
-      p.factorySalesRep, p.responsiblePerson, p.factoryName, p.initiatedBy, p.overview,
-      p.status || PROJECT_STATUSES[0]
-    ].filter(Boolean).join(' ').toLowerCase();
-    return haystack.includes(searchQuery);
-  };
   // Excel-style per-column value filters (see the "▾" button on every
   // sortable header) — a column only shows up here once at least one of
   // its values has been unchecked; an absent key means "show everything"
@@ -2334,7 +2365,10 @@ export function renderProjectsList(){
     const accessor = PROJECT_FILTER_ACCESSORS[key];
     return accessor ? allowed.has(accessor(p)) : true;
   });
-  const sorted = visibleProjects.filter(p => matchesSearch(p) && matchesColumnFilters(p)).sort(compareProjects);
+  const matchesPicks = p => ['priority', 'category'].every(k => !projColFilters.has(k) || projColFilters.get(k).has(PROJ_COL_VALUE[k](p)));
+  const sorted = openId ? projects.filter(p => p.id === openId)
+    : projView !== 'table' ? []
+    : visibleProjects.filter(p => projInTab(p, projStatusTab) && projectMatchesStatusSearch(p) && matchesPicks(p) && matchesColumnFilters(p)).sort(compareProjects);
 
   // Dashboard summary always reflects ALL *visible* projects (not the
   // search filter) — searching narrows the table below, not the overview
@@ -2374,47 +2408,22 @@ export function renderProjectsList(){
       if((a.key === '') !== (b.key === '')) return a.key === '' ? -1 : 1;
       return b.count - a.count || a.label.localeCompare(b.label);
     });
-  if(dashboardContainer){
+  if(dashboardContainer && (openId || projView === 'table')) dashboardContainer.innerHTML = '';
+  else if(dashboardContainer){
+    projectsByStatusViewMode = projView === 'list' ? 'list' : 'grid';
     if(!projectsByStatusMonth) projectsByStatusMonth = projectsByStatusSharedStartMonth || bangkokMonthStr();
-    dashboardContainer.innerHTML = `
-      <div class="dash-card" style="margin-bottom:16px;">
-        <div class="dash-card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span>Projects by Status</span>
-          <div class="view-mode-toggle" id="projectsByStatusViewToggle">
-            <button type="button" class="btn btn-sm view-mode-btn${projectsByStatusViewMode === 'grid' ? ' active' : ''}" data-mode="grid">${icon('grid', 14)} Grid</button>
-            <button type="button" class="btn btn-sm view-mode-btn${projectsByStatusViewMode === 'list' ? ' active' : ''}" data-mode="list">${icon('list', 14)} List</button>
-          </div>
+    dashboardContainer.innerHTML = projView === 'timeline' ? '<div class="dash-card" id="projectGanttChart"></div>' : projView === 'people' ? `
+      <div class="dash-card">
+        <div class="dash-card-title">
+          <span>Projects by Responsible Person (PD)</span>
         </div>
-        <div class="proj-cat-filter proj-prio-filter" id="projPriorityFilter">
-          <span class="proj-cat-filter-label">Priority:</span>
-          ${(() => {
-            const counts = new Map();
-            visibleProjects.forEach(pr => { counts.set(pr.priority || '', (counts.get(pr.priority || '') || 0) + 1); });
-            const set = projColFilters.get('priority');
-            const only = key => !!set && set.size === 1 && set.has(key);
-            const chip = (val, label, n, active, cls) => `<button type="button" class="btn btn-sm${active ? ' active' : ''}" data-proj-priority="${val}">${cls ? `<span class="prio-dot prio-${cls}"></span>` : ''}${escapeHtml(label)} <span class="proj-cat-count">${n}</span></button>`;
-            return chip('all', 'All', visibleProjects.length, !set, '')
-              + PROJECT_PRIORITIES.map((x, i) => chip(x.key, `${i + 1}. ${x.label}`, counts.get(x.key) || 0, only(x.key), x.key)).join('')
-              + (counts.get('') ? chip('none', 'Not set', counts.get(''), only(''), '') : '');
-          })()}
+        <div class="pd-card-body">
+          ${pdWorkloadStatusPanelHtml()}
+          <div class="pd-card-bars">${renderResponsibleBarList(projectsByResponsible)}</div>
         </div>
-        ${projPriorityPhotosHtml(visibleProjects)}
-        <div class="proj-cat-filter" id="projCategoryFilter">
-          <span class="proj-cat-filter-label">Category:</span>
-          ${(() => {
-            const counts = new Map();
-            visibleProjects.forEach(pr => { const k = projectCategoryOf(pr).key; counts.set(k, (counts.get(k) || 0) + 1); });
-            const catSet = projColFilters.get('category');
-            const chip = (val, label, n, active) => `<button type="button" class="btn btn-sm${active ? ' active' : ''}" data-proj-category="${val}">${escapeHtml(label)} <span class="proj-cat-count">${n}</span></button>`;
-            const only = key => !!catSet && catSet.size === 1 && catSet.has(key);
-            return chip('all', 'All', visibleProjects.length, !catSet)
-              + PROJECT_CATEGORIES.map(c => chip(c.key, c.label, counts.get(c.key) || 0, only(c.key))).join('')
-              + (counts.get('') ? chip('none', 'Not set', counts.get(''), only('')) : '')
-              + (projColFilters.size ? ' <button type="button" class="btn btn-sm" data-role="proj-clear-col-filters" title="Remove every column filter">Clear all filters</button>' : '')
-              + (projectsByStatusViewMode === 'list' ? '<span class="proj-edit-hint">Double-click a cell to edit it (your password is asked to confirm)</span>' : '');
-          })()}
-        </div>
-        ${projectsByStatusViewMode === 'grid' ? `<div class="proj-search-row">${projSearchBoxHtml()}</div>` : ''}
+      </div>` : `
+      <div class="dash-card">
+        ${projView === 'grid' ? projPriorityPhotosHtml(visibleProjects.filter(projectMatchesCategoryFilter)) : ''}
         ${projectsByStatusViewMode === 'list' ? `
           <div class="proj-mu-month-picker">
             <label for="projectsByStatusMonthInput">Monthly Update:</label>
@@ -2423,7 +2432,8 @@ export function renderProjectsList(){
             ${projectsByStatusMonthColumnCount > 0 ? `<button type="button" class="btn btn-sm proj-mu-month-step" data-role="proj-mu-month-step" data-step="1" title="Look forward one month (your own view only)" ${projectsByStatusMonth >= bangkokMonthStr() ? 'disabled' : ''}>${icon('chevron-right', 14)}</button>` : ''}
             ${isCurrentUserAdmin() && projectsByStatusMonthColumnCount < PROJ_MU_MAX_MONTH_COLUMNS ? `<button type="button" class="btn btn-sm" data-role="add-proj-mu-month-column">${icon('plus', 12)} Add month column</button>` : ''}
             ${isCurrentUserAdmin() && projectsByStatusHiddenMonths.size ? `<button type="button" class="btn btn-sm" data-role="show-hidden-proj-mu-months" title="Bring back the month columns that were removed">Show removed columns (${projectsByStatusHiddenMonths.size})</button>` : ''}
-            ${projSearchBoxHtml()}
+            ${projListFull ? projSearchBoxHtml() : ''}
+            <span class="proj-edit-hint">Double-click a cell to edit it (your password is asked to confirm)</span>
             <span class="proj-list-tools" style="margin-left:auto;">
               <span class="proj-review-count" id="projReviewCount" title="Projects ticked in the Reviewed column">${escapeHtml(projReviewCountText())}</span>
               ${projReviewedList().length ? `<button type="button" class="btn btn-sm" data-role="proj-review-clear" title="Untick the Reviewed box of every project in this list">${icon('x', 12)} Clear ticks</button>` : ''}
@@ -2455,16 +2465,6 @@ export function renderProjectsList(){
           <div class="proj-mu-scrollbar-proxy" id="projMuScrollbarProxy" title="Drag to scroll the table sideways"><div id="projMuScrollbarProxyInner"></div></div>
         ` : renderStatusBarList(projectsByStatus, projectsByStatusViewMode, projectsByStatusMonth)}
       </div>
-      <div class="dash-card" style="margin-bottom:16px;">
-        <div class="dash-card-title">
-          <span>Projects by Responsible Person (PD)</span>
-        </div>
-        <div class="pd-card-body">
-          ${pdWorkloadStatusPanelHtml()}
-          <div class="pd-card-bars">${renderResponsibleBarList(projectsByResponsible)}</div>
-        </div>
-      </div>
-      <div class="dash-card" style="margin-bottom:16px;" id="projectGanttChart"></div>
     `;
     renderProjectGanttChart();
     wireProjectsByStatusCardClicks(dashboardContainer);
@@ -2502,10 +2502,15 @@ export function renderProjectsList(){
     });
   }
 
+  if(!openId && projView !== 'table'){
+    container.innerHTML = '';
+    activeProjScrollbarProxySync = null;
+    return;
+  }
   if(sorted.length === 0){
     const q = document.getElementById('projectSearchInput').value.trim();
     const label = q ? `No projects match "${escapeHtml(q)}"` : 'No projects match the selected filters';
-    const hasColumnFilters = Object.keys(projectColumnFilters).length > 0;
+    const hasColumnFilters = Object.keys(projectColumnFilters).length > 0 || projColFilters.has('priority') || projColFilters.has('category') || projStatusTab !== 'All';
     // Zero matches means the table (and with it, every column's own "▾"
     // filter button, the only other place a filter can be cleared from)
     // doesn't render at all -- with no active filters left visible
@@ -2515,14 +2520,12 @@ export function renderProjectsList(){
     container.innerHTML = `
       <div class="overview-empty">
         ${label}
-        ${(q || hasColumnFilters) ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm" id="btnClearAllProjectFilters">Clear filters</button></div>` : ''}
+        ${(q || hasColumnFilters) ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm" id="btnClearAllProjectFilters">Show all projects</button></div>` : ''}
       </div>
     `;
     document.getElementById('btnClearAllProjectFilters')?.addEventListener('click', () => {
-      projectColumnFilters = {};
-      const searchInput = document.getElementById('projectSearchInput');
-      searchInput.value = '';
-      document.getElementById('btnClearProjectSearch').style.display = 'none';
+      clearProjectFilters();
+      projStatusTab = 'All';
       renderProjectsList();
     });
     return;
@@ -2535,21 +2538,22 @@ export function renderProjectsList(){
   const missingCell = v => v ? escapeHtml(v) : '<span class="proj-missing" title="Missing">—</span>';
 
   container.innerHTML = `
+    ${openId ? `<nav class="proj-crumbs" aria-label="Breadcrumb"><button type="button" id="btnBackToProjects">${icon('chevron-left', 14)} Projects</button><span>/</span><span>${escapeHtml(sorted[0].projectCode || projectNameParts(sorted[0]).product)}</span></nav>` : ''}
     <div class="proj-table-scroll">
     <table class="proj-overview-table">
-      <thead>
+      <thead${openId ? ' hidden' : ''}>
         <tr>
-          <th></th>
-          <th data-col="photo">Photo</th>
+          ${sortableProjectHeader('Priority', 'priority')}
+          <th data-col="photo"><span class="visually-hidden">Photo</span></th>
           ${sortableProjectHeader('Project', 'name')}
           ${sortableProjectHeader('Status', 'status')}
-          ${sortableProjectHeader('Requested', 'requestDate')}
           ${sortableProjectHeader('Customer', 'customerName')}
           ${sortableProjectHeader('Destination', 'destinationCountry')}
-          ${sortableProjectHeader('Owner', 'ownerSalesRep')}
-          ${sortableProjectHeader('Factory Rep', 'factorySalesRep')}
           ${sortableProjectHeader('PD', 'responsiblePerson')}
+          ${sortableProjectHeader('Owner', 'ownerSalesRep')}
           ${sortableProjectHeader('Factory', 'factoryName')}
+          ${sortableProjectHeader('Factory Rep', 'factorySalesRep')}
+          ${sortableProjectHeader('Requested', 'requestDate')}
           <th data-col="requirements">Reqs</th>
           ${sortableProjectHeader('Products', 'productCount')}
           <th class="proj-actions-cell"></th>
@@ -2557,7 +2561,7 @@ export function renderProjectsList(){
       </thead>
       ${sorted.map(p => {
         const isEditing = p.id === projectEditingId;
-        const isExpanded = isEditing || projectExpandedIds.has(p.id);
+        const isExpanded = !!openId;
         const ro = isEditing ? '' : 'readonly';
         const usedRecipeIds = new Set(p.products.map(prod => prod.recipeId));
         const availableRecipes = recipes.filter(r => !usedRecipeIds.has(r.id));
@@ -2793,19 +2797,20 @@ export function renderProjectsList(){
             }).join('')
           : '<div class="overview-empty">No activities updates yet</div>';
 
-        const summaryRow = `
+        const rowPriority = PROJECT_PRIORITIES.findIndex(x => x.key === p.priority);
+        const summaryRow = openId ? '' : `
           <tr class="proj-row">
-            <td><button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this project">${icon('chevron-right')}</button></td>
-            <td data-col="photo"><button type="button" class="proj-row-photo-btn" title="Expand this project">${p.image ? `<img src="${escapeHtml(p.image)}" class="material-thumb" alt="${escapeHtml(p.name || 'Project photo')}">` : '<div class="material-thumb material-thumb-empty"></div>'}</button></td>
-            <td>${projectCodeHtml(p)}<b>${escapeHtml(p.name || 'Untitled project')}</b>${projectStatusBarHtml(p.status)}</td>
-            <td data-col="status">${escapeHtml(p.status || PROJECT_STATUSES[0])}</td>
-            <td data-col="requestDate">${missingCell(p.requestDate)}</td>
+            <td data-col="priority">${rowPriority >= 0 ? `<span class="proj-prio prio-${p.priority}" title="${escapeHtml(PROJECT_PRIORITIES[rowPriority].label)}">${rowPriority + 1}</span>` : '<span class="proj-missing" title="No priority set">—</span>'}</td>
+            <td data-col="photo">${p.image ? `<img src="${escapeHtml(p.image)}" class="material-thumb" alt="">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
+            <td><button type="button" class="proj-open" data-role="open-project" title="${escapeHtml(p.name || 'Untitled project')}">${escapeHtml(projectNameParts(p).product)}</button>${p.projectCode ? `<span class="proj-row-code">${escapeHtml(p.projectCode)}</span>` : ''}</td>
+            <td data-col="status"><span class="proj-status"><span class="pd-status-dot" style="background:${PD_STATUS_COLORS[projStatusOf(p)] || '#b9c0cc'};"></span>${escapeHtml(projStatusOf(p))}</span></td>
             <td data-col="customerName">${missingCell(p.customerName)}</td>
             <td data-col="destinationCountry">${missingCell(p.destinationCountry)}</td>
-            <td data-col="ownerSalesRep">${missingCell(p.ownerSalesRep)}</td>
-            <td data-col="factorySalesRep">${missingCell(p.factorySalesRep)}</td>
             <td data-col="responsiblePerson">${missingCell(p.responsiblePerson)}</td>
+            <td data-col="ownerSalesRep">${missingCell(p.ownerSalesRep)}</td>
             <td data-col="factoryName">${missingCell(p.factoryName)}</td>
+            <td data-col="factorySalesRep">${missingCell(p.factorySalesRep)}</td>
+            <td data-col="requestDate" class="proj-date">${missingCell(p.requestDate)}</td>
             <td data-col="requirements">${Object.entries(req).some(([k, v]) => {
               if(k === 'cookingCondition') return v.some(g => g.method || g.steps.length);
               if(k === 'referenceImages' || k === 'recipeAttachments') return v.length > 0;
@@ -2813,7 +2818,8 @@ export function renderProjectsList(){
               return (v || '').trim();
             }) ? icon('check', 14) : '<span class="proj-missing" title="Missing">—</span>'}</td>
             <td data-col="productCount">${productCount === 0 ? '<span class="proj-missing" title="No products yet">0</span>' : productCount}</td>
-            <td class="proj-actions-cell" style="white-space:nowrap;">
+            <td class="proj-actions-cell">
+              <button type="button" class="icon-btn" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder', 15)}</button>
             </td>
           </tr>
         `;
@@ -2850,41 +2856,28 @@ export function renderProjectsList(){
             ['MOQ', p.moqQty ? formatProjectMoq(p) : '', '.proj-moq-qty']
           ]]
         ];
-        const detailGroupsHtml = detailGroups.map(([title, fields]) => {
-          const filled = fields.filter(([, value]) => value);
-          return filled.length ? `
-            <section class="project-detail-group">
-              <h3>${title}</h3>
-              <dl>${detailRowsHtml(filled)}</dl>
-            </section>` : '';
-        }).join('');
         const certificateText = certificateSummaryText(req.certificate);
-        const missingGroups = detailGroups.map(([title, fields]) => [title, [
-          ...(title === 'Product' && !p.products.length ? [['Product', '', '.add-product-select']] : []),
-          ...fields.filter(([, value]) => !value)
-        ]]);
-        const missingDocs = [['Quotation', 'quotationAttachment'], ['Specification', 'specAttachment']].filter(([, key]) => !p[key]);
         const certificateMissing = !certificateText || certificateText === '-';
-        const missingCount = missingGroups.reduce((n, [, fields]) => n + fields.length, 0) + missingDocs.length + (certificateMissing ? 1 : 0);
-        const missingFieldBtn = (label, selector) => `<button type="button" class="project-missing-btn" data-role="fill-missing" data-target="${selector}">+ ${escapeHtml(label)}</button>`;
-        const missingBoxHtml = missingCount ? `
-          <section class="project-missing">
-            <h3>Still missing ${missingCount}</h3>
-            <p>Select one to fill it in</p>
-            ${missingGroups.filter(([, fields]) => fields.length).map(([title, fields]) => `
-              <div class="project-missing-group">
-                <h4>${title}</h4>
-                <div>${fields.map(([label, , selector]) => missingFieldBtn(label, selector)).join('')}</div>
-              </div>`).join('')}
-            ${(missingDocs.length || certificateMissing) ? `
-              <div class="project-missing-group">
-                <h4>Documents</h4>
-                <div>
-                  ${missingDocs.map(([label, key]) => `<label class="project-missing-btn" title="One file: a PDF under 700 KB, or a photo">+ ${label}<input type="file" class="project-doc-slot-input" data-doc-slot="${key}" data-attach-noted="1" accept=".pdf,image/*"></label>`).join('')}
-                  ${certificateMissing ? missingFieldBtn('Certificate', '.proj-certificate-field input') : ''}
-                </div>
-              </div>` : ''}
-          </section>` : '';
+        // The panel on the right: every field, and "Add" where one is still empty (it opens the form with the cursor in that field)
+        const addBtn = (label, selector) => `<button type="button" class="project-add" data-role="fill-missing" data-target="${selector}" aria-label="Add ${escapeHtml(label)}">Add</button>`;
+        const addFile = (label, key) => `<label class="project-add" title="One file: a PDF under 700 KB, or a photo">Add file<input type="file" class="project-doc-slot-input" data-doc-slot="${key}" data-attach-noted="1" accept=".pdf,image/*" aria-label="Add ${label}"></label>`;
+        const sideGroups = [
+          ...detailGroups.map(([title, fields]) => [title, [
+            ...(title === 'Product' ? [['Product', p.products.length ? `${p.products.length} linked` : '', addBtn('Product', '.add-product-select')]] : []),
+            ...fields.map(([label, value, selector]) => [label, value, addBtn(label, selector)])
+          ]]),
+          ['Documents', [
+            ['Quotation', p.quotationAttachment ? 'Attached' : '', addFile('Quotation', 'quotationAttachment')],
+            ['Specification', p.specAttachment ? 'Attached' : '', addFile('Specification', 'specAttachment')],
+            ['Certificate', certificateMissing ? '' : certificateText, addBtn('Certificate', '.proj-certificate-field input')]
+          ]]
+        ];
+        const missingCount = sideGroups.reduce((n, [, rows]) => n + rows.filter(([, value]) => !value).length, 0);
+        const detailGroupsHtml = sideGroups.map(([title, rows]) => `
+            <section class="project-detail-group${rows.some(([, value]) => value) ? '' : ' none-filled'}">
+              <h3>${title}</h3>
+              <dl>${rows.map(([label, value, add]) => `<div${value ? '' : ' class="not-filled"'}><dt>${escapeHtml(label)}</dt><dd>${value ? escapeHtml(value) : add}</dd></div>`).join('')}</dl>
+            </section>`).join('');
         const formatFlavorPrice = (f, price) => price ? `${escapeHtml(price)} ${escapeHtml(f.priceCurrency || 'THB')} / ${escapeHtml(f.priceUnit || 'kg')}` : '-';
         const readOnlyFlavorsHtml = flavors.length ? `
           <div class="flavor-table-scroll">
@@ -2937,6 +2930,12 @@ export function renderProjectsList(){
             ${certificateMissing ? '' : `<dl class="material-detail-list requirements-box-divider">${detailRowsHtml([['Certificate', certificateText]])}</dl>`}
           </div>
         `;
+        const productsTableHtml = p.products.length ? `
+              <div class="material-detail-notes-label">Linked recipes</div>
+              <table class="proj-products">
+                <thead><tr><th>Product</th><th>Sales Rep</th><th>Stage</th><th>Last Update</th><th></th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>` : '';
         const nameParts = projectNameParts(p);
         const priorityIndex = PROJECT_PRIORITIES.findIndex(x => x.key === p.priority);
         const docSlotsHtml = [['quotationAttachment', 'Quotation'], ['specAttachment', 'Specification']]
@@ -2963,20 +2962,24 @@ export function renderProjectsList(){
               ${p.isUnassignedBucket ? '' : `<button class="project-delete-btn" data-role="delete-project">Delete</button>`}
             </div>
           </div>
-          ${detailGroupsHtml ? `<div class="project-detail-groups">${detailGroupsHtml}</div>` : ''}
           <div class="project-detail-columns">
             <div class="project-detail-main">
               ${monthlyUpdatesSectionHtml(p, false)}
               ${activitiesHtml}
+              ${docSlotsHtml ? `<div class="project-doc-slots">${docSlotsHtml}</div>` : ''}
+              ${readOnlyRequirementsHtml}
+              ${allAttachments.length ? `
+              <div class="material-detail-notes-label">Attachments (${allAttachments.length})</div>
+              <div class="project-all-attachments mu-entry-extras" style="margin-top:0;">${muAttachmentChipsHtml(allAttachments, false)}</div>
+              ` : ''}
+              ${productsTableHtml}
             </div>
-            ${missingBoxHtml}
+            <aside class="project-detail-side" aria-label="Project details">
+              ${missingCount ? `<p class="project-side-note">${missingCount} detail${missingCount === 1 ? '' : 's'} still empty</p>` : ''}
+              ${detailGroupsHtml}
+              ${activity.length ? `<p class="project-side-meta">${activity.join('<br>')}</p>` : ''}
+            </aside>
           </div>
-          ${docSlotsHtml ? `<div class="project-doc-slots">${docSlotsHtml}</div>` : ''}
-          ${readOnlyRequirementsHtml}
-          ${allAttachments.length ? `
-          <div class="material-detail-notes-label">Attachments (${allAttachments.length})</div>
-          <div class="project-all-attachments mu-entry-extras" style="margin-top:0;">${muAttachmentChipsHtml(allAttachments, false)}</div>
-          ` : ''}
         `;
 
         const detailRow = isExpanded ? `
@@ -3193,14 +3196,9 @@ export function renderProjectsList(){
                     </div>
                   </div>
               ` : readOnlyDetailView}
-              ${activity.length ? `<div class="reflist-item-meta" style="margin:10px 0;">${activity.join(' &nbsp;|&nbsp; ')}</div>` : ''}
+              ${isEditing && activity.length ? `<div class="reflist-item-meta" style="margin:10px 0;">${activity.join(' &nbsp;|&nbsp; ')}</div>` : ''}
 
-              ${p.products.length ? `
-              <table>
-                <thead><tr><th>Product</th><th>Sales Rep</th><th>Stage</th><th>Last Update</th><th></th></tr></thead>
-                <tbody>${rows}</tbody>
-              </table>
-              ` : (isEditing ? `<div class="overview-empty">No products yet — add one below</div>` : '')}
+              ${isEditing ? (productsTableHtml || `<div class="overview-empty">No products yet — add one below</div>`) : ''}
 
               ${isEditing ? `
               <div class="project-add-row" style="margin-top:12px;">
@@ -3333,9 +3331,11 @@ export function renderProjectsList(){
       }).join('')}
     </table>
     </div>
+    ${openId ? '' : `<div class="proj-count">${sorted.length} project${sorted.length === 1 ? '' : 's'}</div>`}
     <div class="proj-scrollbar-proxy" id="projScrollbarProxy"><div id="projScrollbarProxyInner"></div></div>
   `;
   applyProjectColumnVisibility();
+  document.getElementById('btnBackToProjects')?.addEventListener('click', () => guardNavigation(closeProjectPage));
 
   // The table scrolls sideways within the page now (no bounded vertical
   // box), which means its own horizontal scrollbar sits at the bottom of
@@ -3347,7 +3347,8 @@ export function renderProjectsList(){
   const scrollbarProxy = document.getElementById('projScrollbarProxy');
   const scrollbarProxyInner = document.getElementById('projScrollbarProxyInner');
   function syncProjScrollbarProxy(){
-    const needsScroll = tableScroll.scrollWidth > tableScroll.clientWidth + 1;
+    const needsScroll = !openId && tableScroll.scrollWidth > tableScroll.clientWidth + 1;
+    tableScroll.classList.toggle('too-wide', needsScroll);
     scrollbarProxy.style.display = needsScroll ? 'block' : 'none';
     scrollbarProxyInner.style.width = tableScroll.scrollWidth + 'px';
     // an open project never gets wider than the card, however wide the table's columns are (see .proj-detail-inner)
@@ -3432,20 +3433,13 @@ export function renderProjectsList(){
     const p = projects.find(x => x.id === id);
     if(!p) return;
     const isEditing = id === projectEditingId;
-    const isExpanded = isEditing || projectExpandedIds.has(id);
 
-    const toggleProjectExpanded = () => {
-      if(projectExpandedIds.has(id)) projectExpandedIds.delete(id);
-      else projectExpandedIds.add(id);
-      renderProjectsList();
-    };
-    block.querySelector('.part-toggle-btn').addEventListener('click', toggleProjectExpanded);
-    // Clicking the photo expands the row too, same as clicking a material's
-    // thumbnail opens its detail (see openMaterialDetail in materials.js) --
-    // projects don't have a separate detail modal, so the existing expand/
-    // collapse (which already reveals every field, Requirements, Products,
-    // Activities Updates) is the equivalent "show me more" here.
-    block.querySelector('.proj-row-photo-btn')?.addEventListener('click', toggleProjectExpanded);
+    // anywhere on a row opens the project's own page
+    const row = block.querySelector('.proj-row');
+    row?.addEventListener('click', e => {
+      if(e.target.closest('button:not(.proj-open), a, input') || String(window.getSelection())) return;
+      openProjectPage(id);
+    });
 
     wireProjectDocSlots(block, p);
 
@@ -3642,7 +3636,7 @@ export function renderProjectsList(){
         cookingGuidelinesEditing = [blankCookingCondition()];
         referenceImagesEditing = [];
         recipeAttachmentsEditing = [];
-        projectExpandedIds.delete(p.id);
+        projectExpandedIds.add(p.id);   // stay on the project's page
         scheduleProjectSave(p);
         logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(projectEditSnapshotBefore, p, PROJECT_DIFF_FIELDS));
         if(newMuFromSave) logMuAddedEvent(p, newMuFromSave);
@@ -3820,10 +3814,10 @@ export function renderProjectsList(){
     }
 
     // Everything below only exists in the DOM when the detail row is
-    // rendered (isExpanded) — unlike the old always-rendered-but-hidden
+    // rendered (openId) — unlike the old always-rendered-but-hidden
     // .part-body, the table's detail <tr> is only emitted at all when
     // expanded, so these queries would hit null while collapsed.
-    if(isExpanded){
+    if(openId){
       block.querySelectorAll('tr[data-product-id]').forEach(row => {
         const prodId = row.dataset.productId;
         const prod = p.products.find(x => x.id === prodId);
@@ -4047,6 +4041,7 @@ export function renderProjectsList(){
 // projects-mu-modal.js -- see wireProjectModals there).
 export function initProjectsModal(){
   document.getElementById('btnOpenProjects').addEventListener('click', () => guardNavigation(() => {
+    projectExpandedIds.clear();   // the menu always leads to the list, not to the project that was open last
     setMainFeatureView('projects');
     renderMain();
     renderSidebar();
@@ -4944,7 +4939,10 @@ export function resetProjectsState(){
 // from app.js isn't possible — ES modules can't reassign a sibling
 // module's `let` binding from outside it).
 export function setProjectStatusFilter(status){
-  projectColumnFilters = { status: new Set([status]) };
+  projView = 'table';
+  projectColumnFilters = {};
+  projStatusTab = status;
+  projectExpandedIds.clear();
 }
 export function closeProjectFilterMenu(){
   openProjectFilterMenuKey = null;

@@ -896,14 +896,12 @@ export function wireDashboardHome(){
 // filtered down to it) instead of just dropping the user on an unfiltered
 // list they'd have to search through themselves.
 function openProjectFromDashboard(projectId, focusSection){
-  const p = projects.find(x => x.id === projectId);
   setMainFeatureView('projects');
   renderMain();
   renderSidebar();
   projectExpandedIds.add(projectId);
-  const input = document.getElementById('projectSearchInput');
-  if(input && p && p.name) input.value = p.name;
   renderProjectsList();
+  window.scrollTo(0, 0);
   if(focusSection === 'activities'){
     document.getElementById(`activities-updates-${projectId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
