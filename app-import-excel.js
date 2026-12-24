@@ -12,14 +12,14 @@
 // Cell values are converted to the type already used in that field (text stays text, a number field stays a number).
 import { datedFileName } from './file-names.js';
 import { db, uid, currentUser, escapeHtml, isCurrentUserAdmin, logActivityEvent } from './app.js';
-import { collection, doc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, getDocs, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const TARGETS = [
   { sheet: 'Materials', coll: 'ingredientMaster', entity: 'material', nameOf: d => d.nameEn || d.nameTh || '', needs: d => !!(d.nameEn || d.nameTh) },
   { sheet: 'Products',  coll: 'productList',      entity: 'product',  nameOf: d => d.name || d.code || '',   needs: d => !!d.name },
   { sheet: 'Projects',  coll: 'projects',         entity: 'project',  nameOf: d => d.name || '',             needs: d => !!d.name }
 ];
-const SYSTEM_COLS = new Set(['id', 'projectCode', 'root_id', 'parent_key', 'key', 'row', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'updatedSession']);
+const SYSTEM_COLS = new Set(['priceHistory', 'id', 'projectCode', 'root_id', 'parent_key', 'key', 'row', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'updatedSession']);
 const MAX_SHOWN = 150;
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -212,6 +212,8 @@ async function applyPlans(plans){
     for(const u of p.updates){
       const data = { updatedAt: now, updatedBy: me };
       Object.entries(u.changes).forEach(([col, ch]) => { data[col] = ch.to; });
+      const price = p.target.coll === 'ingredientMaster' && u.changes.price;
+      if(price && isFinite(parseFloat(price.from)) && isFinite(parseFloat(price.to))) data.priceHistory = arrayUnion({ from: String(price.from), to: String(price.to), at: now, by: me });
       ops.push({ kind: 'update', ref: doc(db, p.target.coll, u.id), data });
     }
     for(const c of p.creates){

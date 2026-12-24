@@ -2,8 +2,12 @@
 // that data arrives or changes (the rest of the Home page is left alone).
 import {
   escapeHtml, icon, currentUser, hasModuleAccess, sampleSubmissionsCol, bangkokTodayStr,
-  setMainFeatureView, renderMain, renderSidebar
+  setMainFeatureView, renderMain, renderSidebar, ingredientMaster, findMaterialByLabel, materialLabel, openMaterialDetail,
+  computeIngredientCost
 } from './app.js';
+import { recipes } from './recipes.js';
+import { recipeDisplayLabel, collectIngredientsWithPrepareWeight, factoryPriceFromShares, overheadPctFromMultiplier } from './recipes-data.js';
+import { openRecipeFromDashboard } from './app-dashboard.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { submissions, showSubmission } from './sampleSubmissions.js';
 
@@ -50,8 +54,99 @@ function followUpCardHtml(){
     </div>`;
 }
 
+export const PRICE_WINDOW_DAYS = 30;
+const RECIPES_SHOWN = 4;
+const openPriceRows = new Set();     // ingredients whose whole recipe list is showing
+
+// Ingredients whose Price/kg moved in the last weeks: what it was before the first of those changes, and what it is now
+export function priceChanges(materials, now){
+  return (materials || []).map(m => {
+    const recent = (m.priceHistory || []).filter(h => now - h.at <= PRICE_WINDOW_DAYS * 86400000).sort((a, b) => a.at - b.at);
+    if(!recent.length) return null;
+    const from = parseFloat(recent[0].from), to = parseFloat(m.price);
+    if(!isFinite(from) || !isFinite(to) || from === to) return null;
+    return { m, from, to, at: recent[recent.length - 1].at };
+  }).filter(Boolean).sort((a, b) => b.at - a.at);
+}
+
+const materialOf = ing => (ing.materialId ? ingredientMaster.find(x => x.id === ing.materialId) : null) || findMaterialByLabel(ing.name || '');
+
+// Cost of a recipe per kg with the changed ingredient at its old and at its new price, the same sums as Recipe Overview.
+// null when the recipe does not use the ingredient.
+export function recipeImpact(r, change){
+  const lines = (r.parts || []).flatMap(part => collectIngredientsWithPrepareWeight(part));
+  let weight = 0, before = 0, after = 0, uses = false, partial = false;
+  lines.forEach(({ ing, prepareWt }) => {
+    if(!(ing.name || '').trim()) return;
+    weight += parseFloat(ing.weight) || 0;
+    const m = materialOf(ing);
+    const mine = !!m && m.id === change.m.id;
+    const price = m && m.price !== '' && m.price != null ? parseFloat(m.price) : null;
+    const costNow = computeIngredientCost(prepareWt, price);
+    const costThen = mine ? computeIngredientCost(prepareWt, change.from) : costNow;
+    if(mine && prepareWt > 0) uses = true;
+    if(costNow == null) partial = true;
+    after += costNow || 0;
+    before += costThen || 0;
+  });
+  if(!uses || !(weight > 0)) return null;
+  const perKg = v => v / weight * 1000;
+  // Factory selling price of one serving, when the recipe has an Amount per Serving (rounded up to 0.05 as on the recipe)
+  const serving = parseFloat(r.servingSizeG) || 0;
+  const overhead = parseFloat(overheadPctFromMultiplier(r.overheadMultiplier));
+  const margin = parseFloat(r.factoryMarginMin);
+  const factory = total => {
+    if(!(serving > 0)) return null;
+    const v = factoryPriceFromShares(total / weight * serving, isFinite(overhead) ? overhead : null, isFinite(margin) ? margin : 0);
+    return v == null ? null : Math.ceil(v / 0.05) * 0.05;
+  };
+  return { r, before: perKg(before), after: perKg(after), factoryBefore: factory(before), factoryAfter: factory(after), partial };
+}
+
+const baht = v => '฿' + v.toFixed(2);
+const percent = (from, to) => from > 0 ? `${to >= from ? '+' : ''}${((to - from) / from * 100).toFixed(1)}%` : '';
+
+function priceCardHtml(){
+  if(!hasModuleAccess('materials')) return '';
+  const changes = priceChanges(ingredientMaster, Date.now());
+  if(!changes.length) return '';
+  const rows = changes.map(c => {
+    const hits = hasModuleAccess('recipes')
+      ? recipes.map(r => recipeImpact(r, c)).filter(Boolean).sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before)) : [];
+    const all = openPriceRows.has(c.m.id);
+    const d = new Date(c.at);
+    const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    return `
+    <div class="ha-price">
+      <div class="ha-row ha-head">
+        <div class="ha-what">
+          <div class="ha-title">${escapeHtml(materialLabel(c.m))}</div>
+          <div class="ha-dim">${baht(c.from)} → <b class="${c.to > c.from ? 'ha-up' : 'ha-down'}">${baht(c.to)} per kg (${percent(c.from, c.to)})</b> · changed ${date}</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-ha-open-material="${escapeHtml(c.m.id)}">Ingredient</button>
+      </div>
+      ${(all ? hits : hits.slice(0, RECIPES_SHOWN)).map(h => `
+      <div class="ha-row ha-recipe">
+        <div class="ha-what">
+          <div>${escapeHtml(recipeDisplayLabel(h.r))}</div>
+          <div class="ha-dim">Cost per kg ${baht(h.before)} → <b>${baht(h.after)}</b> (${percent(h.before, h.after)})${h.factoryAfter != null ? ` · Factory price per serving ${baht(h.factoryBefore)} → <b>${baht(h.factoryAfter)}</b>` : ''}${h.partial ? ' · some ingredients have no price' : ''}</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-ha-open-recipe="${escapeHtml(h.r.id)}">Open</button>
+      </div>`).join('')}
+      ${hits.length > RECIPES_SHOWN ? `<button type="button" class="btn btn-sm" data-ha-recipes="${escapeHtml(c.m.id)}">${all ? 'Show fewer recipes' : `Show all ${hits.length} recipes`}</button>` : ''}
+      ${!hits.length && hasModuleAccess('recipes') ? '<div class="ha-dim ha-recipe">No recipe uses it.</div>' : ''}
+    </div>`;
+  }).join('');
+  return `
+    <div class="dash-card ha-card">
+      <div class="dash-card-title">Ingredient price changes <span class="ha-count">${changes.length}</span></div>
+      <div class="ha-note">Last ${PRICE_WINDOW_DAYS} days, with what they do to the recipes that use them.</div>
+      ${rows}
+    </div>`;
+}
+
 export function homeAlertsHtml(){
-  return followUpCardHtml();
+  return followUpCardHtml() + priceCardHtml();
 }
 
 export function refreshHomeAlerts(){
@@ -79,6 +174,21 @@ document.addEventListener('click', e => {
     s.followUpDoneBy = currentUser?.email || '';
     setDoc(doc(sampleSubmissionsCol, s.id), { followUpDoneAt: s.followUpDoneAt, followUpDoneBy: s.followUpDoneBy }, { merge: true })
       .catch(err => alert('Could not save: ' + err.message));
+    refreshHomeAlerts();
+    return;
+  }
+  const material = e.target.closest('[data-ha-open-material]');
+  if(material){
+    const m = ingredientMaster.find(x => x.id === material.dataset.haOpenMaterial);
+    if(m) openMaterialDetail(m);
+    return;
+  }
+  const recipe = e.target.closest('[data-ha-open-recipe]');
+  if(recipe){ openRecipeFromDashboard(recipe.dataset.haOpenRecipe); return; }
+  const more = e.target.closest('[data-ha-recipes]');
+  if(more){
+    const id = more.dataset.haRecipes;
+    if(openPriceRows.has(id)) openPriceRows.delete(id); else openPriceRows.add(id);
     refreshHomeAlerts();
     return;
   }

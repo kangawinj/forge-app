@@ -409,6 +409,7 @@ export function mountMaterialsView(){
     }
     errEl.textContent = '';
     const existing = editingMaterialId ? ingredientMaster.find(m => m.id === editingMaterialId) : null;
+    const priceHistory = withPriceChange(existing, document.getElementById('mf-price').value.trim(), currentUser?.email || '');
     const materialAfter = {
       id: editingMaterialId || uid(),
       nameEn,
@@ -426,6 +427,7 @@ export function mountMaterialsView(){
       factories: editingFactories.map(f => (f || '').trim()).filter(Boolean),
       subIngredients: editingSubIngredients.map(si => ({...si})),
       image: editingMaterialImage || '',
+      ...(priceHistory.length ? { priceHistory } : {}),
       createdBy: existing?.createdBy || currentUser?.email || '',
       createdAt: existing?.createdAt || Date.now(),
       updatedBy: currentUser?.email || '',
@@ -625,6 +627,14 @@ function renderMaterialFactoriesList(){
   wrap.querySelectorAll('.mf-factory-input').forEach((input, idx) => {
     input.addEventListener('change', () => { editingFactories[idx] = input.value.trim(); });
   });
+}
+
+// The last price changes of an ingredient, kept on it so the Home page can say which recipes they affect
+function withPriceChange(existing, price, by){
+  const history = existing?.priceHistory || [];
+  const from = parseFloat(existing?.price), to = parseFloat(price);
+  if(!isFinite(from) || !isFinite(to) || from === to) return history;
+  return [...history, { from: String(existing.price), to: price, at: Date.now(), by }].slice(-10);
 }
 
 // The add / edit form is folded away until "Add Ingredient" (or Edit on a row) opens it, and folds again after Save or Cancel

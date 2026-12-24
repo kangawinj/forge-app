@@ -1096,6 +1096,7 @@ export const CHANGELOG = [
   { version: "3.0.1054", date: "2026-12-25", note: "Projects: one tidy bar above the list. Priority, Category and PD are together under Filter, what is filtered shows as chips with an x, Go to jumps to the details or any month, and zoom, full window, review ticks and month columns are under More" },
   { version: "3.0.1055", date: "2026-12-25", note: "Home: a new Sample follow-up card lists sample submissions presented 7 days ago or more with no customer comment written in, with Open and Followed up buttons." },
   { version: "3.0.1056", date: "2026-12-25", note: "Search everything: a Search button (or Ctrl+K) looks through Projects, Recipes, Sample Submissions, Products, Ingredients, Memo and Sample Evaluation at once and opens the one you choose." },
+  { version: "3.0.1057", date: "2026-12-25", note: "Home: a new Ingredient price changes card shows Price/kg changes of the last 30 days, which recipes use each ingredient, and their cost per kg (and factory price per serving) before and after. Changes are recorded from now on." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

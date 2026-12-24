@@ -8106,3 +8106,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #gsOverlay .gs-sub:empty{display:none;}
 #gsOverlay .gs-more,#gsOverlay .gs-empty{font-size:12px;color:var(--text-dim);padding:6px 14px;}
 @media print{ #gsOverlay{display:none !important;} }
+
+/* Home: ingredient price changes */
+.ha-price{padding-bottom:6px;border-bottom:1px solid var(--border);}
+.ha-price .ha-row{border-bottom:0;padding:6px 0;}
+.ha-recipe{padding-left:18px !important;}
+.ha-price > .btn{margin-left:18px;}
+.ha-up{color:var(--danger);}
+.ha-down{color:var(--ok);}
