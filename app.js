@@ -493,8 +493,10 @@ let presenceRenderInterval = null;
 // A presence doc's lastSeen older than this reads as "offline" -- well
 // past PRESENCE_HEARTBEAT_MS so a normal gap between heartbeats never
 // flickers someone offline and back.
-const PRESENCE_HEARTBEAT_MS = 25000;
-const PRESENCE_STALE_MS = 70000;
+// Every heartbeat is one database write, plus one read for each other person with Forge open, out of the free daily
+// quota -- so only tabs that are on screen send them, every 2 minutes (a change of page is still sent at once).
+const PRESENCE_HEARTBEAT_MS = 120000;
+const PRESENCE_STALE_MS = 300000;
 
 export function authErrorMessage(err){
   const map = {
@@ -1734,12 +1736,12 @@ function sendPresenceHeartbeat(){
 }
 let presenceActivityInterval = null;
 function checkPresenceActivityChange(){
-  if(!currentUser) return;
+  if(!currentUser || document.hidden) return;
   if(JSON.stringify(computeMyActivity()) !== lastActivityKey) sendPresenceHeartbeat();
 }
 function attachPresenceListeners(){
   sendPresenceHeartbeat();
-  if(!presenceHeartbeatInterval) presenceHeartbeatInterval = setInterval(sendPresenceHeartbeat, PRESENCE_HEARTBEAT_MS);
+  if(!presenceHeartbeatInterval) presenceHeartbeatInterval = setInterval(() => { if(!document.hidden) sendPresenceHeartbeat(); }, PRESENCE_HEARTBEAT_MS);
   if(!presenceActivityInterval) presenceActivityInterval = setInterval(checkPresenceActivityChange, 4000);
   if(!presenceRenderInterval) presenceRenderInterval = setInterval(renderOnlineUsers, 15000);
   unsubscribePresence = onSnapshot(presenceCol, snap => {
