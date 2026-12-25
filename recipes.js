@@ -415,37 +415,33 @@ export function updateRecipeTitleDisplay(r){
   // visually distinct badges (name / AU26-SAU06 / [Trial T21]) rather than
   // one combined string, since the Trial number is the part that changes
   // Trial-to-Trial and is worth calling out on its own.
-  const trialBadge = r.seriesId ? `<span class="rt-trial-badge">Trial T${trialNoDisplay(r.trialNo)}</span>` : '';
+  const trialBadge = r.seriesId ? `<span class="rt-trial-badge"><span class="rt-trial-word">Trial </span>T${trialNoDisplay(r.trialNo)}</span>` : '';
   const code = r.seriesId ? seriesKeyDisplay(r.seriesKey, r) : fullCode(r);
-  el.innerHTML = `${escapeHtml(r.name || 'Untitled recipe')}${code ? `<span class="rt-code">${escapeHtml(code)}</span>` : ''}${trialBadge}`;
+  el.title = r.name || 'Untitled recipe';
+  el.innerHTML = `<span class="rt-name">${escapeHtml(r.name || 'Untitled recipe')}</span>${code ? `<span class="rt-code">${escapeHtml(code)}</span>` : ''}${trialBadge}`;
 
   const activityEl = document.getElementById('recipeActivityDisplay');
   if(activityEl){
     const parts = [];
     if(r.createdBy) parts.push(`Created by ${r.createdBy}${r.createdAt ? ' · ' + formatActivityDateTime(r.createdAt) : ''}`);
     if(r.updatedBy) parts.push(`Last edited by ${r.updatedBy}${r.updatedAt ? ' · ' + formatActivityDateTime(r.updatedAt) : ''}`);
-    activityEl.textContent = parts.join('   |   ');
+    // The page shows the short form (all of it in the tooltip); paper keeps the full line.
+    const who = (r.updatedBy || r.createdBy || '').split('@')[0], at = formatActivityDateTime(r.updatedAt || r.createdAt);
+    activityEl.title = parts.join('\n');
+    activityEl.innerHTML = `<span class="act-full">${escapeHtml(parts.join('   |   '))}</span><span class="act-short">${at ? `Edited ${escapeHtml(at)}` : ''}${who ? ` by ${escapeHtml(who)}` : ''}</span>`;
   }
 }
 
-// Horizontal T19 ── T20 ── T21 ── +T22 stepper on a Series recipe's own
-// page — every Trial in the Series, latest last, plus a trailing "+T{next}"
-// pill that triggers New Trial directly. Re-rendered on every
-// renderRecipeEditor() call (not registered in partDisplayUpdaters or
-// similar — this card only exists while a Series recipe is the one open,
-// same lifetime as the rest of the header).
+// The row of Trials on a Series recipe's own page: every Trial in the Series, latest last, the open one dark.
+// Drawn again on every renderRecipeEditor() call.
 function renderTrialHistoryTrack(r){
   const track = document.getElementById('trialHistoryTrack');
   if(!track) return;
   const seriesTrials = recipes.filter(x => x.seriesId === r.seriesId).sort((a,b) => (a.trialNo||0) - (b.trialNo||0));
   const maxTrialNo = Math.max(0, ...seriesTrials.map(x => x.trialNo || 0));
-  const nodeHtml = t => `
-    <button type="button" class="trial-history-node${t.id === r.id ? ' active' : ''}" data-recipe-id="${escapeHtml(t.id)}">
-      T${trialNoDisplay(t.trialNo)}${t.trialNo === maxTrialNo ? '<span class="trial-history-latest">Latest</span>' : ''}
-    </button>
-  `;
-  track.innerHTML = seriesTrials.map(nodeHtml).join('<span class="trial-history-connector"></span>')
-    + `<span class="trial-history-connector"></span><button type="button" class="trial-history-node trial-history-add" id="trialHistoryAddBtn">+ T${trialNoDisplay(maxTrialNo+1)}</button>`;
+  track.innerHTML = seriesTrials.map(t => `<button type="button" class="trial-history-node${t.id === r.id ? ' active' : ''}"${t.id === r.id ? ' aria-current="true"' : ''} data-recipe-id="${escapeHtml(t.id)}" title="${escapeHtml(t.name || 'Untitled recipe')}${t.trialNo === maxTrialNo ? ' (latest)' : ''}">T${trialNoDisplay(t.trialNo)}</button>`).join('');
+  const open = track.querySelector('.active');
+  if(open) track.scrollLeft = open.offsetLeft + open.offsetWidth - track.clientWidth + 48;   // a long row starts at the Trial that is open
   track.querySelectorAll('.trial-history-node[data-recipe-id]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.recipeId;
@@ -461,7 +457,6 @@ function renderTrialHistoryTrack(r){
       });
     });
   });
-  document.getElementById('trialHistoryAddBtn')?.addEventListener('click', () => confirmAndCreateNewTrial(r));
 }
 
 // Reverse lookup for Test Results (trials.js) that reference this exact
@@ -589,52 +584,69 @@ export function renderIngSubsToggle(subsEl, ing, matched, noteInput, onPicked){
   });
 }
 
+// The shortcuts under the recipe's name: each one goes to a card further down the page.
+const RECIPE_SECTIONS = [['details', 'Details'], ['overview', 'Overview'], ['costing', 'Costing'], ['components', 'Components'], ['process', 'Process']];
+function wireRecipeSections(){
+  const cards = RECIPE_SECTIONS.map(([key]) => document.querySelector(`[data-rcp-sec="${key}"]`));
+  const tabs = [...document.querySelectorAll('[data-rcp-go]')];
+  tabs.forEach((tab, i) => tab.addEventListener('click', () => cards[i].scrollIntoView({ block: 'start' })));
+  function mark(){
+    if(!tabs[0].isConnected){ window.removeEventListener('scroll', mark); return; }   // another page or recipe has taken over
+    const line = parseFloat(getComputedStyle(cards[0]).scrollMarginTop) + 40;
+    let now = 0;
+    cards.forEach((c, i) => { if(c.getBoundingClientRect().top <= line) now = i; });
+    if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && window.scrollY > 0) now = cards.length - 1;
+    tabs.forEach((tab, i) => { tab.classList.toggle('on', i === now); if(i === now) tab.setAttribute('aria-current', 'true'); else tab.removeAttribute('aria-current'); });
+  }
+  window.addEventListener('scroll', mark, { passive: true });
+  mark();
+}
+
 export function renderRecipeEditor(r){
   const main = document.getElementById('mainArea');
   main.innerHTML = `
-    <div class="main-header">
-      <div>
-        <div class="recipe-title-display" id="recipeTitleDisplay"></div>
-        <div class="save-status saved" id="saveStatus">Ready</div>
-        <div class="recipe-activity-display" id="recipeActivityDisplay"></div>
-        <div class="dev-status-row">
-          <label for="f-devStatus">Development Status:</label>
-          <select id="f-devStatus" class="dev-status-select">
-            ${RECIPE_DEV_STATUSES.map(s => `<option value="${escapeHtml(s.value)}">${s.emoji} ${escapeHtml(s.value)}</option>`).join('')}
-          </select>
-        </div>
+    <div class="main-header rcp-bar">
+      <div class="recipe-title-display" id="recipeTitleDisplay"></div>
+      <div class="dev-status-row">
+        <label for="f-devStatus">Development Status:</label>
+        <select id="f-devStatus" class="dev-status-select">
+          ${RECIPE_DEV_STATUSES.map(s => `<option value="${escapeHtml(s.value)}">${s.emoji} ${escapeHtml(s.value)}</option>`).join('')}
+        </select>
       </div>
-    </div>
-
-    <div class="recipe-header-actions">
-      <div class="lock-banner" id="lockBanner"></div>
-      <div class="toolbar">
-        <div class="hd2-create-wrap">
-          <button type="button" class="btn" id="btnRecipeMore">More ${icon('chevron-down', 14)}</button>
-          <div class="hd2-create-menu" id="recipeMoreMenu">
-            <button type="button" class="navbar-account-menu-item" id="btnDuplicateAsNewRecipe">${icon('copy')} Duplicate as New Recipe</button>
-            <button type="button" class="navbar-account-menu-item" id="btnVersions">${icon('clock')} Versions</button>
-            <button type="button" class="navbar-account-menu-item" id="btnPreview">${icon('eye')} Preview</button>
-            <button type="button" class="navbar-account-menu-item" id="btnPrint">${icon('printer')} Print / PDF</button>
-            <button type="button" class="navbar-account-menu-item" id="btnExportExcel">${icon('download')} Export Excel</button>
-            ${r.seriesId && currentUser?.email === DELETE_APPROVER_EMAIL ? `<button type="button" class="navbar-account-menu-item" id="btnFixTrialNo">${icon('pencil')} Fix Trial No.</button>` : ''}
+      <div class="recipe-header-actions">
+        <div class="lock-banner" id="lockBanner"></div>
+        <div class="toolbar">
+          <div class="hd2-create-wrap">
+            <button type="button" class="btn" id="btnRecipeMore">More ${icon('chevron-down', 14)}</button>
+            <div class="hd2-create-menu" id="recipeMoreMenu">
+              <button type="button" class="navbar-account-menu-item" id="btnDuplicateAsNewRecipe">${icon('copy')} Duplicate as New Recipe</button>
+              <button type="button" class="navbar-account-menu-item" id="btnVersions">${icon('clock')} Versions</button>
+              <button type="button" class="navbar-account-menu-item" id="btnPreview">${icon('eye')} Preview</button>
+              <button type="button" class="navbar-account-menu-item" id="btnPrint">${icon('printer')} Print / PDF</button>
+              <button type="button" class="navbar-account-menu-item" id="btnExportExcel">${icon('download')} Export Excel</button>
+              ${r.seriesId && currentUser?.email === DELETE_APPROVER_EMAIL ? `<button type="button" class="navbar-account-menu-item" id="btnFixTrialNo">${icon('pencil')} Fix Trial No.</button>` : ''}
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     ${r.seriesId ? `
-    <div class="card" id="trialHistoryCard">
-      <div class="card-title">Trial History — ${escapeHtml(seriesKeyDisplay(r.seriesKey, r))}</div>
-      <div class="trial-history-row">
-        <div class="trial-history-track" id="trialHistoryTrack"></div>
-        <div class="trial-history-actions">
-          <button class="btn btn-primary" id="btnNewTrial">+ New Trial</button>
-          <button class="btn" id="btnCompareTrials">${icon('scale')} Compare Trials</button>
-        </div>
-      </div>
+    <div class="rcp-trials" id="trialHistoryCard">
+      <span class="rcp-trials-label" title="Every Trial of ${escapeHtml(seriesKeyDisplay(r.seriesKey, r))}">Trials</span>
+      <div class="trial-history-track" id="trialHistoryTrack"></div>
+      <button class="btn" id="btnCompareTrials" title="Compare the Trials of this recipe side by side">${icon('scale', 15)} Compare</button>
+      <button class="btn" id="btnNewTrial" title="Copy this recipe into the next Trial">${icon('plus', 15)} New Trial</button>
     </div>
     ` : ''}
+
+    <div class="rcp-tabs">
+      <nav aria-label="Sections of this recipe">${RECIPE_SECTIONS.map(([key, label]) => `<button type="button" data-rcp-go="${key}">${label}</button>`).join('')}</nav>
+      <div class="rcp-saved">
+        <div class="save-status saved" id="saveStatus"></div>
+        <div class="recipe-activity-display" id="recipeActivityDisplay"></div>
+      </div>
+    </div>
 
     <div id="linkedTestResultsSection"></div>
 
@@ -649,31 +661,37 @@ export function renderRecipeEditor(r){
     <button class="print-preview-close" id="btnClosePrintPreview" title="Close Preview">${icon('x', 22)}</button>
 
     <div id="recipeCards">
-    <div class="card">
+    <div class="card rcpd-card" data-rcp-sec="details">
       <div class="card-title">1. Product Details</div>
       <div class="recipe-fields-edit">
-        <div class="grid-2">
-          <div class="field">
+        <div class="rcpd-grid">
+          <div class="field rcp-wide">
             <label>Product Name</label>
             <input type="text" id="f-name" placeholder="e.g. Vegan Tartar Sauce">
           </div>
-          <div class="field">
-            <label>Date</label>
-            <input type="date" id="f-date">
-          </div>
-        </div>
-        <div class="grid-2">
           <div class="field">
             <label>Product Type</label>
             <select id="f-productTypeMain" class="proj-select"></select>
           </div>
           <div class="field">
-            <label>Recipe Code — CCYY-TTTNN-TNN</label>
+            <label>Date</label>
+            <input type="date" id="f-date">
+          </div>
+          <div class="field rcp-wide">
+            <label>Project</label>
+            <select id="f-linkedProject" class="proj-select"></select>
+          </div>
+          <div class="field">
+            <label>Sample Prepared By</label>
+            <input type="text" id="f-samplePreparedBy" list="customerDatalist" placeholder="e.g. ABC Co., Ltd.">
+          </div>
+          <div class="field">
+            <label title="Country, year - product type, number - Trial">Recipe Code</label>
             <div class="code-row">
               <span class="code-prefix" id="codeCountryDisplay" style="display:none;" title="Country code auto-filled from the linked Project's Destination Country"></span>
               <span class="code-prefix" id="codeYearDisplay">YY</span>
               <span class="code-sep">-</span>
-              <span class="code-prefix" id="codeProductTypeDisplay" title="From the Product Type field above">TTT</span>
+              <span class="code-prefix" id="codeProductTypeDisplay" title="From the Product Type field">TTT</span>
               <span class="code-prefix" id="codeRecipeSeqDisplay" title="Recipe sequence number for this product type — assigned automatically">NN</span>
               <span class="code-sep">-</span>
               <span class="code-prefix">T</span>
@@ -681,16 +699,6 @@ export function renderRecipeEditor(r){
                 ? `<span class="code-prefix code-trial-display" id="codeTrialDisplay" title="Trial number — assigned automatically by New Trial, part of this recipe's Series">${escapeHtml(trialNoDisplay(r.trialNo))}</span>`
                 : `<input type="text" id="f-codeSuffix" class="code-suffix code-suffix-sm" placeholder="01" maxlength="6" title="Trial number for this recipe">`}
             </div>
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>Project</label>
-            <select id="f-linkedProject" class="proj-select"></select>
-          </div>
-          <div class="field">
-            <label>Sample Prepared By</label>
-            <input type="text" id="f-samplePreparedBy" list="customerDatalist" placeholder="e.g. ABC Co., Ltd.">
           </div>
         </div>
         <div id="linkedProjectInfo"></div>
@@ -719,7 +727,7 @@ export function renderRecipeEditor(r){
       <div id="printInfoCard" class="print-only compare-info-col"></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-rcp-sec="overview">
       <div class="card-title">2. Recipe Overview (all parts combined)</div>
       <div class="overview-block">
         <div style="overflow-x:auto;">
@@ -744,7 +752,7 @@ export function renderRecipeEditor(r){
       <div id="overviewAllergens" class="recipe-allergens"></div>
     </div>
 
-    <div class="card">
+    <div class="card" data-rcp-sec="costing">
       <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         3. Costing
         <button type="button" class="icon-btn" id="btnToggleCostingMargin" title="${costingMarginVisible ? 'Hide' : 'Show'} Overhead Multiplier, Margins & Selling Price">${icon(costingMarginVisible ? 'eye' : 'eye-off')}</button>
@@ -858,7 +866,7 @@ export function renderRecipeEditor(r){
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-rcp-sec="components">
       <div class="card-title">4. Components and Process</div>
       <div class="components-process-grid">
       <div class="ingredients-edit-view">
@@ -959,7 +967,7 @@ export function renderRecipeEditor(r){
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-rcp-sec="process">
       <div class="card-title">
         5. Process Steps
       </div>
@@ -1025,6 +1033,7 @@ export function renderRecipeEditor(r){
     updateRecipeTitleDisplay(r);
   });
   updateRecipeTitleDisplay(r);
+  wireRecipeSections();
   const devStatusSelect = document.getElementById('f-devStatus');
   devStatusSelect.value = r.devStatus || 'In Development';
   updateDevStatusSelectColor(devStatusSelect);
@@ -1535,11 +1544,11 @@ function renderLockState(r){
 
   if(isUnlocked){
     banner.className = 'lock-banner unlocked';
-    banner.innerHTML = `${icon('unlock')} This recipe is unlocked for editing <button class="btn btn-sm btn-primary lock-banner-action" id="btnSaveRecipe">${icon('save')} Save</button>`;
+    banner.innerHTML = `<span class="lock-word">${icon('pencil', 15)} Editing</span><button class="btn btn-sm btn-primary lock-banner-action" id="btnSaveRecipe">Save</button>`;
     document.getElementById('btnSaveRecipe').addEventListener('click', saveNow);
   }else{
     banner.className = 'lock-banner locked';
-    banner.innerHTML = `${icon('lock')} This recipe is read-only <button class="btn btn-sm btn-primary lock-banner-action" id="btnUnlockEdit">${icon('unlock')} Unlock to Edit</button>`;
+    banner.innerHTML = `<span class="lock-word">${icon('lock', 15)} Read-only</span><button class="btn btn-sm btn-primary lock-banner-action" id="btnUnlockEdit">Unlock to Edit</button>`;
     document.getElementById('btnUnlockEdit').addEventListener('click', () => promptUnlockRecipe(r));
     const FOLD_BTNS = '.ingredient-tree .part-toggle-btn, [data-tree-fold]';   // folding parts is reading, not editing
     cards.querySelectorAll('input, textarea, select, button').forEach(el => { el.disabled = !el.matches(FOLD_BTNS); });
