@@ -161,7 +161,8 @@ async function handleNewTrialClick(r){
     alert(`Created Trial T${trialNoDisplay(newTrial.trialNo)} in ${newTrial.seriesKey}.`);
   } catch(err){
     console.error('Forge: New Trial failed', err);
-    alert('Could not create the new Trial. Please try again.' + (err && err.message === 'SERIES_NOT_FOUND' ? ' (This recipe\'s Series record is missing.)' : ''));
+    alert('Could not create the new Trial. Please try again.' + (err && err.message === 'SERIES_NOT_FOUND' ? ' (This recipe\'s Series record is missing.)' : '')
+      + '\n\nReason: ' + [err && err.code, err && err.message].filter(Boolean).join(' - ').slice(0, 300));
   } finally {
     newTrialInFlight = false;
     if(btn){ btn.disabled = false; btn.textContent = originalLabel || '+ New Trial'; }
