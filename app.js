@@ -494,9 +494,10 @@ let presenceRenderInterval = null;
 // past PRESENCE_HEARTBEAT_MS so a normal gap between heartbeats never
 // flickers someone offline and back.
 // Every heartbeat is one database write, plus one read for each other person with Forge open, out of the free daily
-// quota -- so only tabs that are on screen send them, every 2 minutes (a change of page is still sent at once).
-const PRESENCE_HEARTBEAT_MS = 120000;
-const PRESENCE_STALE_MS = 300000;
+// quota -- so it is only sent while the tab is on screen AND the mouse or keyboard was used in the last minute.
+const PRESENCE_HEARTBEAT_MS = 25000;
+const PRESENCE_STALE_MS = 60000;
+const PRESENCE_IDLE_MS = 60000;
 
 export function authErrorMessage(err){
   const map = {
@@ -1735,13 +1736,22 @@ function sendPresenceHeartbeat(){
     .catch(err => console.error('Forge: presence heartbeat failed', err));
 }
 let presenceActivityInterval = null;
+// Back after a break: say "online" at once instead of waiting for the next beat
+let lastInputAt = Date.now();
+const presenceActive = () => !document.hidden && Date.now() - lastInputAt < PRESENCE_IDLE_MS;
+function notePresenceInput(){
+  const wasIdle = Date.now() - lastInputAt >= PRESENCE_IDLE_MS;
+  lastInputAt = Date.now();
+  if(wasIdle && unsubscribePresence) sendPresenceHeartbeat();
+}
+['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(type => document.addEventListener(type, notePresenceInput, { passive: true, capture: true }));
 function checkPresenceActivityChange(){
-  if(!currentUser || document.hidden) return;
+  if(!currentUser || !presenceActive()) return;
   if(JSON.stringify(computeMyActivity()) !== lastActivityKey) sendPresenceHeartbeat();
 }
 function attachPresenceListeners(){
   sendPresenceHeartbeat();
-  if(!presenceHeartbeatInterval) presenceHeartbeatInterval = setInterval(() => { if(!document.hidden) sendPresenceHeartbeat(); }, PRESENCE_HEARTBEAT_MS);
+  if(!presenceHeartbeatInterval) presenceHeartbeatInterval = setInterval(() => { if(presenceActive()) sendPresenceHeartbeat(); }, PRESENCE_HEARTBEAT_MS);
   if(!presenceActivityInterval) presenceActivityInterval = setInterval(checkPresenceActivityChange, 4000);
   if(!presenceRenderInterval) presenceRenderInterval = setInterval(renderOnlineUsers, 15000);
   unsubscribePresence = onSnapshot(presenceCol, snap => {
@@ -1785,6 +1795,8 @@ function renderOnlineUsers(){
   }).join('') + (extra > 0 ? `<div class="navbar-online-avatar navbar-online-more" title="${extra} more online">+${extra}</div>` : '');
 }
 document.addEventListener('visibilitychange', () => {
+  if(!document.hidden) lastInputAt = Date.now();        // coming back to the tab counts as being here
+  else if(!(Date.now() - lastInputAt < PRESENCE_IDLE_MS)) return;   // already idle: nothing to say
   sendPresenceHeartbeat();          // also tells the others when this tab goes to the background
 });
 

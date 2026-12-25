@@ -1103,6 +1103,7 @@ export const CHANGELOG = [
   { version: "3.0.1061", date: "2026-12-25", note: "Incomplete data: tick Idea Price when filling in a price that is not yet confirmed with the vendor." },
   { version: "3.0.1062", date: "2026-12-25", note: "New Trial: if it fails, the message now says why." },
   { version: "3.0.1063", date: "2026-12-25", note: "Online status now uses far less of the free daily database quota: it is sent every 2 minutes, and only while Forge is on screen. Someone who switches away shows as offline after 5 minutes." },
+  { version: "3.0.1064", date: "2026-12-25", note: "Online status: sent every 25 seconds, only while Forge is on screen and the mouse or keyboard is being used. After a minute without either you show as offline, and as online again as soon as you move." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
