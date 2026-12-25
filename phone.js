@@ -159,3 +159,23 @@ if(tabs && miniBtn){
   narrow.addEventListener('change', apply);
   apply();
 }
+
+// ---- Recipe list beside an open recipe (computers): fold it to a thin strip so the recipe gets the whole width. Remembered on this device. ----
+const listBtn = document.getElementById('btnListFold');
+if(listBtn){
+  const applyList = folded => {
+    document.body.classList.toggle('list-folded', folded);
+    listBtn.title = folded ? 'Show the recipe list' : 'Hide the recipe list';
+    listBtn.setAttribute('aria-label', listBtn.title);
+    listBtn.setAttribute('aria-expanded', String(!folded));
+    window.dispatchEvent(new Event('resize'));   // tables that measure their width
+  };
+  listBtn.addEventListener('click', () => {
+    const folded = !document.body.classList.contains('list-folded');
+    try{ localStorage.setItem('forgeRecipeListFolded', folded ? '1' : '0'); }catch(e){}
+    applyList(folded);
+  });
+  let saved = null;
+  try{ saved = localStorage.getItem('forgeRecipeListFolded'); }catch(e){}
+  applyList(saved === '1');
+}
