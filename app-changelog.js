@@ -1100,6 +1100,7 @@ export const CHANGELOG = [
   { version: "3.0.1058", date: "2026-12-25", note: "Ingredients: Allergens now opens a list where several can be ticked before pressing OK, the same as Products." },
   { version: "3.0.1059", date: "2026-12-25", note: "Allergens: the list now starts with None (no allergen), for Ingredients, Products and Sample Submissions." },
   { version: "3.0.1060", date: "2026-12-25", note: "Ingredients: a new Incomplete data page (from Home or the Ingredient Library) lists ingredients with no price or no allergens, to fill in there, and recipe lines that are not linked to the library." },
+  { version: "3.0.1061", date: "2026-12-25", note: "Incomplete data: tick Idea Price when filling in a price that is not yet confirmed with the vendor." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

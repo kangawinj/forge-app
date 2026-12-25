@@ -8129,4 +8129,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .dc-dim{font-size:12px;color:var(--text-dim);}
 .dc-actions{display:flex;gap:6px;align-items:center;}
 .dc-actions .dc-price{width:110px;}
+.dc-idea{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;white-space:nowrap;}
+.dc-idea input{width:auto;}
 .dc-recipes{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px;}

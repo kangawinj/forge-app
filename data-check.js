@@ -14,6 +14,7 @@ const RECIPES_SHOWN = 4;
 const TABS = [['price', 'No price'], ['allergen', 'No allergens'], ['unlinked', 'Not linked']];
 let tab = 'price', query = '', usedOnly = false;
 const priceDrafts = new Map();     // typed but not saved yet, kept across redraws
+const ideaDrafts = new Map();      // same for the Idea Price tick
 
 const hasPrice = m => isFinite(parseFloat(m.price));
 const hasAllergens = m => splitAllergens(Array.isArray(m.allergens) ? m.allergens.join(',') : m.allergens).length > 0;
@@ -82,6 +83,7 @@ function ingredientRow({ m, used }){
   const id = escapeHtml(m.id);
   const control = tab === 'price'
     ? `<input type="number" class="dc-price" min="0" step="any" placeholder="฿ / kg" aria-label="Price per kg of ${escapeHtml(m.nameEn || '')}" data-id="${id}" value="${escapeHtml(priceDrafts.get(m.id) || '')}">
+       <label class="dc-idea" title="Estimated price, not yet confirmed with the vendor"><input type="checkbox" data-id="${id}"${(ideaDrafts.get(m.id) ?? m.priceIsIdea) ? ' checked' : ''}> Idea Price</label>
        <button type="button" class="btn btn-primary btn-sm" data-dc-save="${id}">Save</button>`
     : `<button type="button" class="btn btn-primary btn-sm" data-dc-allergens="${id}">+ Allergens</button>`;
   return `
@@ -158,10 +160,12 @@ function savePrice(id){
   if(!input || !m) return;
   const value = input.value.trim();
   if(!(parseFloat(value) >= 0)){ status('Type a price per kg first.'); input.focus(); return; }
+  const priceIsIdea = document.querySelector(`.dc-idea input[data-id="${CSS.escape(id)}"]`).checked;
   priceDrafts.delete(id);
+  ideaDrafts.delete(id);
   input.blur();
-  saveMaterialFields(id, { price: value });
-  status(`Saved ฿${value} for ${materialLabel(m)}.`);
+  saveMaterialFields(id, { price: value, priceIsIdea });
+  status(`Saved ฿${value}${priceIsIdea ? ' (Idea Price)' : ''} for ${materialLabel(m)}.`);
   refreshDataCheck();
 }
 
@@ -193,4 +197,5 @@ document.addEventListener('click', e => {
   else if(hit('#dcLibrary')) goTo('materials');
 });
 document.addEventListener('input', e => { if(e.target.classList?.contains('dc-price')) priceDrafts.set(e.target.dataset.id, e.target.value); });
+document.addEventListener('change', e => { if(e.target.closest?.('.dc-idea')) ideaDrafts.set(e.target.dataset.id, e.target.checked); });
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList?.contains('dc-price')){ e.preventDefault(); savePrice(e.target.dataset.id); } });
