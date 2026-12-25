@@ -50,7 +50,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch,
-  query, orderBy, limit, getDocs, where,
+  query, orderBy, limit, getDocs, where, deleteField,
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, waitForPendingWrites, terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { mountCompareView, setCompareSeriesPrefilter } from './compare.js';
@@ -97,6 +97,7 @@ import {
   setRecipeEditSnapshotBefore, setUnlockedRecipeId, removeRecipe,
   renderRecipeEditor
 } from './recipes.js';
+import { releaseAllLocks } from './edit-locks.js';
 import { mountDataCheckView } from './data-check.js';
 import {
   findProjectForRecipe, fullCode, recipeDisplayLabel, descriptionListHtml, cookingGuidelineHtml,
@@ -555,6 +556,7 @@ function renderApp(){
 // Signing out also removes the data kept on this device (it may be a shared computer or phone): unsent edits are given a few
 // seconds to go out first, then the saved copy is cleared and the page reloads on the login screen.
 function goToAuth(){
+  releaseAllLocks();
   (async () => {
     try{ await Promise.race([waitForPendingWrites(db), new Promise(r => setTimeout(r, 3000))]); }catch(e){ /* offline: nothing to wait for */ }
     try{ await signOut(auth); }catch(e){ console.warn('Forge: sign out failed', e); return; }
@@ -1745,6 +1747,16 @@ function notePresenceInput(){
   if(wasIdle && unsubscribePresence) sendPresenceHeartbeat();
 }
 ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(type => document.addEventListener(type, notePresenceInput, { passive: true, capture: true }));
+// For the edit locks (edit-locks.js): they live on each person's online-status record
+export const presenceDocs = () => presenceList;
+export const lastActivityAt = () => lastInputAt;
+export function presenceName(uid, email){ return allUserProfiles[uid]?.displayName || accountDisplayFromEmail(email).name || 'Someone'; }
+export function writeMyLocks(changes){
+  if(!currentUser) return;
+  const locks = Object.fromEntries(Object.entries(changes).map(([key, lock]) => [key, lock || deleteField()]));
+  setDoc(doc(presenceCol, currentUser.uid), { email: currentUser.email, locks }, { merge: true })
+    .catch(err => console.error('Forge: could not update the edit lock', err));
+}
 function checkPresenceActivityChange(){
   if(!currentUser || !presenceActive()) return;
   if(JSON.stringify(computeMyActivity()) !== lastActivityKey) sendPresenceHeartbeat();

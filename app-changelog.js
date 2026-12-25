@@ -1104,6 +1104,7 @@ export const CHANGELOG = [
   { version: "3.0.1062", date: "2026-12-25", note: "New Trial: if it fails, the message now says why." },
   { version: "3.0.1063", date: "2026-12-25", note: "Online status now uses far less of the free daily database quota: it is sent every 2 minutes, and only while Forge is on screen. Someone who switches away shows as offline after 5 minutes." },
   { version: "3.0.1064", date: "2026-12-25", note: "Online status: sent every 25 seconds, only while Forge is on screen and the mouse or keyboard is being used. After a minute without either you show as offline, and as online again as soon as you move." },
+  { version: "3.0.1065", date: "2026-12-25", note: "Edit locks: while someone is editing a recipe or a project, others can read it but not change it, and see who is editing and since when. The lock ends on Save or leaving the page, or after 10 minutes without activity; an admin can take it over." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

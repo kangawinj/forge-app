@@ -2,7 +2,8 @@
 // builders, and Firestore save/delete -- no DOM rendering. Split out of
 // projects.js -- see projects.js's own top-of-file comment for the
 // overall file split.
-import { escapeHtml, currentUser, uid, projectsCol, PROJECT_STAGES, db } from './app.js';
+import { escapeHtml, currentUser, uid, projectsCol, PROJECT_STAGES, db, showCloudError } from './app.js';
+import { lockedByOther, lockText } from './edit-locks.js';
 import { setDoc, doc, deleteDoc, collection, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { blankRequirements } from './projects-requirements.js';
 
@@ -578,6 +579,8 @@ export async function applyProjectCodes(plan){
 }
 
 export function saveProjectToCloud(p){
+  const lock = lockedByOther('project', p.id);
+  if(lock){ showCloudError(`Not saved: ${lockText('project', lock)}`); return Promise.resolve(); }
   return setDoc(doc(projectsCol, p.id), p);
 }
 export function deleteProjectFromCloud(id){

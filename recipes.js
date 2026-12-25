@@ -32,6 +32,7 @@ import {
   computePrepareWeight, isValidYieldPct, partPrepareWeight,
   setCompareSeriesPrefilter, moveToTrash
 } from './app.js';
+import { mayEdit, syncEditLocks } from './edit-locks.js';
 import { refreshDataCheck } from './data-check.js';
 import {
   onSnapshot, doc, deleteDoc
@@ -1496,13 +1497,16 @@ export function renderRecipeEditor(r){
 // click-anywhere-to-unlock overlay below -- same password re-entry flow
 // either way.
 function promptUnlockRecipe(r){
+  if(!mayEdit('recipe', r.id, { takeover: true })) return;
   requestAuthConfirm(
     'Confirm Identity to Edit',
     `Enter your password to unlock editing for the recipe "${r.name || 'Untitled recipe'}"`,
     () => {
+      if(!mayEdit('recipe', r.id)) return;          // someone may have started while the password was typed
       setUnlockedRecipeId(r.id);
       setRecipeEditSnapshotBefore(snapshotMainFields(r, RECIPE_DIFF_FIELDS));
       renderMain();
+      syncEditLocks();
     }
   );
 }

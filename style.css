@@ -8132,3 +8132,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .dc-idea{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;white-space:nowrap;}
 .dc-idea input{width:auto;}
 .dc-recipes{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px;}
+
+/* "X is editing this" (edit locks) */
+.edit-lock-note{font-size:12px;font-weight:600;color:var(--danger);margin:0 8px;}

@@ -9,6 +9,7 @@ import {
   moveToTrash, bangkokMonthStr, bangkokTodayStr, formatMonthYear, previousMonthStr,
   wireModalOverlayClose, appSettingsCol, canDeleteRecord, deleteNotAllowedMessage
 } from './app.js';
+import { mayEdit, syncEditLocks } from './edit-locks.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -713,6 +714,7 @@ function wireExtraImages(scope, state){
 function openProjImagePopup(p, key){
   if(!p || p.isUnassignedBucket) return;
   if(projectEditingId === p.id){ alert('This project is open for editing below -- save or cancel that first.'); return; }
+  if(!mayEdit('project', p.id)) return;
   const label = key === 'ideaImages' ? 'Idea Image' : 'Product Image';
   const name = p.name || 'Untitled project';
   const original = projImgs(p, key);
@@ -1173,6 +1175,7 @@ function startProjCellEdit(cell){
   const p = projects.find(x => x.id === cell.dataset.projectId);
   if(!cfg || !p || p.isUnassignedBucket) return;
   if(projectEditingId === p.id){ alert('This project is open for editing below -- save or cancel that first.'); return; }
+  if(!mayEdit('project', p.id)) return;
   const current = String(p[field] || '');
   let ctl;
   if(cfg.kind === 'select'){
@@ -3884,6 +3887,7 @@ export function renderProjectsList(){
       });
     }else{
       block.querySelector('[data-role="edit-project"]')?.addEventListener('click', () => {
+        if(!mayEdit('project', p.id, { takeover: true })) return;
         projectEditingId = p.id;
         monthlyUpdateEditingId = null;
         monthlyUpdateAddOpen = false;
@@ -3892,6 +3896,7 @@ export function renderProjectsList(){
         referenceImagesEditing = getRequirements(p).referenceImages.map(img => ({...img}));
         recipeAttachmentsEditing = getRequirements(p).recipeAttachments.map(a => ({...a}));
         renderProjectsList();
+        syncEditLocks();
       });
       // "Still missing": opens the edit form with the cursor already in that field
       block.querySelectorAll('[data-role="fill-missing"]').forEach(btn => {
@@ -4609,7 +4614,7 @@ function projectMonthUpdateInfo(p, monthStr){
 // creating a second one at the new month).
 function openProjMuQuickEdit(projectId, month){
   const p = projects.find(x => x.id === projectId);
-  if(!p) return;
+  if(!p || !mayEdit('project', p.id)) return;
   const existing = latestMonthlySummaryForMonth(p, month);
   projMuQuickEditContext = { projectId, entryId: existing ? existing.id : null };
   projMuQuickEditDraftPhotos = existing ? [...existing.photos] : [];
@@ -5097,3 +5102,6 @@ export function showProject(id){
   if(p && !isProjectCurrentlyVisible(p)){ projectVisibilityWho.clear(); renderProjectWhoFilter(); }   // a PD filter would hide it
   openProjectPage(id);
 }
+
+// The project whose edit form is open (edit-locks.js keeps others out of it)
+export function projectBeingEdited(){ return projectEditingId; }

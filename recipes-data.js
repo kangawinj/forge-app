@@ -5,6 +5,7 @@ import {
   uid, currentUser, escapeHtml, recipesCol, projects, metaLists, metaItemName, productTypeCode,
   countryToIso2, computePrepareWeight, showCloudError, db
 } from './app.js';
+import { lockedByOther, lockText } from './edit-locks.js';
 import {
   setDoc, updateDoc, doc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -338,6 +339,8 @@ export function saveRecipeToCloud(r){
 }
 async function saveRecipeNow(r){
   if(recipeConflicts.has(r.id)) return;                  // paused until the person chooses (recipes-conflict.js)
+  const lock = lockedByOther('recipe', r.id);
+  if(lock){ showCloudError(`Not saved: ${lockText('recipe', lock)}`); return; }
   try{
     await migrateLegacyVersions(r);
   }catch(err){

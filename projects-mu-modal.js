@@ -5,6 +5,7 @@ import {
   escapeHtml, formatActivityDateTime, PROJECT_STAGES, logActivityEvent,
   diffMainFields, snapshotMainFields, wireModalOverlayClose
 } from './app.js';
+import { mayEdit } from './edit-locks.js';
 import {
   migrateMonthlyUpdate, muPlanSummaryLine, MU_DIFF_FIELDS, resolveMuCompletedDate,
   scheduleProjectSave
@@ -30,6 +31,7 @@ function getProductLogTarget(){
 }
 
 export function openProductLogModal(projectId, productId){
+  if(!mayEdit('project', projectId)) return;
   productLogContext = { projectId, productId };
   const select = document.getElementById('productLogStageSelect');
   select.innerHTML = PROJECT_STAGES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
@@ -74,6 +76,7 @@ function getMuEditModalTarget(){
   return mu ? { p, mu } : null;
 }
 export function openMuEditModal(projectId, updateId, section){
+  if(!mayEdit('project', projectId)) return;
   muEditModalContext = { projectId, updateId };
   const target = getMuEditModalTarget();
   if(!target) return;
