@@ -1099,6 +1099,7 @@ export const CHANGELOG = [
   { version: "3.0.1057", date: "2026-12-25", note: "Home: a new Ingredient price changes card shows Price/kg changes of the last 30 days, which recipes use each ingredient, and their cost per kg (and factory price per serving) before and after. Changes are recorded from now on." },
   { version: "3.0.1058", date: "2026-12-25", note: "Ingredients: Allergens now opens a list where several can be ticked before pressing OK, the same as Products." },
   { version: "3.0.1059", date: "2026-12-25", note: "Allergens: the list now starts with None (no allergen), for Ingredients, Products and Sample Submissions." },
+  { version: "3.0.1060", date: "2026-12-25", note: "Ingredients: a new Incomplete data page (from Home or the Ingredient Library) lists ingredients with no price or no allergens, to fill in there, and recipe lines that are not linked to the library." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

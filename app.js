@@ -97,6 +97,7 @@ import {
   setRecipeEditSnapshotBefore, setUnlockedRecipeId, removeRecipe,
   renderRecipeEditor
 } from './recipes.js';
+import { mountDataCheckView } from './data-check.js';
 import {
   findProjectForRecipe, fullCode, recipeDisplayLabel, descriptionListHtml, cookingGuidelineHtml,
   yearPrefix, suggestNextRecipeSeq, blankPart, migrateRecipe, saveRecipeToCloud,
@@ -1419,6 +1420,7 @@ export function playContentTransition(el){
 
 const FEATURE_VIEW_MOUNTERS = {
   recipesList: mountRecipesListView,
+  dataCheck: mountDataCheckView,
   compare: mountCompareView,
   materials: mountMaterialsView,
   productList: mountProductsView,

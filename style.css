@@ -8114,3 +8114,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .ha-price > .btn{margin-left:18px;}
 .ha-up{color:var(--danger);}
 .ha-down{color:var(--ok);}
+
+/* Incomplete data page */
+.dc-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
+.dc-head .page-title{margin:0;}
+.dc-head #dcSearch{flex:1;min-width:160px;}
+.dc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.dc-used{display:flex;align-items:center;gap:6px;font-size:12px;margin:0 0 6px;}
+.dc-used[hidden]{display:none;}
+.dc-used input{width:auto;}
+.dc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--border);}
+.dc-what{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;}
+.dc-title{font-size:13px;font-weight:600;}
+.dc-dim{font-size:12px;color:var(--text-dim);}
+.dc-actions{display:flex;gap:6px;align-items:center;}
+.dc-actions .dc-price{width:110px;}
+.dc-recipes{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px;}

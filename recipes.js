@@ -32,6 +32,7 @@ import {
   computePrepareWeight, isValidYieldPct, partPrepareWeight,
   setCompareSeriesPrefilter, moveToTrash
 } from './app.js';
+import { refreshDataCheck } from './data-check.js';
 import {
   onSnapshot, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -316,6 +317,7 @@ export function attachRecipesListener(){
     }
 
     renderSidebar();
+    if(mainFeatureView === 'dataCheck') refreshDataCheck();
 
     // One-time clean-up: version history used to live inside each recipe document and pushed some of them to
     // Firestore's 1 MB limit. The admin's session moves it to the recipe's `versions` subcollection (any

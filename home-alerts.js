@@ -8,6 +8,7 @@ import {
 import { recipes } from './recipes.js';
 import { recipeDisplayLabel, collectIngredientsWithPrepareWeight, factoryPriceFromShares, overheadPctFromMultiplier } from './recipes-data.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
+import { dataGapCardHtml } from './data-check.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { submissions, showSubmission } from './sampleSubmissions.js';
 
@@ -146,7 +147,7 @@ function priceCardHtml(){
 }
 
 export function homeAlertsHtml(){
-  return followUpCardHtml() + priceCardHtml();
+  return followUpCardHtml() + priceCardHtml() + dataGapCardHtml();
 }
 
 export function refreshHomeAlerts(){

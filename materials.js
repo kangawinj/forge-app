@@ -6,11 +6,12 @@ import {
   materialsCol, showCloudError, trialStringListHtml, moveToTrash
 } from './app.js';
 import {
-  onSnapshot, setDoc, doc, deleteDoc
+  onSnapshot, setDoc, updateDoc, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
+import { refreshDataCheck } from './data-check.js';
 
 let ingredientMaster = [];
 let unsubscribeMaterials = null;
@@ -78,10 +79,29 @@ export function attachMaterialsListener(){
     ingredientMaster = snapshot.docs.map(d => d.data());
     materialsLoaded = true;
     if(mainFeatureView === 'materials') renderMaterialTable();
+    if(mainFeatureView === 'dataCheck') refreshDataCheck();
     if(!currentId && !mainFeatureView && recipesLoaded) renderMain();
   }, err => {
     console.error('Forge: materials listener error', err);
     showCloudError('Failed to load the ingredient library from Firebase: ' + err.message);
+  });
+}
+
+// Price / Allergens filled in from the Incomplete data page: only those fields are written
+export function saveMaterialFields(id, changes){
+  const existing = ingredientMaster.find(m => m.id === id);
+  if(!existing) return;
+  const data = { ...changes, updatedBy: currentUser?.email || '', updatedAt: Date.now() };
+  if('price' in changes){
+    const priceHistory = withPriceChange(existing, changes.price, data.updatedBy);
+    if(priceHistory.length) data.priceHistory = priceHistory;
+  }
+  const after = { ...existing, ...data };
+  logActivityEvent('updated', 'material', materialLabel(after), diffMainFields(existing, after, MATERIAL_DIFF_FIELDS));
+  Object.assign(existing, data);    // shown at once; the listener brings the same back
+  updateDoc(doc(materialsCol, id), data).catch(err => {
+    console.error('Forge: failed to save the ingredient', err);
+    showCloudError('Failed to save the ingredient to Firebase: ' + err.message);
   });
 }
 
@@ -164,6 +184,7 @@ export function mountMaterialsView(){
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Ingredient Library</h1>
         <input type="text" id="materialSearchInput" placeholder="Search name, code, vendor, usage notes..." style="flex:1;">
+        <button type="button" class="btn btn-sm" id="btnMaterialDataCheck">Incomplete data</button>
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
       </div>
