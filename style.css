@@ -8135,3 +8135,117 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 
 /* "X is editing this" (edit locks) */
 .edit-lock-note{font-size:12px;font-weight:600;color:var(--danger);margin:0 8px;}
+
+/* ===== Recipe > 4. Components and Process: reads like a table (3.0.1066) =====
+   One line of column names, coloured bands for the parts, plain text for the ingredients. The boxes come back on the row
+   under the mouse or being edited. */
+.ingredient-tree{background:var(--panel);padding:0 0 10px;}
+.ingredient-tree .tree-root-node{align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);}
+.tree-fold-btns{display:inline-flex;gap:4px;margin-left:auto;}
+.tree-fold-btn{border:0;background:none;color:var(--primary);font:inherit;font-size:12px;font-weight:600;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;}
+.tree-fold-btn:hover{background:var(--primary-light);}
+.tree-fold-btn:focus-visible{outline:2px solid var(--primary);}
+.ingredient-tree .tree-root-wt-wrap{margin-left:0;}
+.tree-colhead{display:none;}
+.ingredient-tree #partsContainer{margin:0;padding:0;border-left:0;}
+.ingredient-tree #btnAddPart{margin-left:12px;}
+.ingredient-tree .part-children{margin-left:0;padding-left:16px;border-left:0;}
+.ingredient-tree .tree-branch::before{display:none;}
+.ingredient-tree .part-block{padding:0;margin:0;background:none;border-radius:0;}
+.ingredient-tree .part-header{margin:0;padding:3px 0 3px 6px;min-height:36px;border-bottom:1px solid var(--border);}
+.ingredient-tree .part-header:not(.drop-target){background:#f1f3f7;}
+.ingredient-tree #partsContainer:not(.one-root) > .part-block > .part-header:not(.drop-target),
+.ingredient-tree .one-root > .part-block > .part-body > .part-children > .part-block > .part-header:not(.drop-target){background:#e3ecfa;}
+.ingredient-tree .one-root > .part-block > .part-header:not(.drop-target){background:var(--panel);border-bottom:2px solid #c3cfe4;}
+.ingredient-tree .one-root > .part-block > .part-body > .part-children{padding-left:0;}
+.ingredient-tree .part-header > .part-name{font-weight:700;color:var(--primary-dark);font-size:13.5px;padding:5px 8px !important;border-color:transparent !important;background:transparent !important;text-overflow:ellipsis;}
+.ingredient-tree .part-toggle-btn.open{transform:none;}
+.ingredient-tree .part-toggle-btn{display:inline-flex;align-items:center;justify-content:center;padding:4px;}
+.ingredient-tree .tree-branch:not(.part-block){border-bottom:1px solid #e9ecf1;padding-left:6px;}
+.ingredient-tree .ing-edit-row{padding:2px 0;min-height:32px;}
+.ingredient-tree .ing-edit-row :is(input[type=text],input[type=number]), .ingredient-tree .part-header input[type=number]{min-height:0;padding:4px 6px;font-size:13px;font-variant-numeric:tabular-nums;}
+.ingredient-tree .ing-name{padding-left:8px !important;text-overflow:ellipsis;}
+.ingredient-tree :is(.ing-name:not(.invalid):not(:placeholder-shown),.ing-wt:not(:disabled),.ing-pct-display:not(:disabled),.part-header input[type=number]:not(.invalid)){border-color:transparent !important;background:transparent !important;}
+.ingredient-tree :is(.ing-edit-row,.part-header):hover :is(.ing-name:not(.invalid),.part-name,input[type=number]:not(:disabled):not(.invalid)){border-color:#c6cedb !important;background:var(--panel) !important;}
+.ingredient-tree :is(.ing-name:not(.invalid),.part-name,.part-header input[type=number]:not(.invalid),.ing-edit-row input[type=number]):focus{border-color:var(--primary) !important;background:var(--panel) !important;}
+.ingredient-tree .ing-edit-row:hover{background:#f7f9fc;}
+.ingredient-tree .part-header input[type=number]{font-weight:700;color:var(--text);}
+.ingredient-tree .ing-prepare-display{font-variant-numeric:tabular-nums;font-weight:500;}
+.ingredient-tree .part-header .ing-prepare-display{font-weight:700;}
+.ingredient-tree .part-header > .part-ing-count{font-size:12px;overflow:hidden;text-overflow:ellipsis;}
+.ingredient-tree .ing-hint, .ingredient-tree .ing-subs{margin:-3px 0 4px 57px;}
+.ingredient-tree .ing-hint:empty, .ingredient-tree .ing-subs:empty{margin:0;}
+.ingredient-tree .ing-note-btn{padding:2px 8px;}
+.ingredient-tree .part-body-actions{align-items:center;gap:4px;padding:2px 0 4px 72px;border-bottom:1px solid #e9ecf1;}
+.ingredient-tree .part-body-actions .add-row-btn{margin:0;border:0;background:none;box-shadow:none;color:var(--primary);font-weight:600;font-size:12px;padding:4px 8px;min-height:0;}
+.ingredient-tree .part-body-actions .add-row-btn:hover{background:var(--primary-light);}
+.part-add-where{font-size:12px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+@media (hover:hover){
+  .ingredient-tree :is(.drag-handle,.row-menu-btn){opacity:.35;}
+  .ingredient-tree .ing-note-btn:not(.has-note){opacity:0;}
+  .ingredient-tree :is(.ing-edit-row,.part-header):is(:hover,:focus-within) :is(.drag-handle,.row-menu-btn,.ing-note-btn){opacity:1;}
+}
+@media (min-width:1101px){
+  .ingredient-tree{overflow:visible;}
+  .tree-colhead{position:sticky;top:0;z-index:9;}
+}
+@container cptree (min-width:560px){
+  .tree-colhead{display:grid;grid-template-columns:minmax(0,1fr) 58px 72px 76px 68px 28px;column-gap:4px;align-items:center;height:32px;background:#f8f9fb;border-bottom:1px solid #cdd3dd;font-size:12px;font-weight:600;color:var(--text-dim);}
+  .tree-colhead > span{text-align:right;padding-right:7px;white-space:nowrap;}
+  .tree-colhead > .tch-name{text-align:left;padding-left:14px;}
+  .ingredient-tree .ing-edit-row, .ingredient-tree .part-block.sub-part-row > .part-header{grid-template-columns:44px minmax(0,1fr) 0 58px 72px 76px 68px 28px;column-gap:4px;}
+  .ingredient-tree .part-block:not(.sub-part-row) > .part-header{grid-template-columns:20px 20px minmax(0,1fr) 0 58px 72px 76px 68px 28px;column-gap:4px;}
+  .ingredient-tree :is(.row-value-prepare-label,.row-value-wt-label,.row-value-pct-label,.part-yield-chip-label,.part-yield-chip .ing-unit,.row-value-col .ing-unit){display:none;}
+  .ingredient-tree :is(.ing-edit-row,.part-header) .row-value-col{display:block;width:auto;}
+  .ingredient-tree .row-value-col input{width:100%;box-sizing:border-box;}
+  .ingredient-tree .ing-prepare-display{display:block;text-align:right;padding-right:7px;}
+  .ingredient-tree .part-yield-chip, .ingredient-tree .part-yield-chip .part-yield-input{width:100%;box-sizing:border-box;}
+}
+@container cptree (min-width:800px){
+  .tree-colhead{grid-template-columns:minmax(0,1fr) 66px 84px 88px 80px 32px;}
+  .ingredient-tree .ing-edit-row{grid-template-columns:44px minmax(0,1fr) 88px 66px 84px 88px 80px 32px;}
+  .ingredient-tree .part-block.sub-part-row > .part-header{grid-template-columns:44px minmax(0,1fr) 0 66px 84px 88px 80px 32px;}
+  .ingredient-tree .part-block:not(.sub-part-row) > .part-header{grid-template-columns:20px 20px minmax(0,1fr) 0 66px 84px 88px 80px 32px;}
+  /* folded: what is inside is told in words beside the name */
+  .ingredient-tree .part-block.sub-part-row.collapsed > .part-header{grid-template-columns:44px minmax(0,1fr) 150px 66px 84px 88px 80px 32px;}
+  .ingredient-tree .part-block.collapsed:not(.sub-part-row) > .part-header{grid-template-columns:20px 20px minmax(0,1fr) 150px 66px 84px 88px 80px 32px;}
+  .ingredient-tree .part-block.collapsed > .part-header > .part-ing-count{display:block;width:auto;text-align:right;}
+}
+/* phone: name on one line, its numbers in fixed columns on the next */
+@container cptree (max-width:559.98px){
+  .ingredient-tree .part-children{padding-left:8px;}
+  .ingredient-tree .part-body-actions{padding-left:8px;flex-wrap:wrap;}
+  .ingredient-tree .part-block > .part-header, .ingredient-tree .ing-edit-row{display:grid;grid-template-columns:20px 26px minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1.5fr) 34px;gap:0 2px;align-items:center;padding:4px 0;}
+  .ingredient-tree .part-header > .row-handle-col, .ingredient-tree .ing-edit-row > .row-handle-col{grid-area:1 / 1 / 2 / 3;}
+  .ingredient-tree .part-header > .part-name{grid-area:1 / 3 / 2 / 7;max-width:none;width:100%;}
+  .ingredient-tree .part-header > .part-ing-count{display:none;}
+  .ingredient-tree .ing-edit-row > .ing-name-wrap{grid-area:1 / 3 / 2 / 6;min-width:0;}
+  .ingredient-tree .ing-edit-row > .ing-note-wrap{grid-area:1 / 6 / 2 / 7;min-width:0;justify-content:flex-end;}
+  .ingredient-tree .ing-note-wrap.editing .ing-note{left:auto;right:0;}
+  .ingredient-tree .ing-note-btn span{display:none;}
+  .ingredient-tree .ing-note-btn{border-color:transparent;background:none;min-height:36px;}
+  .ingredient-tree :is(.part-header,.ing-edit-row) > .row-menu-btn{grid-area:1 / 7 / 2 / 8;min-width:0;width:34px;padding:0;justify-content:center;}
+  .ingredient-tree .part-header > .part-yield-chip{grid-area:2 / 1 / 3 / 4;margin:0;flex-direction:column;align-items:stretch;gap:2px;}
+  .ingredient-tree :is(.part-header,.ing-edit-row) > .row-value-col{width:auto;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:right;}
+  .ingredient-tree :is(.part-header,.ing-edit-row) > .row-value-prepare{grid-area:2 / 4 / 3 / 5;}
+  .ingredient-tree :is(.part-header,.ing-edit-row) > .row-value-wt{grid-area:2 / 5 / 3 / 6;}
+  .ingredient-tree .part-header > .row-value-pct, .ingredient-tree .ing-edit-row > .row-value-col:has(> .ing-pct-display){grid-area:2 / 6 / 3 / 8;}
+  .ingredient-tree :is(.row-value-prepare-label,.row-value-wt-label,.row-value-pct-label,.part-yield-chip-label){text-align:right;padding-right:7px;font-weight:400;color:var(--text-dim);}
+  .ingredient-tree .part-yield-chip-label::after{content:' %';}
+  .ingredient-tree :is(.part-yield-chip,.row-value-col) .ing-unit{display:none;}
+  .ingredient-tree .row-value-inline{display:block;}
+  .ingredient-tree :is(.part-yield-chip,.row-value-col) input[type=number]{width:100% !important;min-width:0 !important;box-sizing:border-box;flex:none !important;padding:4px 6px !important;}
+  .ingredient-tree .ing-prepare-display{display:block;text-align:right;padding:4px 7px;font-size:16px;line-height:1.35;}
+  .ingredient-tree .row-value-col.row-value-prepare{font-size:inherit;}
+  .ingredient-tree .part-header > :is(.part-yield-chip,.row-value-col){align-self:start;justify-content:flex-start;}
+  .ingredient-tree .ing-hint, .ingredient-tree .ing-subs{margin-left:58px;}
+}
+/* read-only recipe: nothing but the table */
+.ingredient-tree .ing-edit-row:has(.ing-linked) input[type=number]:disabled{border-color:transparent !important;background:transparent !important;color:var(--text);-webkit-text-fill-color:var(--text);opacity:1;}
+#recipeCards:has(> .recipe-lock-overlay) .ingredient-tree :is(.part-body-actions,.row-menu-btn,.drag-handle,.ing-note-btn,#btnAddPart){visibility:hidden;}
+#recipeCards:has(> .recipe-lock-overlay) .ingredient-tree :is(.part-body-actions,#btnAddPart){display:none;}
+.ingredient-tree .ing-hint.ing-hint-code{font-family:inherit;}
+.ingredient-tree .tree-root-wt-input{width:104px !important;flex:0 0 104px;min-height:0;padding:6px 8px;}
+.ingredient-tree .tree-root-wt-wrap{flex:0 0 auto;padding-left:0;}
+.ingredient-tree .phone-full-text{border:0;background:none;padding:4px 8px;min-height:0;font-size:16px;line-height:1.3;}
+.ingredient-tree .part-header > .phone-full-text{grid-area:1 / 3 / 2 / 7;font-weight:700;color:var(--primary-dark);}

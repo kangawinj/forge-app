@@ -1105,6 +1105,7 @@ export const CHANGELOG = [
   { version: "3.0.1063", date: "2026-12-25", note: "Online status now uses far less of the free daily database quota: it is sent every 2 minutes, and only while Forge is on screen. Someone who switches away shows as offline after 5 minutes." },
   { version: "3.0.1064", date: "2026-12-25", note: "Online status: sent every 25 seconds, only while Forge is on screen and the mouse or keyboard is being used. After a minute without either you show as offline, and as online again as soon as you move." },
   { version: "3.0.1065", date: "2026-12-25", note: "Edit locks: while someone is editing a recipe or a project, others can read it but not change it, and see who is editing and since when. The lock ends on Save or leaving the page, or after 10 minutes without activity; an admin can take it over." },
+  { version: "3.0.1066", date: "2026-12-25", note: "Recipes: Components and Process is easier to read. The column names are written once and stay on screen, parts are coloured bands, ingredients are plain text and turn into boxes when you point at a row or edit it, and the numbers line up on the right. New: Collapse all / Expand all, which also work while the recipe is read-only. Ingredients show their English name (the Thai name is in the tooltip and still found by the search). '% of Recipe' is now called '% of part', which is what it always showed." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

@@ -867,11 +867,23 @@ export function renderRecipeEditor(r){
           <span class="tree-node-label">Formula Total</span>
           <button type="button" class="tree-formula-clipboard-btn" id="btnCopyFormula" title="Copy this recipe's whole formula (every Part)">${icon('copy', 14)}</button>
           <button type="button" class="tree-formula-clipboard-btn" id="btnPasteFormula" title="Paste a copied formula here — replaces every Part in this recipe">${icon('clipboard-check', 14)}</button>
+          <span class="tree-fold-btns">
+            <button type="button" class="tree-fold-btn" data-tree-fold="1" title="Fold every part: only the part totals stay on screen">Collapse all</button>
+            <button type="button" class="tree-fold-btn" data-tree-fold="0" title="Open every part">Expand all</button>
+          </span>
           <span class="tree-node-wt tree-root-wt-wrap">
             <input type="number" class="num-input tree-root-wt-input" id="treeRootWt" step="0.01" min="0" title="Type a total weight (g) to scale the whole recipe proportionally">
             <span class="ing-unit">g</span>
           </span>
           <span class="tree-node-pct">100.00%</span>
+        </div>
+        <div class="tree-colhead" aria-hidden="true">
+          <span class="tch-name">Ingredient</span>
+          <span title="A part's own Yield: the prep loss or gain for everything inside it">Yield %</span>
+          <span title="Weight to prepare, before the prep loss: calculated from the Yield">Prepare g</span>
+          <span>Formula g</span>
+          <span title="Share of the part the line is in. For a part on the top level: share of the whole recipe.">% of part</span>
+          <span></span>
         </div>
         <div id="partsContainer" class="tree-children"></div>
         <button class="btn btn-sm add-row-btn" id="btnAddPart">+ Add Part</button>
@@ -1358,6 +1370,11 @@ export function renderRecipeEditor(r){
   renderParts(r);
   renderProcesses(r);
 
+  // Fold / open every part at once. Only shows and hides what is already drawn, so it also works while the recipe is read-only.
+  document.querySelectorAll('[data-tree-fold]').forEach(btn => btn.addEventListener('click', () => {
+    partFolders.forEach(fold => fold(btn.dataset.treeFold === '1'));
+  }));
+
   document.getElementById('btnAddPart').addEventListener('click', () => {
     r.parts.push(blankPart(`Part ${r.parts.length+1}`));
     renderParts(r);
@@ -1524,7 +1541,8 @@ function renderLockState(r){
     banner.className = 'lock-banner locked';
     banner.innerHTML = `${icon('lock')} This recipe is read-only <button class="btn btn-sm btn-primary lock-banner-action" id="btnUnlockEdit">${icon('unlock')} Unlock to Edit</button>`;
     document.getElementById('btnUnlockEdit').addEventListener('click', () => promptUnlockRecipe(r));
-    cards.querySelectorAll('input, textarea, select, button').forEach(el => { el.disabled = true; });
+    const FOLD_BTNS = '.ingredient-tree .part-toggle-btn, [data-tree-fold]';   // folding parts is reading, not editing
+    cards.querySelectorAll('input, textarea, select, button').forEach(el => { el.disabled = !el.matches(FOLD_BTNS); });
     // A disabled form control never fires click/focus at all (that's what
     // disabled means), so clicking a locked field to edit it previously
     // just did nothing -- this transparent click-catcher sits on top of
@@ -1534,7 +1552,11 @@ function renderLockState(r){
     const overlay = document.createElement('div');
     overlay.className = 'recipe-lock-overlay';
     overlay.title = 'Click to unlock editing';
-    overlay.addEventListener('click', () => promptUnlockRecipe(r));
+    overlay.addEventListener('click', e => {
+      const foldBtn = document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest(FOLD_BTNS)).find(Boolean);
+      if(foldBtn){ foldBtn.click(); return; }
+      promptUnlockRecipe(r);
+    });
     cards.appendChild(overlay);
   }
 }
@@ -1581,6 +1603,8 @@ function updateTreeRoot(r){
 // below) and silently re-expanded anything the user had manually
 // collapsed.
 const manualPartCollapseState = new WeakMap();
+// One "fold / open this part" function per rendered part, for Collapse all / Expand all. Rebuilt by renderParts.
+let partFolders = [];
 
 // Same expand/collapse memory as manualPartCollapseState above, but
 // persisted in localStorage (per-browser, not on the recipe document
@@ -1613,7 +1637,9 @@ export function renderParts(r){
   if(batchEl) batchEl.textContent = formatWeight(r.batchWeight);
 
   partDisplayUpdaters = [];
+  partFolders = [];
   const container = document.getElementById('partsContainer');
+  container.classList.toggle('one-root', r.parts.length === 1);   // a single top part is the recipe itself: its sub-parts are the main sections
   container.innerHTML = '';
   if(r.parts.length === 0){
     container.innerHTML = '<div class="overview-empty">No parts yet — click "+ Add Part" below to add the first one</div>';
@@ -1666,6 +1692,7 @@ function commitOnEnter(el, nextSelector){
 // recipes-data.js) but the screen only ever SHOWS 2 -- this puts the
 // fuller 4-decimal figure in the field's own `title`, so it's there on
 // hover (a plain native tooltip) without cluttering the visible number.
+const plainWeight = n => formatWeight(n).replace(/ g$/, '');   // the unit is in the column name
 function setPrecisionField(el, n){
   const v = parseFloat(n) || 0;
   el.value = v.toFixed(2);
@@ -1995,18 +2022,18 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
         <span class="ing-unit">%</span>
       </div>
       <div class="row-value-col row-value-prepare" title="This Part's own Prepare (gross) weight = the Prepare weight of everything inside it ÷ (this Part's own Yield ÷ 100) — calculated automatically, not editable directly">
-        <span class="row-value-prepare-label">Prepare WT.</span>
+        <span class="row-value-prepare-label">Prepare g</span>
         <span class="part-prepare-display ing-prepare-display"></span>
       </div>
       <div class="row-value-col row-value-wt">
-        <span class="row-value-wt-label">Formula WT.</span>
+        <span class="row-value-wt-label">Formula g</span>
         <div class="row-value-inline">
           <input type="number" class="part-wt-display num-input" step="0.01" min="0">
           <span class="ing-unit">g</span>
         </div>
       </div>
       <div class="row-value-col row-value-pct">
-        <span class="row-value-pct-label">% of Recipe</span>
+        <span class="row-value-pct-label">% of part</span>
         <div class="row-value-inline">
           <input type="number" class="part-pct-display num-input" step="0.01" min="0" max="100" title="Type a % or a weight (g) — scales everything inside this Part proportionally">
           <span class="ing-unit">%</span>
@@ -2024,18 +2051,18 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
         <span class="ing-unit">%</span>
       </div>
       <div class="row-value-col row-value-prepare" title="This Part's own Prepare (gross) weight = the Prepare weight of everything inside it ÷ (this Part's own Yield ÷ 100) — calculated automatically, not editable directly">
-        <span class="row-value-prepare-label">Prepare WT.</span>
+        <span class="row-value-prepare-label">Prepare g</span>
         <span class="part-prepare-display ing-prepare-display"></span>
       </div>
       <div class="row-value-col row-value-wt">
-        <span class="row-value-wt-label">Formula WT.</span>
+        <span class="row-value-wt-label">Formula g</span>
         <div class="row-value-inline">
           <input type="number" class="part-wt-display num-input" step="0.01" min="0">
           <span class="ing-unit">g</span>
         </div>
       </div>
       <div class="row-value-col row-value-pct">
-        <span class="row-value-pct-label">% of Recipe</span>
+        <span class="row-value-pct-label">% of part</span>
         <div class="row-value-inline">
           <input type="number" class="part-pct-display num-input" step="0.01" min="0" max="100" title="Type a % or a weight (g) — scales everything inside this Part proportionally">
           <span class="ing-unit">%</span>
@@ -2053,6 +2080,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
       <div class="part-body-actions">
         <button class="btn btn-sm add-row-btn" data-role="add-ing"></button>
         <button class="btn btn-sm add-row-btn" data-role="add-subpart"></button>
+        <span class="part-add-where"></span>
       </div>
     </div>
   `;
@@ -2165,8 +2193,11 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
     return (part.name || '').trim() || 'this part';
   }
   function updatePartLabels(){
-    addIngBtn.textContent = `+ Add Ingredient (${partLabel()})`;
-    addSubpartBtn.textContent = `+ Add Sub-part (${partLabel()})`;
+    addIngBtn.textContent = '+ Ingredient';
+    addSubpartBtn.textContent = '+ Sub-part';
+    addIngBtn.title = `Add an ingredient to ${partLabel()}`;
+    addSubpartBtn.title = `Add a sub-part to ${partLabel()}`;
+    block.querySelector('.part-add-where').textContent = `in ${partLabel()}`;
   }
   updatePartLabels();
 
@@ -2285,12 +2316,13 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
     toggleBtn.innerHTML = icon(collapsed ? 'chevron-right' : 'chevron-down');
   }
 
-  toggleBtn.addEventListener('click', () => {
-    const next = !block.classList.contains('collapsed');
+  function foldPart(next){
     setCollapsed(next);
     manualPartCollapseState.set(part, next);
     savePersistedPartCollapse(r.id, partPath, next);
-  });
+  }
+  toggleBtn.addEventListener('click', () => foldPart(!block.classList.contains('collapsed')));
+  if(isNested || siblingsArray.length > 1) partFolders.push(foldPart);   // a single top part is the recipe itself: Collapse all keeps it open
 
   const hasContent = partIngredients(part).some(i => (i.name || '').trim() !== '') || partSubParts(part).length > 0;
   // manualPartCollapseState (this page load, object-ref keyed) wins when
@@ -2451,7 +2483,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
         // what Recipe Overview/Print/Version Preview already show for the
         // same ingredient.
         const prepareWt = computePrepareWeight(ing.weight, ing.prepYieldPct) * getOwnMultiplier();
-        prepareDisplay.textContent = formatWeight(prepareWt);
+        prepareDisplay.textContent = plainWeight(prepareWt);
         const y = parseFloat(ing.prepYieldPct);
         const isLossy = isFinite(y) && y > 0 && y < 100;
         prepareDisplay.parentElement.classList.toggle('row-value-prepare-highlight', isLossy);
@@ -2518,6 +2550,14 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
         });
       }
       syncMaterialLink();
+      // The saved name is the library label ("English / Thai (code)"). At rest the row shows the English name only (the code is
+      // on the line below, the Thai name in the tooltip); the full label comes back while the field is being edited.
+      function showShortName(){
+        const m = findMaterialByLabel(ing.name);
+        nameInput.value = (m && (m.nameEn || '').trim()) || ing.name || '';
+      }
+      showShortName();
+      nameInput.addEventListener('focus', () => { nameInput.value = ing.name || ''; });
 
       // Custom fuzzy-search dropdown — replaces the old native <datalist>,
       // which only ever did a plain substring match and looked/behaved
@@ -2573,6 +2613,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
       nameInput.addEventListener('blur', () => {
         suggestBox.innerHTML = '';
         suggestBox.classList.remove('open');
+        showShortName();
       });
       // Note: a button; click it to open the field, Enter / leaving it keeps the text
       // (shown under the name after the code), Esc puts back what was there.
@@ -2676,12 +2717,13 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
     if(namedCount) label.push(`${namedCount} ingredient${namedCount === 1 ? '' : 's'}`);
     if(subCount) label.push(`${subCount} sub-part${subCount === 1 ? '' : 's'}`);
     countEl.textContent = label.length ? label.join(' · ') : 'Empty';
+    countEl.title = countEl.textContent;
     if(document.activeElement !== partPctInput) setPrecisionField(partPctInput, part.percent);
     if(document.activeElement !== partWtInput) setPrecisionField(partWtInput, partTotalWeight(part));
     if(document.activeElement !== partYieldInput) partYieldInput.value = part.prepYieldPct != null ? part.prepYieldPct : '';
     const py = parseFloat(part.prepYieldPct);
     const isLossy = isFinite(py) && py > 0 && py < 100;
-    partPrepareDisplay.textContent = formatWeight(partPrepareWeight(part) * getAncestorMultiplier());
+    partPrepareDisplay.textContent = plainWeight(partPrepareWeight(part) * getAncestorMultiplier());
     // Toggled on the display span itself (not a .row-value-prepare
     // wrapper) since the top-level Part header has no such wrapper --
     // .part-prepare-display.row-value-prepare-highlight covers both header
@@ -2767,7 +2809,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
       const wtEl = rowEl.querySelector('.ing-wt');
       if(wtEl && document.activeElement !== wtEl) setPrecisionField(wtEl, ing.weight);
       const prepareEl = rowEl.querySelector('.ing-prepare-display');
-      if(prepareEl) prepareEl.textContent = formatWeight(computePrepareWeight(ing.weight, ing.prepYieldPct) * getOwnMultiplier());
+      if(prepareEl) prepareEl.textContent = plainWeight(computePrepareWeight(ing.weight, ing.prepYieldPct) * getOwnMultiplier());
     });
   });
 
