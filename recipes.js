@@ -2550,11 +2550,12 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
         });
       }
       syncMaterialLink();
-      // The saved name is the library label ("English / Thai (code)"). At rest the row shows the English name only (the code is
-      // on the line below, the Thai name in the tooltip); the full label comes back while the field is being edited.
+      // The saved name is the library label ("English / Thai (code)"). At rest the row shows "English / Thai" (the code is on
+      // the line below); the full label comes back while the field is being edited.
       function showShortName(){
         const m = findMaterialByLabel(ing.name);
-        nameInput.value = (m && (m.nameEn || '').trim()) || ing.name || '';
+        const en = (m?.nameEn || '').trim(), th = (m?.nameTh || '').trim();
+        nameInput.value = [en, th.toLowerCase() === en.toLowerCase() ? '' : th].filter(Boolean).join(' / ') || ing.name || '';
       }
       showShortName();
       nameInput.addEventListener('focus', () => { nameInput.value = ing.name || ''; });

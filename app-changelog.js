@@ -1108,6 +1108,7 @@ export const CHANGELOG = [
   { version: "3.0.1066", date: "2026-12-25", note: "Recipes: Components and Process is easier to read. The column names are written once and stay on screen, parts are coloured bands, ingredients are plain text and turn into boxes when you point at a row or edit it, and the numbers line up on the right. New: Collapse all / Expand all, which also work while the recipe is read-only. Ingredients show their English name (the Thai name is in the tooltip and still found by the search). '% of Recipe' is now called '% of part', which is what it always showed." },
   { version: "3.0.1067", date: "2026-12-25", note: "Recipes: the recipe list beside an open recipe can be folded to a thin strip, so the recipe uses the whole width. Click \"Recipes\" at the top of the list to fold it and the strip to bring it back; Forge remembers the choice on this device." },
   { version: "3.0.1068", date: "2026-12-25", note: "Recipes: on narrower windows the ingredient list under a name field is no longer cut off by the table." },
+  { version: "3.0.1069", date: "2026-12-25", note: "Recipes: the ingredient table shows the Thai name after the English one." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
