@@ -145,6 +145,9 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
   if(!box) return;
   // the recipe lines are folded away after Confirm, and stay folded when an already linked product is opened
   let open = !getRows().some(r => r.src);
+  // what Cancel goes back to: the recipe and the rows as they were before the first change made in the open picker
+  let before = null;
+  const remember = () => { if(!before) before = { recipeId: formRecipeId, rows: getRows().map(r => ({ ...r })) }; };
   const draw = () => {
     const recipe = recipes.find(r => r.id === formRecipeId);
     const list = [...recipes].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
@@ -157,6 +160,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
         ${list.map(r => `<option value="${escapeHtml(r.id)}"${r.id === formRecipeId ? ' selected' : ''}>${escapeHtml(r.name || 'Untitled recipe')}</option>`).join('')}
       </select>
       ${recipe ? `<button type="button" class="btn btn-sm${open ? ' btn-primary' : ''}" data-role="recipe-lines">${open ? 'Confirm' : 'Change lines'}</button>` : ''}
+      ${recipe && open ? '<button type="button" class="btn btn-sm" data-role="recipe-cancel">Cancel</button>' : ''}
       ${recipe ? openButton(recipe) : ''}
       ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>*Ratio adjusted by user</span>` : ''}
       </div>
@@ -164,8 +168,23 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
       <p class="prl-hint">Tick the recipe lines that each make one composition line. A line's % leaves out the lines ticked under it. Rename them in the table below.</p>
       <div class="prl-pick">${recipeNodes(recipe).map(n => `<label style="padding-left:${8 + n.depth * 20}px"><input type="checkbox" data-node="${escapeHtml(n.id)}"${picked.has(n.id) ? ' checked' : ''}><span class="${n.isPart ? 'prl-part' : ''}">${escapeHtml(n.name)}</span><small>${+n.weight.toFixed(2)} g</small></label>`).join('')}</div>` : ''}`;
     refreshAdjustedNote(getRows());
-    box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => { open = !open; draw(); });
+    box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => {
+      if(open) before = null;   // Confirm: keep what is there now
+      else remember();
+      open = !open;
+      draw();
+    });
+    box.querySelector('[data-role="recipe-cancel"]')?.addEventListener('click', () => {
+      if(before){
+        formRecipeId = before.recipeId;
+        setRows(before.rows);
+        before = null;
+      }
+      open = false;
+      draw();
+    });
     box.querySelector('select').addEventListener('change', e => {
+      remember();
       formRecipeId = e.target.value;
       open = true;
       const next = recipes.find(r => r.id === formRecipeId);
@@ -175,6 +194,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
     });
     box.querySelectorAll('[data-node]').forEach(cb => cb.addEventListener('change', () => {
       const scroll = box.querySelector('.prl-pick').scrollTop;
+      remember();
       fill(recipe, new Set([...box.querySelectorAll('[data-node]:checked')].map(x => x.dataset.node)));
       draw();
       box.querySelector('.prl-pick').scrollTop = scroll;

@@ -1128,6 +1128,7 @@ export const CHANGELOG = [
   { version: "3.0.1086", date: "2026-12-28", note: "Products: Copy as new moved to the right, beside Delete." },
   { version: "3.0.1087", date: "2026-12-28", note: "Products: the note for hand-adjusted figures reads \"*Ratio adjusted by user\", and the % column is starred to match." },
   { version: "3.0.1088", date: "2026-12-28", note: "Products: an Open recipe button goes from a linked product to its recipe." },
+  { version: "3.0.1089", date: "2026-12-28", note: "Products: a Cancel button beside Confirm puts the composition back as it was." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
