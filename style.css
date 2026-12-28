@@ -8379,3 +8379,6 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 .ssub-layout.side-folded .ssub-fold-btn{flex-direction:column-reverse;gap:12px;padding:8px 4px;font-size:14px;}
 .ssub-layout.side-folded .ssub-fold-btn span{writing-mode:vertical-rl;}
 .ssub-layout.side-folded .ssub-fold-btn::after{transform:rotate(225deg);}
+
+/* New sits on its own row under the list's title */
+.ssub-side > .ssub-side-new{flex:none;justify-content:center;margin:0 12px;}

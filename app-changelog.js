@@ -1111,6 +1111,7 @@ export const CHANGELOG = [
   { version: "3.0.1069", date: "2026-12-25", note: "Recipes: the ingredient table shows the Thai name after the English one." },
   { version: "3.0.1070", date: "2026-12-25", note: "Recipes: the top of a recipe is one slim bar with the name, code, status and Save, which stays on screen while you scroll, the Trials on one line, and shortcuts to Details, Overview, Costing, Components and Process. Product Details fits on two lines and is plain text until the recipe is unlocked. The creator and dates are in the tooltip of 'Edited ...'." },
   { version: "3.0.1071", date: "2026-12-28", note: "Sample Submissions: a Duplicate button (new Form No., same content), and the list on the left can be folded to a thin strip." },
+  { version: "3.0.1072", date: "2026-12-28", note: "Sample Submissions: the New button moved below the title of the list." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

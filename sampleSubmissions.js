@@ -92,8 +92,8 @@ export function mountSampleSubmissionsView(){
       <aside class="ssub-side" aria-label="All submissions">
         <div class="ssub-side-head">
           <h1><button type="button" class="ssub-fold-btn" id="btnSsubFold"><span>Sample Submissions</span></button></h1>
-          <button type="button" class="btn" id="btnAddSubmission" title="New submission">${icon('plus', 14)} New</button>
         </div>
+        <button type="button" class="btn ssub-side-new" id="btnAddSubmission" title="New submission">${icon('plus', 14)} New</button>
         <input type="search" class="ssub-side-search" id="ssubSearch" aria-label="Search submissions" placeholder="Search customer or number" value="${escapeHtml(submissionSearch)}">
         <div id="ssubSideList"></div>
         <div class="ssub-side-foot">
