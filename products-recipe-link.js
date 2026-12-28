@@ -100,7 +100,7 @@ export function recipeLinkPanelHtml(product){
     <div class="prl-warn"><b>The composition no longer matches the recipe.</b>
       <ul>${st.changes.map(c => `<li>${escapeHtml(c.name)}: ${escapeHtml(pct(c.was))} → ${escapeHtml(pct(c.now))}</li>`).join('')}${st.gone.map(g => `<li>${escapeHtml(g.main)}: no longer in the recipe</li>`).join('')}</ul>
       <button type="button" class="btn btn-primary btn-sm" data-role="recipe-update">Update composition</button>
-    </div>` : (product.composition || []).some?.(c => c.src) ? (st.adjusted ? '<p><span class="prl-adjusted">ปรับแต่งโดยผู้ใช้</span></p>' : '<p class="prl-ok">Matches the recipe.</p>') : '<p class="prl-ok">No composition line is linked. Tick recipe lines in Edit.</p>'}
+    </div>` : (product.composition || []).some?.(c => c.src) ? (st.adjusted ? '<p><span class="prl-adjusted">*Ratio adjusted by user</span></p>' : '<p class="prl-ok">Matches the recipe.</p>') : '<p class="prl-ok">No composition line is linked. Tick recipe lines in Edit.</p>'}
   </section>`;
 }
 
@@ -128,7 +128,11 @@ export function completeLinkRows(rows){
 const formAdjusted = rows => !!formRecipe() && isAdjusted(rows, compositionFrom(formRecipe(), rows));
 export function refreshAdjustedNote(rows){
   const note = document.querySelector('#pf-recipeLink .prl-adjusted');
-  if(note) note.hidden = !formAdjusted(rows);
+  const adjusted = formAdjusted(rows);
+  if(note) note.hidden = !adjusted;
+  const head = document.getElementById('pf-compPctHead');   // the % column is starred to go with the note
+  const text = adjusted ? '%*' : '%';
+  if(head && head.textContent !== text) head.textContent = text;
 }
 
 // box: where the picker is drawn. getRows / setRows: the composition table being edited in the form.
@@ -149,11 +153,12 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
         ${list.map(r => `<option value="${escapeHtml(r.id)}"${r.id === formRecipeId ? ' selected' : ''}>${escapeHtml(r.name || 'Untitled recipe')}</option>`).join('')}
       </select>
       ${recipe ? `<button type="button" class="btn btn-sm${open ? ' btn-primary' : ''}" data-role="recipe-lines">${open ? 'Confirm' : 'Change lines'}</button>` : ''}
-      ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>ปรับแต่งโดยผู้ใช้</span>` : ''}
+      ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>*Ratio adjusted by user</span>` : ''}
       </div>
       ${recipe && open ? `
       <p class="prl-hint">Tick the recipe lines that each make one composition line. A line's % leaves out the lines ticked under it. Rename them in the table below.</p>
       <div class="prl-pick">${recipeNodes(recipe).map(n => `<label style="padding-left:${8 + n.depth * 20}px"><input type="checkbox" data-node="${escapeHtml(n.id)}"${picked.has(n.id) ? ' checked' : ''}><span class="${n.isPart ? 'prl-part' : ''}">${escapeHtml(n.name)}</span><small>${+n.weight.toFixed(2)} g</small></label>`).join('')}</div>` : ''}`;
+    refreshAdjustedNote(getRows());
     box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => { open = !open; draw(); });
     box.querySelector('select').addEventListener('change', e => {
       formRecipeId = e.target.value;

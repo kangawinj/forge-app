@@ -476,7 +476,7 @@ export function mountProductsView(){
           <div class="prl" id="pf-recipeLink"></div>
           <div style="overflow-x:auto;">
             <table class="compare-table pf-composition-table">
-              <thead><tr><th>Main Ingredient</th><th>Sub 1</th><th>Sub 2</th><th>%</th><th></th></tr></thead>
+              <thead><tr><th>Main Ingredient</th><th>Sub 1</th><th>Sub 2</th><th id="pf-compPctHead">%</th><th></th></tr></thead>
               <tbody id="pf-compositionRows"></tbody>
               <tfoot><tr class="pf-comp-total"><td colspan="3">Sum Total</td><td id="pf-compositionTotal"></td><td></td></tr></tfoot>
             </table>
