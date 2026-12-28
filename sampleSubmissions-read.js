@@ -57,6 +57,7 @@ export function readHeaderHtml(ms, { isEditing, shipOn }){
             ${isEditing ? `<button type="button" role="menuitem" class="danger" data-role="delete-submission">${icon('x', 15)} Delete</button>` : ''}
           </div>
         </div>
+        <button type="button" class="btn" data-role="duplicate-submission" title="Make a new submission with the same content">Duplicate</button>
         <button type="button" class="btn" data-role="print-submission">Print</button>
         ${isEditing
           ? '<button type="button" class="btn btn-primary" data-role="save-submission" title="Save in Forge and write the submission\'s Excel file into the Drive folder on this computer">Save to Drive</button>'

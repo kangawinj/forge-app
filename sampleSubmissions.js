@@ -14,7 +14,7 @@ import {
   SUBMISSION_DECISION_OPTIONS, SUBMISSION_DEV_STATUS_OPTIONS, submissionLabel, sampleIdFor,
   backfillSampleSeqs, blankSample, blankDocs, normalizeDocs, blankSubmission, migrateSubmission,
   saveSubmissionToCloud, scheduleSubmissionSave, issueSubmissionFormNo,
-  linkedProduct, sampleProductName, productPickerLabel, fuzzyProductMatches,
+  duplicateSubmission, linkedProduct, sampleProductName, productPickerLabel, fuzzyProductMatches,
   getSharedProductSuggestBox, closeProductSuggestBox, allProductMatches, toNum, computeQuantitySummary,
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
@@ -91,7 +91,7 @@ export function mountSampleSubmissionsView(){
     <div class="ssub-layout">
       <aside class="ssub-side" aria-label="All submissions">
         <div class="ssub-side-head">
-          <h1>Sample Submissions</h1>
+          <h1><button type="button" class="ssub-fold-btn" id="btnSsubFold"><span>Sample Submissions</span></button></h1>
           <button type="button" class="btn" id="btnAddSubmission" title="New submission">${icon('plus', 14)} New</button>
         </div>
         <input type="search" class="ssub-side-search" id="ssubSearch" aria-label="Search submissions" placeholder="Search customer or number" value="${escapeHtml(submissionSearch)}">
@@ -114,6 +114,7 @@ export function mountSampleSubmissionsView(){
       <div id="submissionsList"></div>
     </div>
   `;
+  wireSideFold(main.querySelector('.ssub-layout'));
   document.getElementById('ssubSearch')?.addEventListener('input', e => { submissionSearch = e.target.value; renderSideList(); });
   document.getElementById('ssubSideList')?.addEventListener('click', e => {
     const id = e.target.closest('[data-pick-submission]')?.dataset.pickSubmission;
@@ -176,6 +177,27 @@ export function mountSampleSubmissionsView(){
 
   renderSubmissionsList();
   playContentTransition(main);
+}
+
+// The list on the left folds to a thin strip so the submission gets the whole width. Remembered on this device.
+function wireSideFold(layout){
+  const btn = document.getElementById('btnSsubFold');
+  if(!layout || !btn) return;
+  const apply = folded => {
+    layout.classList.toggle('side-folded', folded);
+    btn.title = folded ? 'Show the list of submissions' : 'Hide the list of submissions';
+    btn.setAttribute('aria-label', btn.title);
+    btn.setAttribute('aria-expanded', String(!folded));
+  };
+  btn.addEventListener('click', () => {
+    const folded = !layout.classList.contains('side-folded');
+    try{ localStorage.setItem('forgeSubmissionListFolded', folded ? '1' : '0'); }catch(e){}
+    apply(folded);
+    window.dispatchEvent(new Event('resize'));   // tables that measure their width
+  });
+  let saved = null;
+  try{ saved = localStorage.getItem('forgeSubmissionListFolded'); }catch(e){}
+  apply(saved === '1');
 }
 
 // Clicking a cell / field of a submission that is not in edit mode: ask whether to start editing
@@ -434,6 +456,7 @@ export function renderSubmissionsList(){
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
           <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
           ${isEditing ? `<button class="btn btn-sm" data-role="save-submission" title="Save in Forge and write the submission's Excel file into the Drive folder on this computer">${icon('save')} Save to Drive</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
+          <button class="btn btn-sm" data-role="duplicate-submission" title="Make a new submission with the same content">${icon('copy')} Duplicate</button>
           <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
           <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
           ${shipOn ? `
@@ -610,6 +633,34 @@ export function renderSubmissionsList(){
         askToEdit(startEdit);
       });
     }
+
+    block.querySelector('[data-role="duplicate-submission"]').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      if(!confirm(`Duplicate "${submissionLabel(s)}"?\n\nA new submission is made with the next Form No. and the same content.`)) return;
+      btn.disabled = true;
+      try{
+        const copy = duplicateSubmission(s);
+        copy.docDate = bangkokTodayStr();
+        copy.formNo = await issueSubmissionFormNo();
+        submissions.push(copy);
+        saveSubmissionToCloud(copy);
+        logActivityEvent('created', 'sample submission', `${submissionLabel(copy)} (copy of ${s.formNo || 'an unnumbered submission'})`);
+        submissionEditingId = copy.id;
+        submissionEditSnapshotBefore = { ...copy };
+        submissionExpandedIds.add(copy.id);
+        submissionSelectedId = copy.id;
+        submissionSearch = '';
+        const searchBox = document.getElementById('ssubSearch');
+        if(searchBox) searchBox.value = '';
+        renderSubmissionsList();
+        window.scrollTo(0, 0);
+      }catch(err){
+        console.error('Forge: duplicate submission', err);
+        alert('Could not duplicate the submission: ' + (err.message || err));
+      }finally{
+        btn.disabled = false;
+      }
+    });
 
     // Print = the clean A4 form (see sampleSubmissions-docs.js), not the on-screen editor
     block.querySelector('[data-role="print-submission"]').addEventListener('click', () => openShipDoc(migrateSubmission(s), 'form'));

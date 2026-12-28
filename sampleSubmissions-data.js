@@ -104,6 +104,18 @@ export function blankSubmission(){
     updatedBy: currentUser?.email || '', updatedAt: Date.now()
   };
 }
+// The "Duplicate" button: everything on the form is copied into a new submission. What belongs to that one shipment is left
+// empty -- its Form No. (the caller issues the next one), its Excel file in the Drive folder (so it is never written over),
+// the tracking number, the acknowledgement and the customer's answers on each sample.
+export function duplicateSubmission(s){
+  const copy = JSON.parse(JSON.stringify(migrateSubmission(s)));
+  ['driveFile', 'driveFolder', 'driveSavedAt', 'driveSignature', 'driveCells', 'driveSyncedAt', 'previousFormNo'].forEach(k => delete copy[k]);
+  const blank = blankSubmission();
+  ['id', 'formNo', 'trackingNo', 'status', 'receivedByName', 'receivedByDate', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'].forEach(k => { copy[k] = blank[k]; });
+  const answers = ['taste', 'texture', 'appearance', 'convenience', 'decision', 'feedback', 'owner', 'dueDate', 'nextAction', 'customerComment'];
+  copy.samples.forEach(row => { row.id = uid(); answers.forEach(k => { row[k] = ''; }); });
+  return copy;
+}
 export function migrateSubmission(s){
   return {
     ...s,
