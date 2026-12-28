@@ -340,6 +340,13 @@ export function renderProductTable(){
     if(LIST_BESIDE.matches) showProductSide();
     else openProductDetail(productList.find(x => x.id === id));
   });
+  // Double-click a row to edit it (on narrow screens the first click already opens the detail pop-up)
+  body.querySelectorAll('[data-view-product]').forEach(tr => tr.addEventListener('dblclick', e => {
+    const p = productList.find(x => x.id === tr.getAttribute('data-view-product'));
+    if(!p || e.target.closest('button')) return;
+    window.getSelection()?.removeAllRanges();
+    startEditProduct(p);
+  }));
   if(!productList.some(x => x.id === selectedProductId)) selectedProductId = filtered[0].id;   // nothing chosen yet (or it was deleted)
   showProductSide();
 }

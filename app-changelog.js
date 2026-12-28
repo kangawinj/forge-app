@@ -1133,6 +1133,7 @@ export const CHANGELOG = [
   { version: "3.0.1091", date: "2026-12-28", note: "Sample Submissions: the Product box lists the whole Product List (it stopped after the first 60)." },
   { version: "3.0.1092", date: "2026-12-28", note: "Recipes: the development status is a button in the style of the app, with a small coloured dot and a menu of its own. It can be changed only after Unlock to Edit, like the rest of the recipe." },
   { version: "3.0.1093", date: "2026-12-28", note: "Sample Submissions: a product picked after typing in the Product box now shows in the row." },
+  { version: "3.0.1094", date: "2026-12-28", note: "Products: double-click a row to edit it." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
