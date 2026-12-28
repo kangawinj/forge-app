@@ -172,6 +172,13 @@ export function renderMaterialTable(){
     if(LIST_BESIDE.matches) showMaterialSide();
     else openMaterialDetail(ingredientMaster.find(x => x.id === id));
   });
+  // Double-click a row to edit it (on narrow screens the first click already opens the detail pop-up)
+  body.querySelectorAll('[data-view-material]').forEach(tr => tr.addEventListener('dblclick', e => {
+    const m = ingredientMaster.find(x => x.id === tr.getAttribute('data-view-material'));
+    if(!m || e.target.closest('button')) return;
+    window.getSelection()?.removeAllRanges();
+    startEditMaterial(m);
+  }));
   if(!ingredientMaster.some(x => x.id === selectedMaterialId)) selectedMaterialId = filtered[0].id;   // nothing chosen yet (or it was deleted)
   showMaterialSide();
 }
