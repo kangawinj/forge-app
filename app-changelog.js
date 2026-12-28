@@ -1124,6 +1124,7 @@ export const CHANGELOG = [
   { version: "3.0.1082", date: "2026-12-28", note: "Products: fix picking a recipe's parts (Rolled Pork, Batter and so on) for the composition link." },
   { version: "3.0.1083", date: "2026-12-28", note: "Products: a Confirm button folds away the recipe lines after picking them; Change lines brings them back." },
   { version: "3.0.1084", date: "2026-12-28", note: "Products: a Sum Total row under the composition table. Figures you round by hand (63 for 62.7) no longer count as a recipe change." },
+  { version: "3.0.1085", date: "2026-12-28", note: "Products: \"Recipe changed\" now means only that the recipe changed. A % you change on the product is marked ปรับแต่งโดยผู้ใช้ instead." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

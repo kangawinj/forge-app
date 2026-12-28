@@ -8481,6 +8481,9 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 .prl:not(:empty){margin:0 0 8px;}
 .prl-row{display:flex;align-items:center;gap:8px;}
 .prl-row .btn{flex:none;}
+.prl-row{flex-wrap:wrap;}
+.prl-adjusted{display:inline-block;padding:2px 10px;border-radius:999px;background:#e8eefc;color:#2b4a8b;font-size:12px;font-weight:700;white-space:nowrap;}
+.prl-adjusted[hidden]{display:none;}
 .prl-select{flex:0 1 520px;width:100%;min-width:0;}
 .prl-hint{margin:8px 0 6px;font-size:12px;color:var(--text-dim);}
 .prl-pick{max-height:240px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff;padding:4px 0;}

@@ -1,6 +1,7 @@
-// A product's Composition can be linked to a recipe. Each composition row remembers which recipe line it came from (row.src);
-// when the recipe's proportions change, the product says so and offers to update. Nothing changes until that button is pressed,
-// because Sample Submissions read the composition from the product.
+// A product's Composition can be linked to a recipe. Each linked row remembers the recipe line it came from (row.src), that
+// line's share of the recipe at the time (row.base) and the % filled in from it (row.auto). "Recipe changed" means the share in
+// the recipe is no longer row.base; a % that is no longer row.auto was adjusted by the user. Nothing changes until Update is
+// pressed, because Sample Submissions read the composition from the product.
 import { escapeHtml, uid, recipes, recipesLoaded } from './app.js';
 import { itemWeight } from './recipes-data.js';
 
@@ -30,17 +31,21 @@ export function recipeNodes(recipe){
   return out;
 }
 
+const blank = v => v === '' || v == null;
+const differs = (a, b) => blank(a) !== blank(b) || (!blank(a) && Math.abs(Number(a) - Number(b)) >= 0.001);
+
 // The rows with their % worked out from the recipe as it is now. A row's weight leaves out the lines that are picked under it
 // (Cheese picked inside Rolled Pork: Rolled Pork is what remains). Returns the rows that still exist, and the ones that do not.
-export function compositionFrom(recipe, rows, decimals = 1){
-  const scale = 10 ** decimals;
+export function compositionFrom(recipe, rows){
+  const scale = 10;   // one decimal
   const picked = new Set(rows.map(r => r.src).filter(Boolean));
-  const own = new Map();
+  const own = new Map(), gross = new Map();
   const walk = ({ item, key, kids }) => {   // returns the weight here and below that picked lines have claimed
     let claimed = 0;
     kids.forEach(k => { claimed += walk(k); });
     if(!picked.has(key)) return claimed;
     own.set(key, Math.max(0, itemWeight(item) - claimed));
+    gross.set(key, itemWeight(item));
     return itemWeight(item);
   };
   let claimed = 0, total = 0;
@@ -52,7 +57,20 @@ export function compositionFrom(recipe, rows, decimals = 1){
   const units = exact.map(Math.floor);
   let left = total > 0 ? 100 * scale - units.reduce((a, b) => a + b, 0) : 0;
   exact.map((v, i) => [v - units[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if(left > 0){ units[i]++; left--; } });
-  return { rows: kept.map((r, i) => ({ ...r, pct: String(units[i] / scale) })), exact: exact.slice(0, kept.length).map(v => v / scale), gone: rows.filter(r => r.src && !own.has(r.src)) };
+  return {
+    rows: kept.map((r, i) => {
+      const pct = String(units[i] / scale);
+      return { ...r, pct, auto: pct, base: total > 0 ? Math.round(gross.get(r.src) / total * 100000) / 1000 : 0 };
+    }),
+    gone: rows.filter(r => r.src && !own.has(r.src))
+  };
+}
+
+// Has the user put their own figures in? (a linked % changed, or a line with a % added by hand)
+function isAdjusted(rows, fresh){
+  if(!rows.some(r => r.src)) return false;
+  const now = new Map(fresh.rows.map(r => [r.src, r.pct]));
+  return rows.some(r => r.src ? now.has(r.src) && differs(r.pct, r.auto ?? now.get(r.src)) : !blank(r.pct));
 }
 
 // null = not linked, or the recipes have not arrived yet
@@ -61,17 +79,13 @@ export function linkStatus(product){
   const recipe = recipes.find(r => r.id === product.recipeId);
   if(!recipe) return { recipe: null };
   const current = Array.isArray(product.composition) ? product.composition : [];
-  // A figure typed with fewer decimals is a rounding, not a change: 63 still stands for 62.7
-  const blank = v => v === '' || v == null;
-  const places = v => (String(v).split('.')[1] || '').length;
-  const typed = current.filter(c => c.src && !blank(c.pct));
-  const fresh = compositionFrom(recipe, current, typed.length ? Math.min(1, Math.max(...typed.map(c => places(c.pct)))) : 1);
-  const compared = fresh.rows.map((r, i) => ({ name: r.main, was: current.find(c => c.src === r.src).pct, now: r.pct, exact: fresh.exact[i] }));
-  const moved = compared.some(c => blank(c.was) || !(Math.abs(Number(c.was) - c.exact) < 10 ** -places(c.was)));
-  const changes = moved ? compared.filter(c => blank(c.was) || Number(c.was) !== Number(c.now)) : [];
+  const fresh = compositionFrom(recipe, current);
+  const old = r => current.find(c => c.src === r.src);
+  const moved = fresh.rows.some(r => old(r).base != null && Math.abs(r.base - old(r).base) >= 0.05);
+  const changes = moved ? fresh.rows.map(r => ({ name: r.main, was: old(r).pct, now: r.pct })).filter(c => differs(c.was, c.now)) : [];
   // updated composition: rows typed by hand stay, rows whose recipe line is gone are dropped
   const rows = current.flatMap(c => !c.src ? [c] : fresh.rows.filter(r => r.src === c.src));
-  return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0 };
+  return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0, adjusted: isAdjusted(current, fresh) };
 }
 
 export function recipeLinkPanelHtml(product){
@@ -86,13 +100,36 @@ export function recipeLinkPanelHtml(product){
     <div class="prl-warn"><b>The composition no longer matches the recipe.</b>
       <ul>${st.changes.map(c => `<li>${escapeHtml(c.name)}: ${escapeHtml(pct(c.was))} → ${escapeHtml(pct(c.now))}</li>`).join('')}${st.gone.map(g => `<li>${escapeHtml(g.main)}: no longer in the recipe</li>`).join('')}</ul>
       <button type="button" class="btn btn-primary btn-sm" data-role="recipe-update">Update composition</button>
-    </div>` : (product.composition || []).some?.(c => c.src) ? '<p class="prl-ok">Matches the recipe.</p>' : '<p class="prl-ok">No composition line is linked. Tick recipe lines in Edit.</p>'}
+    </div>` : (product.composition || []).some?.(c => c.src) ? (st.adjusted ? '<p><span class="prl-adjusted">ปรับแต่งโดยผู้ใช้</span></p>' : '<p class="prl-ok">Matches the recipe.</p>') : '<p class="prl-ok">No composition line is linked. Tick recipe lines in Edit.</p>'}
   </section>`;
 }
 
 /* ---- the picker in the product form ---- */
 let formRecipeId = '';
 export const linkedRecipeId = () => formRecipeId;
+
+const formRecipe = () => recipes.find(r => r.id === formRecipeId);
+
+// The user typed a %: they have seen the recipe as it is now, so from here on their figures are compared with that
+export function acknowledgeRecipe(rows){
+  const recipe = formRecipe();
+  if(!recipe) return;
+  compositionFrom(recipe, rows).rows.forEach(f => Object.assign(rows.find(r => r.src === f.src), { base: f.base, auto: f.auto }));
+}
+// Linked rows saved before base / auto existed get them when the product is saved
+export function completeLinkRows(rows){
+  const recipe = formRecipe();
+  if(!recipe) return;
+  compositionFrom(recipe, rows).rows.forEach(f => {
+    const row = rows.find(r => r.src === f.src);
+    if(row.base == null) Object.assign(row, { base: f.base, auto: f.auto });
+  });
+}
+const formAdjusted = rows => !!formRecipe() && isAdjusted(rows, compositionFrom(formRecipe(), rows));
+export function refreshAdjustedNote(rows){
+  const note = document.querySelector('#pf-recipeLink .prl-adjusted');
+  if(note) note.hidden = !formAdjusted(rows);
+}
 
 // box: where the picker is drawn. getRows / setRows: the composition table being edited in the form.
 export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
@@ -112,6 +149,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
         ${list.map(r => `<option value="${escapeHtml(r.id)}"${r.id === formRecipeId ? ' selected' : ''}>${escapeHtml(r.name || 'Untitled recipe')}</option>`).join('')}
       </select>
       ${recipe ? `<button type="button" class="btn btn-sm${open ? ' btn-primary' : ''}" data-role="recipe-lines">${open ? 'Confirm' : 'Change lines'}</button>` : ''}
+      ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>ปรับแต่งโดยผู้ใช้</span>` : ''}
       </div>
       ${recipe && open ? `
       <p class="prl-hint">Tick the recipe lines that each make one composition line. A line's % leaves out the lines ticked under it. Rename them in the table below.</p>

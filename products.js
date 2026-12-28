@@ -13,7 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportProductsToExcel } from './products-excel.js';
-import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml } from './products-recipe-link.js';
+import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote } from './products-recipe-link.js';
 
 export let productList = [];
 let unsubscribeProducts = null;
@@ -41,7 +41,7 @@ function blankCompositionRow(){
 // pre-checklist/table values.
 function getComposition(comp){
   if(Array.isArray(comp)){
-    return comp.length ? comp.map(r => ({ id: r?.id || uid(), main: r?.main || '', sub1: r?.sub1 || '', sub2: r?.sub2 || '', pct: r?.pct ?? '', ...(r?.src ? { src: r.src } : {}) })) : [blankCompositionRow()];
+    return comp.length ? comp.map(r => ({ id: r?.id || uid(), main: r?.main || '', sub1: r?.sub1 || '', sub2: r?.sub2 || '', pct: r?.pct ?? '', ...(r?.src ? { src: r.src, ...(r.base != null ? { base: r.base, auto: r.auto } : {}) } : {}) })) : [blankCompositionRow()];
   }
   if(typeof comp === 'string' && comp.trim()) return [{ id: uid(), main: comp, sub1: '', sub2: '', pct: '' }];
   return [blankCompositionRow()];
@@ -57,6 +57,7 @@ function compositionSummaryText(comp){
     .join(', ');
 }
 function updateCompositionTotal(){
+  refreshAdjustedNote(compositionRowsEditing);
   const cell = document.getElementById('pf-compositionTotal');
   if(!cell) return;
   const figures = compositionRowsEditing.map(r => parseFloat(r.pct)).filter(n => !Number.isNaN(n));
@@ -82,6 +83,7 @@ function renderCompositionRows(){
     if(el.dataset.field === 'pct') el.addEventListener('input', () => {
       const row = compositionRowsEditing.find(r => r.id === el.closest('tr').dataset.rowId);
       if(row) row.pct = el.value.trim();
+      if(row?.src) acknowledgeRecipe(compositionRowsEditing);
       updateCompositionTotal();
     });
   });
@@ -614,6 +616,7 @@ export function mountProductsView(){
       return;
     }
     errEl.textContent = '';
+    completeLinkRows(compositionRowsEditing);
     const existing = editingProductId ? productList.find(p => p.id === editingProductId) : null;
     const productAfter = {
       id: editingProductId || uid(),
@@ -626,7 +629,7 @@ export function mountProductsView(){
       cookingInstruction: document.getElementById('pf-cookingInstruction').value.trim(),
       composition: compositionRowsEditing
         .filter(r => r.main || r.sub1 || r.sub2 || r.pct !== '')
-        .map(r => ({ main: r.main, sub1: r.sub1, sub2: r.sub2, pct: r.pct, ...(r.src && linkedRecipeId() ? { src: r.src } : {}) })),
+        .map(r => ({ main: r.main, sub1: r.sub1, sub2: r.sub2, pct: r.pct, ...(r.src && linkedRecipeId() ? { src: r.src, ...(r.base != null ? { base: r.base, auto: r.auto } : {}) } : {}) })),
       recipeId: linkedRecipeId(),
       allergens: allergensEditing.join(', '),
       processedArea: document.getElementById('pf-processedArea').value.trim(),
@@ -742,7 +745,7 @@ function drawRecipeLink(recipeId){
 function updateFromRecipe(p){
   const st = linkStatus(p);
   if(!st?.outdated) return null;
-  if(!confirm(`Update the composition of "${productLabel(p)}" from the recipe?\n\nSample Submissions that use this product will show the new figures.`)) return null;
+  if(!confirm(`Update the composition of "${productLabel(p)}" from the recipe?\n\n${st.adjusted ? 'The figures you adjusted by hand will be replaced. ' : ''}Sample Submissions that use this product will show the new figures.`)) return null;
   const after = { ...p, composition: st.rows, updatedBy: currentUser?.email || '', updatedAt: Date.now() };
   saveProductToCloud(after);
   const i = productList.findIndex(x => x.id === p.id);
