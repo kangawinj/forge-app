@@ -14,7 +14,8 @@
       "**/node_modules/**",
       "dev/**",
       "zz*",
-      "zz*/**"
+      "zz*/**",
+      "**/*.log"
     ],
     "headers": [
       {
