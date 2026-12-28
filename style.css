@@ -8368,15 +8368,18 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 }
 
 /* Sample Submissions: the list on the left folds to a thin strip (split layout only) */
-.ssub-side-head .ssub-fold-btn{display:flex;align-items:center;gap:8px;margin:0;padding:4px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap;}
+/* the same bar as the recipe list on the Recipes page: name on the left, arrow at the right end */
+.ssub-side-head{padding:0 12px;}
+.ssub-side-head h1{flex:1;min-width:0;}
+.ssub-side-head .ssub-fold-btn{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;height:32px;margin:0;padding:0 10px;border:0;border-radius:6px;background:var(--panel);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;}
 .ssub-fold-btn::after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);}
+.ssub-side-head .ssub-fold-btn:hover{background:var(--primary-light);}
 .ssub-fold-btn:focus-visible{outline:2px solid var(--primary);}
-.ssub-side-head{padding:0 4px 0 12px;gap:8px;}
 .ssub-layout.side-folded{grid-template-columns:44px minmax(0,1fr);}
-.ssub-layout.side-folded .ssub-side{padding:12px 6px;}
-.ssub-layout.side-folded .ssub-side > :not(.ssub-side-head), .ssub-layout.side-folded .ssub-side-head > .btn{display:none !important;}
-.ssub-layout.side-folded .ssub-side-head{justify-content:center;padding:0;}
-.ssub-layout.side-folded .ssub-fold-btn{flex-direction:column-reverse;gap:12px;padding:8px 4px;font-size:14px;}
+.ssub-layout.side-folded .ssub-side{padding:8px 6px;}
+.ssub-layout.side-folded .ssub-side > :not(.ssub-side-head){display:none !important;}
+.ssub-layout.side-folded .ssub-side-head{padding:0;}
+.ssub-layout.side-folded .ssub-side-head .ssub-fold-btn{flex-direction:column-reverse;justify-content:flex-end;gap:12px;width:32px;height:auto;padding:12px 0;font-size:13px;}
 .ssub-layout.side-folded .ssub-fold-btn span{writing-mode:vertical-rl;}
 .ssub-layout.side-folded .ssub-fold-btn::after{transform:rotate(225deg);}
 

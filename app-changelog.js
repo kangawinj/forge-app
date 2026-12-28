@@ -1114,6 +1114,7 @@ export const CHANGELOG = [
   { version: "3.0.1072", date: "2026-12-28", note: "Sample Submissions: the New button moved below the title of the list." },
   { version: "3.0.1073", date: "2026-12-28", note: "Sample Submissions: only Edit (Save to Drive while editing) stays beside the title; Print and Duplicate moved into the ... menu." },
   { version: "3.0.1074", date: "2026-12-28", note: "Sample Submissions: phones and narrow screens have the same header as computers: Edit plus the ... menu." },
+  { version: "3.0.1075", date: "2026-12-28", note: "Sample Submissions: the title of the list looks like the one on the Recipes page." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
