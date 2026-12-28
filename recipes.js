@@ -83,28 +83,58 @@ export let recipesLoaded = false;
 
 export const RECIPE_DIFF_FIELDS = { name: 'Product Name', code: 'Trial/Reference Code', productType: 'Product Type', recipeSeq: 'Recipe Sequence', date: 'Date', batchWeight: 'Batch Weight', yieldPct: 'Yield %', note: 'Note', devStatus: 'Development Status' };
 
-// Where a recipe is at in its own development lifecycle -- shown as a
-// colored dropdown next to the recipe title (see renderRecipeEditor /
-// updateDevStatusSelectColor). "In Development" is the default every new
-// recipe starts at; the other five are the states a PD can move it to.
+// Where a recipe is at in its own development lifecycle -- shown as a button beside the recipe's name (wireDevStatus). "In
+// Development" is the default every new recipe starts at. In the order the work goes; the two after the line are out of it.
 const RECIPE_DEV_STATUSES = [
-  { value: 'In Development', emoji: '🟡', color: '#a16207', bg: '#fef9c3' },
-  { value: 'On Hold', emoji: '⚪', color: '#4b5563', bg: '#f3f4f6' },
-  { value: 'Pilot', emoji: '🟣', color: '#7e22ce', bg: '#f3e8ff' },
-  { value: 'Approved', emoji: '🟢', color: '#15803d', bg: '#dcfce7' },
-  { value: 'Discontinued', emoji: '🔴', color: '#b91c1c', bg: '#fee2e2' },
-  { value: 'Needs Improvement', emoji: '🟠', color: '#c2410c', bg: '#ffedd5' }
+  { value: 'In Development', color: '#d99a00' },
+  { value: 'Needs Improvement', color: '#e8701a' },
+  { value: 'Pilot', color: '#8b3fd1' },
+  { value: 'Approved', color: '#2e8b3d' },
+  { value: 'On Hold', color: '#8a93a3', apart: true },
+  { value: 'Discontinued', color: '#c0392b' }
 ];
 function recipeDevStatusMeta(value){
   return RECIPE_DEV_STATUSES.find(s => s.value === value) || RECIPE_DEV_STATUSES[0];
 }
-// Recolors the <select> itself to match whichever status is currently
-// selected -- same soft-pill look as Projects' .mu-status-badge (no
-// border, just background + text color), rather than a plain dropdown.
-function updateDevStatusSelectColor(select){
-  const meta = recipeDevStatusMeta(select.value);
-  select.style.color = meta.color;
-  select.style.background = meta.bg;
+// The status button and its menu. The status is part of the recipe: it changes only while the recipe is unlocked, and a click
+// before that asks to unlock it, like a click on any other field.
+function wireDevStatus(r){
+  const wrap = document.getElementById('devStatus'), btn = document.getElementById('btnDevStatus'), menu = document.getElementById('devStatusMenu');
+  const unlocked = unlockedRecipeId === r.id;
+  const draw = () => {
+    const now = recipeDevStatusMeta(r.devStatus);
+    wrap.classList.toggle('can-edit', unlocked);
+    btn.innerHTML = `<span class="dev-status-dot" style="background:${now.color}"></span><span>${escapeHtml(now.value)}</span>${unlocked ? icon('chevron-down', 14) : ''}`;
+    btn.title = unlocked ? 'Change the development status' : 'Development status. Unlock the recipe to change it.';
+    menu.innerHTML = RECIPE_DEV_STATUSES.map(s => `${s.apart ? '<hr>' : ''}<button type="button" role="menuitemradio" aria-checked="${s === now}" data-status="${escapeHtml(s.value)}"><span class="dev-status-dot" style="background:${s.color}"></span><span>${escapeHtml(s.value)}</span></button>`).join('');
+  };
+  const outside = e => { if(!wrap.contains(e.target)) open(false); };
+  const open = show => {
+    menu.hidden = !show;
+    btn.setAttribute('aria-expanded', String(show));
+    document[show ? 'addEventListener' : 'removeEventListener']('click', outside, true);
+    if(show) menu.querySelector('[aria-checked="true"]').focus();
+  };
+  btn.addEventListener('click', () => unlocked ? open(menu.hidden) : promptUnlockRecipe(r));
+  menu.addEventListener('click', e => {
+    const value = e.target.closest('[data-status]')?.dataset.status;
+    if(!value) return;
+    open(false);
+    btn.focus();
+    if(value === recipeDevStatusMeta(r.devStatus).value) return;
+    r.devStatus = value;
+    draw();
+    scheduleSave();
+  });
+  wrap.addEventListener('keydown', e => {
+    if(menu.hidden) return;
+    if(e.key === 'Escape'){ e.stopPropagation(); open(false); btn.focus(); return; }
+    if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...menu.querySelectorAll('button')], n = items.length;
+    items[(items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : n - 1)) % n].focus();
+  });
+  draw();
 }
 
 export let recipeEditSnapshotBefore = null;
@@ -608,10 +638,11 @@ export function renderRecipeEditor(r){
     <div class="main-header rcp-bar">
       <div class="recipe-title-display" id="recipeTitleDisplay"></div>
       <div class="dev-status-row">
-        <label for="f-devStatus">Development Status:</label>
-        <select id="f-devStatus" class="dev-status-select">
-          ${RECIPE_DEV_STATUSES.map(s => `<option value="${escapeHtml(s.value)}">${s.emoji} ${escapeHtml(s.value)}</option>`).join('')}
-        </select>
+        <span class="dev-status-label">Development Status:</span>
+        <div class="dev-status" id="devStatus">
+          <button type="button" class="dev-status-btn" id="btnDevStatus" aria-haspopup="menu" aria-expanded="false"></button>
+          <div class="dev-status-menu" id="devStatusMenu" role="menu" aria-label="Development status" hidden></div>
+        </div>
       </div>
       <div class="recipe-header-actions">
         <div class="lock-banner" id="lockBanner"></div>
@@ -1034,14 +1065,7 @@ export function renderRecipeEditor(r){
   });
   updateRecipeTitleDisplay(r);
   wireRecipeSections();
-  const devStatusSelect = document.getElementById('f-devStatus');
-  devStatusSelect.value = r.devStatus || 'In Development';
-  updateDevStatusSelectColor(devStatusSelect);
-  devStatusSelect.addEventListener('change', e => {
-    r.devStatus = e.target.value;
-    updateDevStatusSelectColor(devStatusSelect);
-    scheduleSave();
-  });
+  wireDevStatus(r);
   renderDescPoints(r);
   const cookingMethodInput = document.getElementById('f-cookingMethod');
   cookingMethodInput.value = r.cookingMethod || '';

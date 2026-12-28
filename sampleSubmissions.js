@@ -1013,11 +1013,14 @@ export function renderSubmissionsList(){
             item.addEventListener('mousedown', e => {
               e.preventDefault();
               const matched = productList.find(x => x.id === item.dataset.id);
-              if(matched){
-                sample.productId = matched.id;
-                sample.manualProductName = '';
-                sample.spec = {};
-                scheduleSubmissionSave(s);
+              // someone else's save may have swapped the objects since this box was drawn
+              const live = submissions.find(x => x.id === s.id) || s;
+              const target = live.samples.find(x => x.id === sample.id);
+              if(matched && target){
+                target.productId = matched.id;
+                target.manualProductName = '';
+                target.spec = {};
+                scheduleSubmissionSave(live);
               }
               closeProductSuggestBox();
               renderSubmissionsList();
@@ -1043,9 +1046,21 @@ export function renderSubmissionsList(){
   });
 }
 
+// The echo of this browser's own save keeps the object the page is already working on: the boxes hold on to it, and swapping
+// in a fresh copy (while the redraw is skipped, below) left a picked product showing nothing
+function mergeSnapshot(docs){
+  const local = new Map(submissions.map(s => [s.id, s]));
+  return docs.map(d => {
+    const incoming = d.data(), mine = local.get(incoming.id);
+    const echo = mine && incoming.updatedBy === mine.updatedBy
+      && (incoming.updatedAt === mine.updatedAt || (d.metadata.hasPendingWrites && incoming.updatedAt < mine.updatedAt));
+    return echo ? mine : incoming;
+  });
+}
+
 export function attachSampleSubmissionsListener(){
   unsubscribeSubmissions = onSnapshot(sampleSubmissionsCol, snapshot => {
-    submissions = snapshot.docs.map(d => d.data());
+    submissions = mergeSnapshot(snapshot.docs);
     submissionsLoaded = true;
     if(mainFeatureView !== 'sampleSubmissions'){ refreshHomeAlerts(); return; }
     // Every keystroke in the Product box saves the submission, and that save comes straight back through this listener --

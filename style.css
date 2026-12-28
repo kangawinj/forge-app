@@ -592,16 +592,10 @@
     gap:6px;
     margin-top:4px;
   }
-  .dev-status-row label{font-size:11px;color:var(--text-dim);}
-  .dev-status-select{
-    width:auto;
-    padding:2px 8px 2px 6px;
-    font-size:11px;
-    font-weight:700;
-    border-radius:4px;
-    border:none;
-    cursor:pointer;
-  }
+  .dev-status-label{font-size:11px;color:var(--text-dim);}
+  .dev-status{position:relative;}
+  .dev-status-btn{display:inline-flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;color:var(--primary-dark);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;}
+  .dev-status-dot{flex:none;width:8px;height:8px;border-radius:50%;}
   .recipe-title-display{
     font-size:54px;
     font-weight:700;
@@ -8289,8 +8283,18 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
   body:not(.preview-print-mode) .rcp-bar .rt-trial-badge::before{content:'-';}
   body:not(.preview-print-mode) .rcp-bar .rt-trial-word{display:none;}
   .rcp-bar .dev-status-row{flex:none;margin:0;}
-  .rcp-bar .dev-status-row label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-  .rcp-bar .dev-status-select{height:26px;min-height:0;padding:0 24px 0 8px;font-size:12px;font-weight:600;border-radius:5px;field-sizing:content;}
+  .rcp-bar .dev-status-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .rcp-bar .dev-status-btn{box-sizing:border-box;height:32px;padding:0 11px;border:1px solid #cdd3dd;border-radius:var(--radius);background:var(--panel);}
+  .rcp-bar .dev-status-btn .lucide-icon{color:#5b6473;}
+  .rcp-bar .dev-status-btn:hover, .rcp-bar .dev-status-btn[aria-expanded="true"]{background:#f3f5f9;}
+  .rcp-bar .can-edit .dev-status-btn:hover, .rcp-bar .dev-status-btn[aria-expanded="true"]{border-color:var(--primary);}
+  .rcp-bar .dev-status-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+  .dev-status-menu:not([hidden]){position:absolute;top:calc(100% + 6px);left:0;z-index:40;box-sizing:border-box;width:216px;padding:6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);box-shadow:0 12px 32px rgba(12,24,48,.16);}
+  .dev-status-menu button{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:34px;margin:0;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer;}
+  .dev-status-menu button:is(:hover,:focus-visible){background:#f3f5f9;outline:none;}
+  .dev-status-menu button[aria-checked="true"]{background:var(--primary-light);color:var(--primary-dark);font-weight:600;}
+  .dev-status-menu button[aria-checked="true"]::after{content:'';flex:none;width:5px;height:9px;margin:-3px 3px 0 auto;border:solid var(--primary);border-width:0 2px 2px 0;transform:rotate(45deg);}
+  .dev-status-menu hr{margin:6px 4px;border:0;border-top:1px solid #e8ebf0;}
   .rcp-bar .recipe-header-actions{flex:none;gap:10px;margin:0 0 0 auto;padding:0;background:none !important;border:0 !important;}
   .rcp-bar .lock-banner{gap:12px;flex-wrap:nowrap;}
   .rcp-bar .lock-banner.locked{color:var(--text-dim);}
@@ -8357,7 +8361,8 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 @media screen and (max-width:700px){
   body:not(.preview-print-mode) :is(.rcp-bar,.rcp-trials,.rcp-tabs){margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;}
   .rcp-bar .recipe-header-actions{flex:1 1 100%;flex-wrap:nowrap;margin:0;}
-  .rcp-bar :is(.recipe-header-actions .btn,.dev-status-select){height:40px;}
+  .rcp-bar :is(.recipe-header-actions .btn,.dev-status-btn){height:40px;}
+  .dev-status-menu button{min-height:44px;font-size:15px;}
   .rcp-trials{flex-wrap:wrap;padding-top:4px !important;padding-bottom:6px !important;}
   .rcp-trials .trial-history-track{flex:1 1 calc(100% - 60px);}
   .rcp-trials .trial-history-node{height:36px;padding:0 11px;}
@@ -8508,3 +8513,7 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
   .pf-composition-table > tfoot td:last-child{display:none;}
 }
 .prl-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#fff1d6;color:#8a5200;font-size:11px;font-weight:700;white-space:nowrap;}
+/* on paper the status is a word with its dot */
+body.preview-print-mode .dev-status-btn{height:auto !important;padding:0 !important;border:0 !important;background:none !important;}
+@media print{.dev-status-btn .lucide-icon, .dev-status-menu{display:none !important;} .dev-status-dot{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
+body.preview-print-mode .dev-status-btn .lucide-icon{display:none;}
