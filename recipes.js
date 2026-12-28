@@ -328,6 +328,7 @@ export function attachRecipesListener(){
 
     const firstLoad = !recipesLoaded;
     recipesLoaded = true;
+    document.dispatchEvent(new Event('forge:allergen-inputs'));
     migrateTrialsFromRecipes();
 
     if(currentId && !recipes.some(r => r.id === currentId)){

@@ -14,7 +14,7 @@ import {
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
 import { exportProductsToExcel } from './products-excel.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
-import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote } from './products-recipe-link.js';
+import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote, allergenStatus, allergenCheckHtml, withRecipeAllergens, listedAllergens } from './products-recipe-link.js';
 
 export let productList = [];
 let unsubscribeProducts = null;
@@ -137,7 +137,19 @@ function getAllergens(allergens){
 // The same Allergen picker as the Sample Submissions table (sampleSubmissions-allergens.js): chips with an x, and a "+ Add" button
 // that opens the list of Food Allergens categories to tick (several at once) and keep open until OK; anything else can be typed in
 // the list's search box and added with Enter.
+// under the chips: the product's allergens against the linked recipe's
+function drawAllergenCheck(){
+  const box = document.getElementById('pf-allergenCheck');
+  if(!box) return;
+  const st = allergenStatus(linkedRecipeId(), allergensEditing);
+  box.innerHTML = allergenCheckHtml(st);
+  box.querySelector('[data-role="recipe-allergens"]')?.addEventListener('click', () => {
+    allergensEditing = withRecipeAllergens(allergensEditing, st.missing);
+    renderAllergenChips();
+  });
+}
 function renderAllergenChips(){
+  drawAllergenCheck();
   const wrap = document.getElementById('pf-allergenChips');
   if(!wrap) return;
   wrap.innerHTML = allergenCellHtml(allergensEditing.join(', '), true);
@@ -253,7 +265,14 @@ function showProductSide(){
   }) : '';
   if(p) wireRecordPanel(panel, { edit: () => startEditProduct(p), copy: () => { fillProductForm(p); startCopyProduct(p); } });
   panel.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => updateFromRecipe(p));
+  panel.querySelector('[data-role="recipe-allergens"]')?.addEventListener('click', () => addRecipeAllergens(p));
 }
+// The recipes or the Ingredient Library arrived or changed: the allergen warnings are worked out again
+document.addEventListener('forge:allergen-inputs', () => {
+  if(mainFeatureView !== 'productList') return;
+  renderProductTable();
+  drawAllergenCheck();
+});
 // ---- Filters (the panel on the left): Factory, Type and Missing info ----
 const filledIn = v => v !== '' && v != null;
 const productFilters = recordFilters({
@@ -268,7 +287,8 @@ const productFilters = recordFilters({
   missing: [
     ['exw', 'No EXW price', p => !filledIn(p.exwPrice) && !filledIn(p.exwPriceVat)],
     ['moq', 'No MOQ', p => !filledIn(p.moq)],
-    ['photo', 'No photo', p => !p.rmImage && !p.ideaMenuImage]
+    ['photo', 'No photo', p => !p.rmImage && !p.ideaMenuImage],
+    ['allergen', 'Recipe allergen not listed', p => !!allergenStatus(p.recipeId, listedAllergens(p.allergens))?.missing.length]
   ],
   render: () => renderProductTable(),
   reselect: () => {   // the panel on the right shows a product that is still in the list
@@ -299,7 +319,7 @@ export function renderProductTable(){
     <tr data-view-product="${escapeHtml(p.id)}">
       <td>${p.rmImage ? `<img src="${escapeHtml(p.rmImage)}" class="material-thumb" alt="${escapeHtml(p.name)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
       <td style="white-space:nowrap;">${escapeHtml(p.code || '-')}</td>
-      <td>${escapeHtml(p.name)}${linkStatus(p)?.outdated ? ' <span class="prl-badge">Recipe changed</span>' : ''}</td>
+      <td>${escapeHtml(p.name)}${linkStatus(p)?.outdated ? ' <span class="prl-badge">Recipe changed</span>' : ''}${allergenStatus(p.recipeId, listedAllergens(p.allergens))?.missing.length ? ' <span class="prl-badge">Allergen missing</span>' : ''}</td>
       <td>${escapeHtml(p.sampleCode || '-')}</td>
       <td>${escapeHtml(p.productType || '-')}</td>
       <td>${escapeHtml(p.factory || '-')}</td>
@@ -479,6 +499,7 @@ export function mountProductsView(){
           <label>18. Allergens</label>
           <div class="pf-allergen-picker">
             <div class="pf-allergen-chips" id="pf-allergenChips"></div>
+            <div id="pf-allergenCheck"></div>
           </div>
         </div>
         <div class="field">
@@ -704,6 +725,7 @@ export function openProductDetail(p){
   `;
   body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => { const after = updateFromRecipe(p); if(after) openProductDetail(after); });
   body.querySelector('[data-role="open-recipe"]')?.addEventListener('click', openRecipeClicked);
+  body.querySelector('[data-role="recipe-allergens"]')?.addEventListener('click', () => { const after = addRecipeAllergens(p); if(after) openProductDetail(after); });
   body.querySelector('[data-role="edit-from-detail"]')?.addEventListener('click', () => { closeProductDetail(); startEditProduct(p); });
   document.getElementById('productDetailModalOverlay').classList.add('open');
 }
@@ -733,7 +755,20 @@ function drawRecipeLink(recipeId){
   renderRecipeLinkForm(document.getElementById('pf-recipeLink'), recipeId, () => compositionRowsEditing, rows => {
     compositionRowsEditing = rows.length ? rows : [blankCompositionRow()];
     renderCompositionRows();
-  });
+  }, { get: () => allergensEditing, set: list => { allergensEditing = list; renderAllergenChips(); } });
+}
+// "Add to Allergens" in the side panel and the detail pop-up
+function addRecipeAllergens(p){
+  const listed = listedAllergens(p.allergens);
+  const st = allergenStatus(p.recipeId, listed);
+  if(!st?.missing.length) return null;
+  const after = { ...p, allergens: withRecipeAllergens(listed, st.missing).join(', '), updatedBy: currentUser?.email || '', updatedAt: Date.now() };
+  saveProductToCloud(after);
+  const i = productList.findIndex(x => x.id === p.id);
+  if(i >= 0) productList[i] = after;
+  logActivityEvent('updated', 'product', productLabel(after), []);
+  if(document.getElementById('productTableBody')){ renderProductTable(); showProductSide(); }
+  return after;
 }
 // The button shown when the linked recipe's proportions have changed
 function updateFromRecipe(p){

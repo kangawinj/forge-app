@@ -3,8 +3,10 @@
 // the recipe is no longer row.base; a % that is no longer row.auto was adjusted by the user. Nothing changes until Update is
 // pressed, because Sample Submissions read the composition from the product. A line picked under another picked line is its
 // sub-ingredient: it goes in Sub 1 / Sub 2, and row.level says which of the three name boxes holds the line's own name.
-import { escapeHtml, uid, recipes, recipesLoaded } from './app.js';
-import { itemWeight } from './recipes-data.js';
+import { escapeHtml, uid, recipes, recipesLoaded, ingredientMaster } from './app.js';
+import { itemWeight, allIngredientsInRecipe } from './recipes-data.js';
+import { recipeAllergens } from './recipes-overview.js';
+import { splitAllergens } from './sampleSubmissions-allergens.js';
 
 // a recipe made of one top part (the dish itself) is listed from that part's own lines down
 const topItems = r => ((r.parts || []).length === 1 ? (r.parts[0].items || []) : (r.parts || []));
@@ -123,6 +125,35 @@ export function linkStatus(product){
   return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0, adjusted: isAdjusted(current, fresh) };
 }
 
+/* ---- allergens: what the linked recipe contains (as recorded in the Ingredient Library) against what the product lists ---- */
+const NO_ALLERGEN = /^(non|none|no allergens?|-)$/i;
+export const listedAllergens = v => splitAllergens(Array.isArray(v) ? v.join(',') : v);
+// null = not linked, or the recipes / the Ingredient Library have not arrived
+export function allergenStatus(recipeId, listed){
+  if(!recipeId || !recipesLoaded || !ingredientMaster.length) return null;
+  const recipe = recipes.find(r => r.id === recipeId);
+  if(!recipe) return null;
+  const found = recipeAllergens(allIngredientsInRecipe(recipe));
+  const have = new Set(listed.map(a => a.toLowerCase()));
+  const inRecipe = new Set(found.allergens.map(a => a.name.toLowerCase()));
+  return {
+    missing: found.allergens.filter(a => !have.has(a.name.toLowerCase())),
+    extra: listed.filter(a => !NO_ALLERGEN.test(a) && !inRecipe.has(a.toLowerCase())),
+    unchecked: [...found.blank, ...found.unlinked]   // unknown is never reported as free of allergens
+  };
+}
+// "None" cannot stay beside a real allergen
+export const withRecipeAllergens = (listed, missing) => [...listed.filter(a => !NO_ALLERGEN.test(a)), ...missing.map(a => a.name)];
+export function allergenCheckHtml(st){
+  if(!st) return '';
+  return (st.missing.length ? `<div class="prl-warn"><b>In the recipe but not on this product:</b>
+      <ul>${st.missing.map(a => `<li><b>${escapeHtml(a.name)}</b> (${escapeHtml(a.from.join(', '))})</li>`).join('')}</ul>
+      <button type="button" class="btn btn-primary btn-sm" data-role="recipe-allergens">Add to Allergens</button></div>` : '')
+    + (st.unchecked.length ? `<div class="prl-warn"><b>Not checked (${st.unchecked.length}): allergens may be missing.</b> No allergen information in the Ingredient Library for: ${escapeHtml(st.unchecked.join(', '))}</div>` : '')
+    + (!st.missing.length && !st.unchecked.length ? '<p class="prl-ok">Allergens include everything recorded for the recipe.</p>' : '')
+    + (st.extra.length ? `<p class="prl-hint">On the product but not from the recipe: ${escapeHtml(st.extra.join(', '))}</p>` : '');
+}
+
 // goes to the recipe's own page (the click is handled in products.js)
 const openButton = recipe => `<button type="button" class="btn btn-sm" data-role="open-recipe" data-recipe="${escapeHtml(recipe.id)}">Open recipe →</button>`;
 
@@ -131,6 +162,7 @@ export function recipeLinkPanelHtml(product){
   if(!st) return '';
   if(!st.recipe) return '<section class="project-detail-group prl-status"><h3>Recipe link</h3><p class="prl-warn">The linked recipe no longer exists. Choose another one in Edit.</p></section>';
   const pct = v => (v === '' || v == null) ? 'no %' : `${v}%`;
+  const allergens = allergenCheckHtml(allergenStatus(product.recipeId, listedAllergens(product.allergens)));
   return `<section class="project-detail-group prl-status">
     <h3>Recipe link</h3>
     <p>${escapeHtml(st.recipe.name || 'Untitled recipe')}</p>
@@ -140,6 +172,7 @@ export function recipeLinkPanelHtml(product){
       <ul>${st.changes.map(c => `<li>${escapeHtml(c.name)}: ${escapeHtml(pct(c.was))} → ${escapeHtml(pct(c.now))}</li>`).join('')}${st.gone.map(g => `<li>${escapeHtml(rowName(g))}: no longer in the recipe</li>`).join('')}</ul>
       <button type="button" class="btn btn-primary btn-sm" data-role="recipe-update">Update composition</button>
     </div>` : (product.composition || []).some?.(c => c.src) ? (st.adjusted ? '<p><span class="prl-adjusted">*Ratio adjusted by user</span></p>' : '<p class="prl-ok">Matches the recipe.</p>') : '<p class="prl-ok">No composition line is linked. Tick recipe lines in Edit.</p>'}
+    ${allergens ? `<h3>Allergen check</h3>${allergens}` : ''}
   </section>`;
 }
 
@@ -176,14 +209,20 @@ export function refreshAdjustedNote(rows){
 }
 
 // box: where the picker is drawn. getRows / setRows: the composition table being edited in the form.
-export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
+export function renderRecipeLinkForm(box, recipeId, getRows, setRows, allergens){
   formRecipeId = recipeId || '';
   if(!box) return;
   // the recipe lines are folded away after Confirm, and stay folded when an already linked product is opened
   let open = !getRows().some(r => r.src);
   // what Cancel goes back to: the recipe and the rows as they were before the first change made in the open picker
   let before = null;
-  const remember = () => { if(!before) before = { recipeId: formRecipeId, rows: getRows().map(r => ({ ...r })) }; };
+  const remember = () => { if(!before) before = { recipeId: formRecipeId, rows: getRows().map(r => ({ ...r })), allergens: [...allergens.get()], added: [] }; };
+  // picking a recipe (or confirming its lines) puts its allergens on the product; nothing the user listed is taken away
+  const addAllergens = () => {
+    const missing = allergenStatus(formRecipeId, allergens.get())?.missing || [];
+    if(missing.length) before?.added.push(...missing.map(a => a.name));
+    allergens.set(missing.length ? withRecipeAllergens(allergens.get(), missing) : allergens.get());
+  };
   const draw = () => {
     const recipe = recipes.find(r => r.id === formRecipeId);
     const list = [...recipes].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
@@ -207,6 +246,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
     box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => {
       if(open){   // Confirm: keep what is there now
         if(recipe) setRows(tidyRows(recipe, getRows()));
+        addAllergens();
         before = null;
       } else remember();
       open = !open;
@@ -216,6 +256,8 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
       if(before){
         formRecipeId = before.recipeId;
         setRows(before.rows);
+        const kept = allergens.get().filter(a => !before.added.includes(a));   // Cancel takes back what was added here
+        allergens.set(before.added.length && !kept.length ? before.allergens : kept);
         before = null;
       }
       open = false;
@@ -228,6 +270,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
       const next = recipes.find(r => r.id === formRecipeId);
       if(next) fill(next, new Set(recipeNodes(next).filter(n => n.depth === 0).map(n => n.id)));
       else setRows(getRows().map(({ src, ...row }) => row));   // unlinked: the figures stay, as typed ones
+      addAllergens();
       draw();
     });
     box.querySelectorAll('[data-node]').forEach(cb => cb.addEventListener('change', () => {

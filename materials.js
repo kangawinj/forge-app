@@ -78,6 +78,7 @@ export function attachMaterialsListener(){
   unsubscribeMaterials = onSnapshot(materialsCol, snapshot => {
     ingredientMaster = snapshot.docs.map(d => d.data());
     materialsLoaded = true;
+    document.dispatchEvent(new Event('forge:allergen-inputs'));
     if(mainFeatureView === 'materials') renderMaterialTable();
     if(mainFeatureView === 'dataCheck') refreshDataCheck();
     if(!currentId && !mainFeatureView && recipesLoaded) renderMain();
