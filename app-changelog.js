@@ -1115,6 +1115,7 @@ export const CHANGELOG = [
   { version: "3.0.1073", date: "2026-12-28", note: "Sample Submissions: only Edit (Save to Drive while editing) stays beside the title; Print and Duplicate moved into the ... menu." },
   { version: "3.0.1074", date: "2026-12-28", note: "Sample Submissions: phones and narrow screens have the same header as computers: Edit plus the ... menu." },
   { version: "3.0.1075", date: "2026-12-28", note: "Sample Submissions: the title of the list looks like the one on the Recipes page." },
+  { version: "3.0.1076", date: "2026-12-28", note: "Sample Submissions and Recipes: the head of the list on the left is a clean panel head across its full width, with a panel icon that folds the list and brings it back. On phones, a long page name no longer pushes the account picture off the top bar." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
