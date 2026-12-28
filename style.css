@@ -7444,6 +7444,18 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
   #productTableBody > tr > td:nth-child(3):not([colspan]){grid-column:2;grid-row:2;}
   #productTableBody .material-thumb{width:48px;height:48px;}
 
+  /* ingredients, the same way: photo, code, English and Thai name (Edit is in the details pop-up) */
+  #materialTableBody > tr:not(:has(td[colspan])){grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:0 12px;padding:10px 4px;}
+  #materialTableBody > tr > td:not([colspan]){display:none;}
+  #materialTableBody > tr > td:nth-child(-n+4):not([colspan]){display:block;}
+  #materialTableBody > tr > td:nth-child(1):not([colspan]){grid-column:1;grid-row:1 / span 3;}
+  #materialTableBody > tr > td:nth-child(4):not([colspan]){grid-column:2;grid-row:1;font-size:12.5px;color:var(--text-dim);}
+  #materialTableBody > tr > td:nth-child(2):not([colspan]){grid-column:2;grid-row:2;}
+  #materialTableBody > tr > td:nth-child(3):not([colspan]){grid-column:2;grid-row:3;}
+  #materialTableBody > tr > td.no-code:not([colspan]){display:none;}
+  #materialTableBody > tr > td:nth-child(4)::before{display:none;}
+  #materialTableBody .material-thumb{width:48px;height:48px;}
+
   /* Home: active projects */
   .dash-projects-table td[data-label="Project"]{grid-column:1 / -1;font-size:15px;}
   .dash-projects-table td[data-label="Project"]::before{display:none;}

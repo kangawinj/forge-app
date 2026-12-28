@@ -148,7 +148,7 @@ export function renderMaterialTable(){
       <td>${m.image ? `<img src="${escapeHtml(m.image)}" class="material-thumb" alt="${escapeHtml(m.nameEn)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
       <td>${escapeHtml(m.nameEn)}</td>
       <td>${escapeHtml(m.nameTh)}</td>
-      <td>${escapeHtml(m.vendorCode || '-')}</td>
+      <td${m.vendorCode ? '' : ' class="no-code"'}>${escapeHtml(m.vendorCode || '-')}</td>
       <td>${escapeHtml(m.vendorName || '-')}</td>
       <td>${escapeHtml(m.manufacturer || '-')}</td>
       <td>${m.price !== '' && m.price != null ? '฿' + escapeHtml(String(m.price)) + (m.priceIsIdea ? ' <span class="mu-badge" title="Estimated price, not yet confirmed with the vendor">IDEA</span>' : '') : '-'}</td>

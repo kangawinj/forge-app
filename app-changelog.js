@@ -1145,6 +1145,7 @@ export const CHANGELOG = [
   { version: "3.0.1103", date: "2026-12-28", note: "A new version now needs one press of New version, not two." },
   { version: "3.0.1104", date: "2026-12-28", note: "Products on a phone: the list shows code and name only; Edit is inside the product details." },
   { version: "3.0.1105", date: "2026-12-28", note: "Products on a phone: the photo is back beside the code and name." },
+  { version: "3.0.1106", date: "2026-12-28", note: "Ingredients on a phone: the list shows photo, code and names only, like Products." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
