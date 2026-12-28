@@ -314,8 +314,8 @@ export function fuzzyProductMatches(query, limit){
 }
 
 // The whole Product List, in code order, for opening the picker without typing anything first
-export function allProductMatches(limit){
-  return [...productList].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) || String(a.name || '').localeCompare(String(b.name || ''))).slice(0, limit || 60);
+export function allProductMatches(){
+  return [...productList].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) || String(a.name || '').localeCompare(String(b.name || '')));
 }
 
 // One suggestion dropdown shared across every sample row's Product

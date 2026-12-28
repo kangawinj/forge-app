@@ -993,7 +993,7 @@ export function renderSubmissionsList(){
             closeProductSuggestBox();
             return;
           }
-          const matches = showAll === true || !input.value.trim() ? allProductMatches(60) : fuzzyProductMatches(input.value, 8);
+          const matches = showAll === true || !input.value.trim() ? allProductMatches() : fuzzyProductMatches(input.value, 8);
           if(matches.length === 0){
             closeProductSuggestBox();
             return;

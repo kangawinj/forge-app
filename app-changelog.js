@@ -1130,6 +1130,7 @@ export const CHANGELOG = [
   { version: "3.0.1088", date: "2026-12-28", note: "Products: an Open recipe button goes from a linked product to its recipe." },
   { version: "3.0.1089", date: "2026-12-28", note: "Products: a Cancel button beside Confirm puts the composition back as it was." },
   { version: "3.0.1090", date: "2026-12-28", note: "Products: in the recipe line picker, weights have the same colour and boldness as their names." },
+  { version: "3.0.1091", date: "2026-12-28", note: "Sample Submissions: the Product box lists the whole Product List (it stopped after the first 60)." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
