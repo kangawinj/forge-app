@@ -180,7 +180,8 @@ function showProductSide(){
       ['Production', [['Factory', p.factory, '#pf-factory'], ['Processed area', p.processedArea, '#pf-processedArea'], ['Size', p.size, '#pf-size'], ['Packing style', p.packingStyle, '#pf-packingStyle'], ['MOQ', p.moq, '#pf-moq']]],
       ['Price', [['EXW, before VAT', baht(p.exwPrice), '#pf-exwPrice'], ['EXW, with VAT 7%', baht(p.exwPriceVat), '#pf-exwPriceVat'], ['Sales price', p.salesPrice, '#pf-salesPrice']]],
       ['Notes', [['Description', p.description, '#pf-description'], ['Cooking', p.cookingInstruction, '#pf-cookingInstruction'], ['Composition', compositionSummaryText(p.composition), '#btnAddCompositionRow'], ['Remarks', p.remarks, '#pf-remarks']]]
-    ]
+    ],
+    extraHtml: recipeLinkPanelHtml(p)
   }) : '';
   if(p) wireRecordPanel(panel, { edit: () => startEditProduct(p), copy: () => { fillProductForm(p); startCopyProduct(p); } });
   panel.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => updateFromRecipe(p));
