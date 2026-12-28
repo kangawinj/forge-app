@@ -1138,6 +1138,7 @@ export const CHANGELOG = [
   { version: "3.0.1096", date: "2026-12-28", note: "Recipes: the Cooking Guideline boxes are only as tall as their text." },
   { version: "3.0.1097", date: "2026-12-28", note: "Products: a recipe line picked under another picked line now goes into Sub 1 / Sub 2." },
   { version: "3.0.1098", date: "2026-12-28", note: "Products: a line with sub-ingredients shows its full %, and Sum Total counts it once." },
+  { version: "3.0.1099", date: "2026-12-28", note: "Products and Sample Submissions: in Composition, sub-ingredients are indented with a dash under their main ingredient." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

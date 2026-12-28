@@ -54,16 +54,27 @@ const isUnder = (row, above) => {
   const own = compositionPath(row), head = compositionPath(above);
   return head.length > 0 && own.length > head.length && head.every((n, i) => own[i] === n);
 };
+// One ingredient per text line; a sub-ingredient is indented with a dash under its main one. The indent is an em space, which
+// is kept in tables, print-outs and Excel alike. A main name that has no line of its own is written once as a heading.
 function compositionSummaryText(comp){
-  return getComposition(comp)
+  const out = [];
+  let open = [];   // the names the lines written so far sit under
+  const write = (depth, text) => out.push(depth ? `${'\u2003'.repeat(depth)}– ${text}` : text);
+  getComposition(comp)
     .filter(r => r.main || r.sub1 || r.sub2 || r.pct !== '')
-    // a line that is wholly listed by its sub-ingredients is not named on its own as well
-    .filter((r, _, all) => r.pct !== '' || !all.some(o => isUnder(o, r)))
-    .map(r => {
-      const name = [r.main, r.sub1, r.sub2].filter(Boolean).join(' > ');
-      return (r.pct !== '' && r.pct != null) ? `${name} ${r.pct}%` : name;
-    })
-    .join(', ');
+    .forEach(r => {
+      const path = compositionPath(r);
+      const depth = Math.max(0, path.length - 1);
+      for(let d = 0; d < depth; d++){
+        if(open[d] === path[d]) continue;
+        write(d, path[d]);
+        open = path.slice(0, d + 1);
+      }
+      const name = path[depth] || '';
+      write(depth, r.pct !== '' && r.pct != null ? `${name} ${r.pct}%`.trim() : name);
+      open = path;
+    });
+  return out.join('\n');
 }
 function updateCompositionTotal(){
   refreshAdjustedNote(compositionRowsEditing);

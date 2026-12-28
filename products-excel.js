@@ -1,4 +1,5 @@
 import { datedFileName } from './file-names.js';
+import { compositionSummaryText } from './products.js';
 // Products -> Export Excel. Same flat-row ExcelJS pattern as
 // materials-excel.js (see that file's own comment on why this stays its
 // own copy of the XL_COLORS/border helpers rather than importing them).
@@ -48,16 +49,6 @@ const COLUMNS = [
   { header: 'Remarks', key: 'remarks', width: 26 }
 ];
 
-// A composition row is {main, sub1, sub2, pct} -- one line per row so
-// several stay readable stacked in one cell.
-function compositionText(composition){
-  if(!Array.isArray(composition) || !composition.length) return '';
-  return composition.map(r => {
-    const name = [r.main, r.sub1, r.sub2].filter(Boolean).join(' - ');
-    return r.pct !== '' && r.pct != null ? `${name} (${r.pct}%)` : name;
-  }).join('\n');
-}
-
 export async function exportProductsToExcel(productList){
   if(!window.ExcelJS){
     alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
@@ -88,7 +79,7 @@ export async function exportProductsToExcel(productList){
       p.ideaMenuName || '',
       p.description || '',
       p.cookingInstruction || '',
-      compositionText(p.composition),
+      compositionSummaryText(p.composition),
       p.allergens || '',
       p.factory || '',
       p.processedArea || '',

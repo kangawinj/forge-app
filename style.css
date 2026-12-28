@@ -3517,6 +3517,7 @@
   .project-detail-group dl > div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:5px 0;}
   .project-detail-group dt{color:var(--text-dim);}
   .project-detail-group dd{margin:0;overflow-wrap:anywhere;}
+  #productSide dd{white-space:pre-wrap;}   /* Composition keeps its lines and sub-ingredient indents */
   .project-detail-columns{display:grid;grid-template-columns:minmax(0,1fr) 320px;}
   .project-detail-main{min-width:0;padding:20px 24px 24px 0;}
   .project-detail-main > .field:first-child, .project-detail-main > :first-child{margin-top:0;}
