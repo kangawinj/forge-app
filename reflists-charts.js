@@ -38,11 +38,12 @@ const CODE_FORMAT_SECTIONS = [
       ['S01', 'Sample number inside that form (ลำดับตัวอย่างในใบส่งนั้น)', '1st sample (ตัวอย่างที่ 1)']
     ],
     note: 'Issued by the system when "New Submission" is pressed; it is never typed by hand and a deleted form\'s number is not reused. (ระบบออกให้เมื่อกด New Submission ไม่พิมพ์เอง และเลขของใบที่ลบจะไม่ถูกใช้ซ้ำ)' },
-  { title: 'Product Code (รหัสสินค้าใน Product List)', example: 'PD42',
-    structure: 'Code structure: PD[No.] (โครงสร้างรหัส: PD[ลำดับ])',
+  { title: 'Product Code (รหัสสินค้าใน Product List)', example: 'PL26-42',
+    structure: 'Code structure: PL[Year]-[No.] (โครงสร้างรหัส: PL[ปี]-[ลำดับ])',
     rows: [
-      ['PD', 'Fixed prefix for a product in the Product List (ตัวอักษรนำหน้าของสินค้าใน Product List)', 'PD'],
-      ['42', 'Running number, the highest existing number + 1, at least 2 digits (ลำดับ คือเลขสูงสุดที่มี + 1 อย่างน้อย 2 หลัก)', '42nd product (สินค้าลำดับที่ 42)']
+      ['PL', 'Fixed prefix for a product in the Product List (ตัวอักษรนำหน้าของสินค้าใน Product List)', 'PL'],
+      ['26', 'Year the product was added, 2 digits, Thailand date (ปี ค.ศ. ที่ลงทะเบียน 2 หลัก)', '2026'],
+      ['42', 'Running number within that year, the highest + 1, at least 2 digits; starts again at 01 each year (ลำดับในปีนั้น เลขสูงสุด + 1 อย่างน้อย 2 หลัก ขึ้นปีใหม่เริ่ม 01)', '42nd product of 2026 (สินค้าลำดับที่ 42 ของปี 2026)']
     ],
     note: 'Fixed when the product is added and not recalculated afterwards, so it stays the same when other products are added or removed. (กำหนดตอนเพิ่มสินค้าและไม่คำนวณใหม่ จึงไม่เปลี่ยนเมื่อมีสินค้าอื่นเพิ่มหรือถูกลบ)' }
 ];

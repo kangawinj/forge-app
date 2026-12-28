@@ -4,7 +4,7 @@ import {
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
   formatActivityDateTime, mainFeatureView, currentId, recipesLoaded, renderMain,
   productsCol, showCloudError, isCurrentUserAdmin, db, metaLists, metaItemName, autoGrowTextarea,
-  moveToTrash
+  moveToTrash, bangkokTodayStr
 } from './app.js';
 import { companyTypes } from './reflists-company-profile.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
@@ -145,19 +145,50 @@ const PRODUCT_DIFF_FIELDS = {
 };
 let productEditSnapshotBefore = null;
 
-/* Product's own display code (e.g. "PD01") -- frozen on the doc at
-   creation, never recomputed later, so it stays stable even after other
-   products are added/removed (same reasoning as a Recipe's own recipeSeq).
-   Non-atomic (reads the in-memory count, no transaction) -- same accepted
-   race as suggestNextRecipeSeq elsewhere in this app; this is an
-   admin-curated list, not a high-concurrency one. */
+/* Product's own display code, PL<year>-<number> (e.g. "PL26-01"): the number starts again at 01 each year (Thailand date).
+   Frozen on the doc at creation, never recomputed later, so it stays stable even after other products are added/removed
+   (same reasoning as a Recipe's own recipeSeq). Non-atomic (reads the in-memory list, no transaction) -- same accepted
+   race as suggestNextRecipeSeq elsewhere in this app; this is an admin-curated list, not a high-concurrency one. */
+const OLD_CODE = /^PD(\d+)$/;   // the format used before PL; all of those were issued in 2026
+const plCode = (yy, n) => `PL${yy}-${String(n).padStart(2, '0')}`;
+
 function nextProductCode(){
+  const yy = bangkokTodayStr().slice(2, 4);
   let max = 0;
   productList.forEach(p => {
-    const match = /^PD(\d+)$/.exec(p.code || '');
+    const match = new RegExp(`^PL${yy}-(\\d+)$`).exec(p.code || '') || (yy === '26' && OLD_CODE.exec(p.code || ''));
     if(match) max = Math.max(max, parseInt(match[1], 10));
   });
-  return 'PD' + String(max + 1).padStart(2, '0');
+  return plCode(yy, max + 1);
+}
+
+// One-time change of the PD codes to PL26-, keeping each number (admin button on the list, shown only while PD codes remain)
+async function renameOldProductCodes(){
+  const old = productList.filter(p => OLD_CODE.test(p.code || '')).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+  if(!old.length) return;
+  const taken = new Set(productList.map(p => p.code));
+  const plan = old.map(p => {
+    let to = plCode('26', Number(OLD_CODE.exec(p.code)[1]));
+    for(let n = 1; taken.has(to); n++) to = plCode('26', n);
+    taken.add(to);
+    return { id: p.id, from: p.code, to };
+  });
+  const line = x => `${x.from}  ->  ${x.to}`;
+  const shown = plan.length > 6 ? [...plan.slice(0, 3).map(line), '...', ...plan.slice(-3).map(line)] : plan.map(line);
+  if(!confirm(`Change the code of ${plan.length} product(s)?\n\n${shown.join('\n')}\n\nThe old code is kept on each product. Anything already printed or sent still shows the old code.`)) return;
+  try{
+    for(let i = 0; i < plan.length; i += 450){
+      const batch = writeBatch(db);
+      plan.slice(i, i + 450).forEach(x => batch.update(doc(productsCol, x.id), { code: x.to, prevCode: x.from }));
+      await batch.commit();
+    }
+    logActivityEvent('updated', 'product', `Changed ${plan.length} product code(s) from PD to PL26`);
+    alert(`Done: ${plan.length} product code(s) changed.`);
+  }catch(e){
+    console.error('Forge: product code change failed', e);
+    showCloudError(e);
+    alert('Could not change the codes: ' + e.message);
+  }
 }
 
 export function productLabel(p){
@@ -298,6 +329,8 @@ function wireProductFilterPanel(){
 export function renderProductTable(){
   const body = document.getElementById('productTableBody');
   if(!body) return;
+  const renameBtn = document.getElementById('btnRenameProductCodes');
+  if(renameBtn) renameBtn.style.display = isCurrentUserAdmin() && productList.some(p => OLD_CODE.test(p.code || '')) ? '' : 'none';
   const q = productSearchText();
   const filtered = productList.filter(p => productMatches(p, q));
   renderProductFilters(filtered.length);
@@ -315,7 +348,7 @@ export function renderProductTable(){
   body.innerHTML = filtered.map(p => `
     <tr data-view-product="${escapeHtml(p.id)}">
       <td>${p.rmImage ? `<img src="${escapeHtml(p.rmImage)}" class="material-thumb" alt="${escapeHtml(p.name)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
-      <td>${escapeHtml(p.code || '-')}</td>
+      <td style="white-space:nowrap;">${escapeHtml(p.code || '-')}</td>
       <td>${escapeHtml(p.name)}${linkStatus(p)?.outdated ? ' <span class="prl-badge">Recipe changed</span>' : ''}</td>
       <td>${escapeHtml(p.sampleCode || '-')}</td>
       <td>${escapeHtml(p.productType || '-')}</td>
@@ -390,6 +423,7 @@ export function mountProductsView(){
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Product List</h1>
         <input type="text" id="productSearchInput" placeholder="Search name, code, type, factory..." style="flex:1;">
+        <button type="button" class="btn btn-sm" id="btnRenameProductCodes" style="display:none;" title="Change the PD codes to PL26-">Change codes to PL</button>
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
       </div>
@@ -544,6 +578,7 @@ export function mountProductsView(){
   `;
 
   document.getElementById('productSearchInput').addEventListener('input', renderProductTable);
+  document.getElementById('btnRenameProductCodes').addEventListener('click', renameOldProductCodes);
   document.getElementById('btnExportProductsExcel').addEventListener('click', () => exportProductsToExcel(productList));
   document.getElementById('btnCancelEditProduct').addEventListener('click', cancelEditProduct);
   document.getElementById('btnCopyProduct').addEventListener('click', () => {
@@ -629,6 +664,7 @@ export function mountProductsView(){
     const productAfter = {
       id: editingProductId || uid(),
       code: existing?.code || nextProductCode(),
+      ...(existing?.prevCode ? { prevCode: existing.prevCode } : {}),
       name,
       sampleCode: document.getElementById('pf-sampleCode').value.trim(),
       productType: document.getElementById('pf-productType').value.trim(),
