@@ -3125,6 +3125,12 @@
   }
   .desc-point-row textarea{flex:1;min-height:44px;}
   .desc-point-row .step-badge{margin-top:10px;}
+  /* Recipe Cooking Guideline: each box is only as tall as its text (autoGrowTextarea adds the lines) */
+  #f-cookingMethod{padding-top:6px;padding-bottom:6px;}
+  #cookingGuidelineList .desc-point-row{margin-bottom:4px;}
+  #cookingGuidelineList textarea{display:block;min-height:34px;padding:6px 36px 6px 10px;line-height:20px;}
+  #cookingGuidelineList .step-badge{margin-top:6px;}
+  #cookingGuidelineList .icon-btn{margin-top:4px;}
   .desc-point-body{flex:1;min-width:0;}
   .desc-photos-label{
     font-size:12px;
