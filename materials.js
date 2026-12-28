@@ -8,7 +8,7 @@ import {
 import {
   onSnapshot, setDoc, updateDoc, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
+import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import { refreshDataCheck } from './data-check.js';
@@ -124,15 +124,37 @@ function showMaterialSide(){
   }) : '';
   if(m) wireRecordPanel(panel, { edit: () => startEditMaterial(m), copy: () => { fillMaterialForm(m); startCopyMaterial(m); } });
 }
+// ---- Filters (the panel on the left): Vendor, Manufacturer, Brand, Allergen, Used by and Missing info ----
+const trimmed = v => String(v || '').trim();
+const materialFilters = recordFilters({
+  noun: 'ingredient',
+  searchId: 'materialSearchInput', listId: 'materialFilterList', barId: 'materialFilterBar', toggleId: 'btnMaterialFilters', openKey: 'forgeMaterialFiltersOpen',
+  records: () => ingredientMaster,
+  matchesText: (m, q) => [m.nameEn, m.nameTh, m.vendorCode, m.vendorName, m.manufacturer, m.usageNotes].some(v => (v || '').toLowerCase().includes(q)),
+  groups: [
+    { key: 'vendor', title: 'Vendor', none: 'No vendor yet', of: m => trimmed(m.vendorName) },
+    { key: 'maker', title: 'Manufacturer', none: 'No manufacturer yet', of: m => trimmed(m.manufacturer) },
+    { key: 'brand', title: 'Brand', none: 'No brand yet', of: m => trimmed(m.brand) },
+    { key: 'allergen', title: 'Allergen', of: m => getAllergens(m.allergens) },
+    { key: 'usedBy', title: 'Used by', of: m => (m.factories || []).map(trimmed).filter(Boolean) }
+  ],
+  missing: [
+    ['price', 'No price', m => m.price === '' || m.price == null],
+    ['allergens', 'No allergen info', m => !getAllergens(m.allergens).length],
+    ['photo', 'No photo', m => !m.image]
+  ],
+  render: () => renderMaterialTable(),
+  reselect: () => {   // the panel on the right shows an ingredient that is still in the list
+    const chosen = ingredientMaster.find(x => x.id === selectedMaterialId), first = document.querySelector('[data-view-material]');
+    if(chosen && first && !materialFilters.matches(chosen)){ selectedMaterialId = first.dataset.viewMaterial; showMaterialSide(); }
+  }
+});
+
 export function renderMaterialTable(){
   const body = document.getElementById('materialTableBody');
   if(!body) return;
-  const q = (document.getElementById('materialSearchInput').value || '').trim().toLowerCase();
-  const filtered = ingredientMaster.filter(m => {
-    if(!q) return true;
-    return [m.nameEn, m.nameTh, m.vendorCode, m.vendorName, m.manufacturer, m.usageNotes]
-      .some(v => (v || '').toLowerCase().includes(q));
-  });
+  const filtered = ingredientMaster.filter(m => materialFilters.matches(m));
+  materialFilters.draw(filtered.length);
   // Most recently added first — ids are generated as "r" + a base36 timestamp
   // + random suffix, so sorting ids descending sorts by creation time.
   filtered.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
@@ -287,7 +309,9 @@ export function mountMaterialsView(){
       </div>
 
       <div class="lib-body">
+      ${filterPanelHtml('btnMaterialFilters', 'materialFilterList')}
       <div class="lib-list">
+        <div class="pfl-bar" id="materialFilterBar"></div>
         <table class="material-table">
           <thead>
             <tr>
@@ -382,6 +406,7 @@ export function mountMaterialsView(){
     };
     saveMaterialToCloud(materialAfter);
     selectedMaterialId = materialAfter.id;
+    if(!materialFilters.matches(materialAfter)) materialFilters.reset();   // what was just saved must not be hidden by a filter
     logActivityEvent(existing ? 'updated' : 'created', 'material', materialLabel(materialAfter), existing ? diffMainFields(materialEditSnapshotBefore, materialAfter, MATERIAL_DIFF_FIELDS) : []);
     cancelEditMaterial();
     renderMaterialTable();
@@ -389,6 +414,7 @@ export function mountMaterialsView(){
   });
 
   cancelEditMaterial();
+  materialFilters.wire();
   renderMaterialTable();
   playContentTransition(main);
 }

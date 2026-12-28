@@ -333,6 +333,99 @@ export function wireRecordPanel(panel, { edit, copy }){
     field?.focus({ preventScroll: true });
   }));
 }
+// ---- The Filters panel on the left of a list (Products, Ingredient Library): one choice per group, combined with the search box. ----
+// The numbers count what a click would leave, so they follow the other choices. Not saved: the page always opens with every record.
+// groups: { key, title, none, of(record) -> a value or a list of values }; missing: [key, label, test] under "Missing info".
+export function recordFilters({ noun, groups, missing, records, matchesText, searchId, listId, barId, toggleId, openKey, render, reselect }){
+  const chosen = {};
+  const all = [...groups, { key: 'missing', title: 'Missing info' }];
+  const valuesOf = (g, r) => { const v = g.of(r); return !Array.isArray(v) ? [v] : v.length ? v : ['']; };
+  const text = () => (document.getElementById(searchId).value || '').trim().toLowerCase();
+  const matches = (r, skip) => {
+    const q = text();
+    if(q && !matchesText(r, q)) return false;
+    return all.every(g => {
+      const want = chosen[g.key];
+      if(want === undefined || g.key === skip) return true;
+      return g.of ? valuesOf(g, r).includes(want) : missing.find(m => m[0] === want)[2](r);
+    });
+  };
+  const reset = () => all.forEach(g => delete chosen[g.key]);
+  const set = (key, value) => {
+    if(!key) reset();
+    else if(chosen[key] === value) delete chosen[key];
+    else chosen[key] = value;
+    render();
+    reselect();
+  };
+  const chosenLabel = g => g.of ? (chosen[g.key] || g.none) : missing.find(m => m[0] === chosen[g.key])[1];
+  const draw = shown => {
+    const box = document.getElementById(listId);
+    if(!box) return;
+    const list = records();
+    const active = all.filter(g => chosen[g.key] !== undefined);
+    const row = (key, value, label, n, on) => `<button type="button" class="pfl-item" data-filter="${key}" data-value="${escapeHtml(value)}" aria-pressed="${on}" title="${escapeHtml(label)}"><span>${escapeHtml(label)}</span><span class="pfl-n">${n}</span></button>`;
+    const focused = document.activeElement?.closest?.('.pfl-item');
+    const focusKey = focused && box.contains(focused) && [focused.dataset.filter, focused.dataset.value];
+    box.innerHTML = row('', '', `All ${noun}s`, list.length, !active.length) + all.map(g => {
+      const pool = list.filter(r => matches(r, g.key));
+      let rows;
+      if(g.of){
+        const counts = new Map();
+        list.forEach(r => valuesOf(g, r).forEach(v => counts.set(v, 0)));
+        pool.forEach(r => new Set(valuesOf(g, r)).forEach(v => counts.set(v, counts.get(v) + 1)));
+        if(!g.none) counts.delete('');
+        rows = [...counts].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => [v, v || g.none, n]);
+      }else rows = missing.map(([v, label, test]) => [v, label, pool.filter(test).length]);
+      rows = rows.filter(([v, , n]) => n || chosen[g.key] === v);
+      return rows.length ? `<section><h3>${g.title}</h3>${rows.map(([v, label, n]) => row(g.key, v, label, n, chosen[g.key] === v)).join('')}</section>` : '';
+    }).join('') + `<button type="button" class="btn btn-primary pfl-done">Show ${shown} ${noun}${shown === 1 ? '' : 's'}</button>`;   // phones: the list is below the panel
+    box.querySelector('.pfl-done').addEventListener('click', () => {
+      document.getElementById(toggleId).click();
+      document.getElementById(searchId).scrollIntoView({ block: 'center' });
+    });
+    box.querySelectorAll('.pfl-item').forEach(b => {
+      b.addEventListener('click', () => set(b.dataset.filter, b.dataset.value));
+      if(focusKey && b.dataset.filter === focusKey[0] && b.dataset.value === focusKey[1]) b.focus();
+    });
+    // what is being filtered stays visible above the table, also while the panel is folded
+    const bar = document.getElementById(barId);
+    document.getElementById('libPage').classList.toggle('filtering', active.length > 0);
+    bar.innerHTML = active.length ? `<span aria-live="polite">${shown} of ${list.length} ${noun}s</span>`
+      + active.map(g => `<button type="button" class="pfl-chip" data-key="${g.key}" title="Remove this filter">${g.title}: <b>${escapeHtml(chosenLabel(g))}</b> <span aria-hidden="true">×</span></button>`).join('')
+      + (active.length > 1 ? '<button type="button" class="pfl-clear">Clear all</button>' : '') : '';
+    bar.querySelectorAll('.pfl-chip').forEach(b => b.addEventListener('click', () => set(b.dataset.key, chosen[b.dataset.key])));
+    bar.querySelector('.pfl-clear')?.addEventListener('click', () => set());
+  };
+  // The panel folds to a thin strip like the lists on Recipes and Sample Submissions. Folded until opened; remembered on this device.
+  const wire = () => {
+    reset();
+    const page = document.getElementById('libPage'), btn = document.getElementById(toggleId);
+    const apply = open => {
+      page.classList.toggle('filters-open', open);
+      btn.title = open ? 'Hide the filters' : 'Show the filters';
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    btn.addEventListener('click', () => {
+      const open = !page.classList.contains('filters-open');
+      if(LIST_BESIDE.matches) try{ localStorage.setItem(openKey, open ? '1' : '0'); }catch(e){}
+      apply(open);
+    });
+    let saved = null;
+    try{ saved = localStorage.getItem(openKey); }catch(e){}
+    apply(saved === '1' && LIST_BESIDE.matches);
+    // the column names stay right under the bar of filters, however many lines it takes
+    new ResizeObserver(([e]) => page.style.setProperty('--pfl-bar-h', e.target.offsetHeight + 'px')).observe(document.getElementById(barId));
+  };
+  return { matches, reset, draw, wire };
+}
+// The panel's markup, placed before .lib-list
+export function filterPanelHtml(toggleId, listId){
+  return `<aside class="pfl" aria-label="Filters">
+        <button type="button" class="pfl-head" id="${toggleId}" aria-controls="${listId}"><span>Filters</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path class="pfl-in" d="M16 9.500l-2.500 2.500 2.500 2.500"/><path class="pfl-out" d="M13.500 9.500l2.500 2.500-2.500 2.500"/></svg></button>
+        <div class="pfl-list" id="${listId}"></div>
+      </aside>`;
+}
 // Rows can be walked with the arrow keys; choose(id) shows that record
 export function wireRecordRows(body, attr, choose){
   body.querySelectorAll(`[${attr}]`).forEach(tr => {

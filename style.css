@@ -8502,8 +8502,8 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
   .lib-page.filters-open .lib-body > .pfl ~ .lib-list :is(th,td){padding-left:5px;padding-right:5px;}
   .lib-page.filters-open .lib-body > .pfl ~ .lib-list :is(th,td):first-child{padding-left:16px;}
   .lib-page.filters-open .lib-body > .pfl ~ .lib-list :is(th,td):nth-last-child(2){padding-right:14px;}
-  .lib-page.filters-open #productTableBody td{font-size:12.5px;}
-  .lib-page.filters-open #productTableBody td:nth-child(3){font-size:13px;}
+  .lib-page.filters-open :is(#productTableBody, #materialTableBody) td{font-size:12.5px;}
+  .lib-page.filters-open #productTableBody td:nth-child(3), .lib-page.filters-open #materialTableBody td:nth-child(2){font-size:13px;}
 }
 /* narrower screens: the filters open and close above the list */
 @media screen and (max-width:1100px){
