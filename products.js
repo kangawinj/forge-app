@@ -13,6 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportProductsToExcel } from './products-excel.js';
+import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml } from './products-recipe-link.js';
 
 export let productList = [];
 let unsubscribeProducts = null;
@@ -40,7 +41,7 @@ function blankCompositionRow(){
 // pre-checklist/table values.
 function getComposition(comp){
   if(Array.isArray(comp)){
-    return comp.length ? comp.map(r => ({ id: r?.id || uid(), main: r?.main || '', sub1: r?.sub1 || '', sub2: r?.sub2 || '', pct: r?.pct ?? '' })) : [blankCompositionRow()];
+    return comp.length ? comp.map(r => ({ id: r?.id || uid(), main: r?.main || '', sub1: r?.sub1 || '', sub2: r?.sub2 || '', pct: r?.pct ?? '', ...(r?.src ? { src: r.src } : {}) })) : [blankCompositionRow()];
   }
   if(typeof comp === 'string' && comp.trim()) return [{ id: uid(), main: comp, sub1: '', sub2: '', pct: '' }];
   return [blankCompositionRow()];
@@ -182,16 +183,108 @@ function showProductSide(){
     ]
   }) : '';
   if(p) wireRecordPanel(panel, { edit: () => startEditProduct(p), copy: () => { fillProductForm(p); startCopyProduct(p); } });
+  panel.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => updateFromRecipe(p));
 }
+// ---- Filters (the panel on the left): one choice each for Factory, Type and Missing info, combined with the search box. ----
+// The numbers count what a click would leave, so they follow the other choices. Not saved: the page always opens with every product.
+const productFilters = { factory: null, type: null, missing: null };
+const filledIn = v => v !== '' && v != null;
+const PRODUCT_MISSING = [
+  ['exw', 'No EXW price', p => !filledIn(p.exwPrice) && !filledIn(p.exwPriceVat)],
+  ['moq', 'No MOQ', p => !filledIn(p.moq)],
+  ['photo', 'No photo', p => !p.rmImage && !p.ideaMenuImage]
+];
+const PRODUCT_FILTER_GROUPS = [
+  { key: 'factory', title: 'Factory', none: 'No factory yet', of: p => String(p.factory || '').trim() },
+  { key: 'type', title: 'Type', none: 'No type yet', of: p => String(p.productType || '').trim() },
+  { key: 'missing', title: 'Missing info' }
+];
+function productMatches(p, q, skip){
+  if(q && ![p.code, p.name, p.sampleCode, p.productType, p.factory, p.ideaMenuName].some(v => (v || '').toLowerCase().includes(q))) return false;
+  return PRODUCT_FILTER_GROUPS.every(g => {
+    const want = productFilters[g.key];
+    if(want === null || g.key === skip) return true;
+    return g.of ? g.of(p) === want : PRODUCT_MISSING.find(m => m[0] === want)[2](p);
+  });
+}
+function productFilterLabel(g){
+  const v = productFilters[g.key];
+  return g.of ? (v || g.none) : PRODUCT_MISSING.find(m => m[0] === v)[1];
+}
+function setProductFilter(key, value){
+  if(key) productFilters[key] = productFilters[key] === value ? null : value;
+  else Object.keys(productFilters).forEach(k => { productFilters[k] = null; });
+  renderProductTable();
+  const q = productSearchText(), chosen = productList.find(x => x.id === selectedProductId);
+  if(chosen && !productMatches(chosen, q)){   // the panel on the right shows a product that is still in the list
+    const first = document.querySelector('[data-view-product]');
+    if(first){ selectedProductId = first.dataset.viewProduct; showProductSide(); }
+  }
+}
+const productSearchText = () => (document.getElementById('productSearchInput').value || '').trim().toLowerCase();
+function renderProductFilters(shown){
+  const box = document.getElementById('productFilterList');
+  if(!box) return;
+  const q = productSearchText();
+  const active = PRODUCT_FILTER_GROUPS.filter(g => productFilters[g.key] !== null);
+  const row = (key, value, label, n, on) => `<button type="button" class="pfl-item" data-filter="${key}" data-value="${escapeHtml(value)}" aria-pressed="${on}" title="${escapeHtml(label)}"><span>${escapeHtml(label)}</span><span class="pfl-n">${n}</span></button>`;
+  const focused = document.activeElement?.closest?.('.pfl-item');
+  const focusKey = focused && [focused.dataset.filter, focused.dataset.value];
+  box.innerHTML = row('', '', 'All products', productList.length, !active.length) + PRODUCT_FILTER_GROUPS.map(g => {
+    const pool = productList.filter(p => productMatches(p, q, g.key));
+    let rows;
+    if(g.of){
+      const counts = new Map();
+      productList.forEach(p => counts.set(g.of(p), 0));
+      pool.forEach(p => counts.set(g.of(p), counts.get(g.of(p)) + 1));
+      rows = [...counts].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => [v, v || g.none, n]);
+    }else rows = PRODUCT_MISSING.map(([v, label, test]) => [v, label, pool.filter(test).length]);
+    rows = rows.filter(([v, , n]) => n || productFilters[g.key] === v);
+    return rows.length ? `<section><h3>${g.title}</h3>${rows.map(([v, label, n]) => row(g.key, v, label, n, productFilters[g.key] === v)).join('')}</section>` : '';
+  }).join('') + `<button type="button" class="btn btn-primary pfl-done">Show ${shown} product${shown === 1 ? '' : 's'}</button>`;   // phones: the list is below the panel
+  box.querySelector('.pfl-done').addEventListener('click', () => {
+    document.getElementById('btnProductFilters').click();
+    document.getElementById('productSearchInput').scrollIntoView({ block: 'center' });
+  });
+  box.querySelectorAll('.pfl-item').forEach(b => {
+    b.addEventListener('click', () => setProductFilter(b.dataset.filter, b.dataset.value));
+    if(focusKey && b.dataset.filter === focusKey[0] && b.dataset.value === focusKey[1]) b.focus();
+  });
+  // what is being filtered stays visible above the table, also while the panel is folded
+  const bar = document.getElementById('productFilterBar');
+  document.getElementById('libPage').classList.toggle('filtering', active.length > 0);
+  bar.innerHTML = active.length ? `<span aria-live="polite">${shown} of ${productList.length} products</span>`
+    + active.map(g => `<button type="button" class="pfl-chip" data-key="${g.key}" title="Remove this filter">${g.title}: <b>${escapeHtml(productFilterLabel(g))}</b> <span aria-hidden="true">×</span></button>`).join('')
+    + (active.length > 1 ? '<button type="button" class="pfl-clear">Clear all</button>' : '') : '';
+  bar.querySelectorAll('.pfl-chip').forEach(b => b.addEventListener('click', () => setProductFilter(b.dataset.key, productFilters[b.dataset.key])));
+  bar.querySelector('.pfl-clear')?.addEventListener('click', () => setProductFilter());
+}
+// The panel folds to a thin strip like the lists on Recipes and Sample Submissions. Folded until opened; remembered on this device.
+function wireProductFilterPanel(){
+  const page = document.getElementById('libPage'), btn = document.getElementById('btnProductFilters');
+  const apply = open => {
+    page.classList.toggle('filters-open', open);
+    btn.title = open ? 'Hide the filters' : 'Show the filters';
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  btn.addEventListener('click', () => {
+    const open = !page.classList.contains('filters-open');
+    if(LIST_BESIDE.matches) try{ localStorage.setItem('forgeProductFiltersOpen', open ? '1' : '0'); }catch(e){}
+    apply(open);
+  });
+  let saved = null;
+  try{ saved = localStorage.getItem('forgeProductFiltersOpen'); }catch(e){}
+  apply(saved === '1' && LIST_BESIDE.matches);
+  // the column names stay right under the bar of filters, however many lines it takes
+  new ResizeObserver(([e]) => page.style.setProperty('--pfl-bar-h', e.target.offsetHeight + 'px')).observe(document.getElementById('productFilterBar'));
+}
+
 export function renderProductTable(){
   const body = document.getElementById('productTableBody');
   if(!body) return;
-  const q = (document.getElementById('productSearchInput').value || '').trim().toLowerCase();
-  const filtered = productList.filter(p => {
-    if(!q) return true;
-    return [p.code, p.name, p.sampleCode, p.productType, p.factory, p.ideaMenuName]
-      .some(v => (v || '').toLowerCase().includes(q));
-  });
+  const q = productSearchText();
+  const filtered = productList.filter(p => productMatches(p, q));
+  renderProductFilters(filtered.length);
   // Most recently added first, same reasoning as the Ingredient Library
   // (ids are "r" + a base36 timestamp + random suffix, so sorting ids
   // descending sorts by creation time).
@@ -207,7 +300,7 @@ export function renderProductTable(){
     <tr data-view-product="${escapeHtml(p.id)}">
       <td>${p.rmImage ? `<img src="${escapeHtml(p.rmImage)}" class="material-thumb" alt="${escapeHtml(p.name)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
       <td>${escapeHtml(p.code || '-')}</td>
-      <td>${escapeHtml(p.name)}</td>
+      <td>${escapeHtml(p.name)}${linkStatus(p)?.outdated ? ' <span class="prl-badge">Recipe changed</span>' : ''}</td>
       <td>${escapeHtml(p.sampleCode || '-')}</td>
       <td>${escapeHtml(p.productType || '-')}</td>
       <td>${escapeHtml(p.factory || '-')}</td>
@@ -365,6 +458,7 @@ export function mountProductsView(){
         </div>
         <div class="field">
           <label>17. Composition (Approx.)</label>
+          <div class="prl" id="pf-recipeLink"></div>
           <div style="overflow-x:auto;">
             <table class="compare-table pf-composition-table">
               <thead><tr><th>Main Ingredient</th><th>Sub 1</th><th>Sub 2</th><th>%</th><th></th></tr></thead>
@@ -393,7 +487,12 @@ export function mountProductsView(){
       </div>
 
       <div class="lib-body">
+      <aside class="pfl" aria-label="Filters">
+        <button type="button" class="pfl-head" id="btnProductFilters" aria-controls="productFilterList"><span>Filters</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path class="pfl-in" d="M16 9.500l-2.500 2.500 2.500 2.500"/><path class="pfl-out" d="M13.500 9.500l2.500 2.500-2.500 2.500"/></svg></button>
+        <div class="pfl-list" id="productFilterList"></div>
+      </aside>
       <div class="lib-list">
+        <div class="pfl-bar" id="productFilterBar"></div>
         <table class="material-table">
           <thead>
             <tr>
@@ -513,7 +612,8 @@ export function mountProductsView(){
       cookingInstruction: document.getElementById('pf-cookingInstruction').value.trim(),
       composition: compositionRowsEditing
         .filter(r => r.main || r.sub1 || r.sub2 || r.pct !== '')
-        .map(r => ({ main: r.main, sub1: r.sub1, sub2: r.sub2, pct: r.pct })),
+        .map(r => ({ main: r.main, sub1: r.sub1, sub2: r.sub2, pct: r.pct, ...(r.src && linkedRecipeId() ? { src: r.src } : {}) })),
+      recipeId: linkedRecipeId(),
       allergens: allergensEditing.join(', '),
       processedArea: document.getElementById('pf-processedArea').value.trim(),
       factory: document.getElementById('pf-factory').value.trim(),
@@ -533,12 +633,15 @@ export function mountProductsView(){
     };
     saveProductToCloud(productAfter);
     selectedProductId = productAfter.id;
+    if(!productMatches(productAfter, productSearchText())) Object.keys(productFilters).forEach(k => { productFilters[k] = null; });   // what was just saved must not be hidden by a filter
     logActivityEvent(existing ? 'updated' : 'created', 'product', productLabel(productAfter), existing ? diffMainFields(productEditSnapshotBefore, productAfter, PRODUCT_DIFF_FIELDS) : []);
     cancelEditProduct();
     renderProductTable();
     document.querySelector(`[data-view-product="${CSS.escape(selectedProductId)}"]`)?.scrollIntoView({ block: 'nearest' });
   });
 
+  Object.keys(productFilters).forEach(k => { productFilters[k] = null; });
+  wireProductFilterPanel();
   cancelEditProduct();
   renderProductTable();
   playContentTransition(main);
@@ -583,12 +686,14 @@ export function openProductDetail(p){
     ${notesBlock('Description', p.description)}
     ${notesBlock('Cooking Instruction', p.cookingInstruction)}
     ${notesBlock('Composition (Approx.)', compositionSummaryText(p.composition))}
+    ${recipeLinkPanelHtml(p)}
     ${notesBlock('Remarks', p.remarks)}
     <div class="material-detail-activity">
       ${p.createdBy ? `<div>Created by ${escapeHtml(p.createdBy)}${p.createdAt ? ' · ' + escapeHtml(formatActivityDateTime(p.createdAt)) : ''}</div>` : ''}
       ${p.updatedBy ? `<div>Last edited by ${escapeHtml(p.updatedBy)}${p.updatedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.updatedAt)) : ''}</div>` : ''}
     </div>
   `;
+  body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => { const after = updateFromRecipe(p); if(after) openProductDetail(after); });
   document.getElementById('productDetailModalOverlay').classList.add('open');
 }
 
@@ -612,6 +717,27 @@ function setProductImagePreview(which, dataUrl){
   }
 }
 
+// The recipe picker above the composition table (products-recipe-link.js)
+function drawRecipeLink(recipeId){
+  renderRecipeLinkForm(document.getElementById('pf-recipeLink'), recipeId, () => compositionRowsEditing, rows => {
+    compositionRowsEditing = rows.length ? rows : [blankCompositionRow()];
+    renderCompositionRows();
+  });
+}
+// The button shown when the linked recipe's proportions have changed
+function updateFromRecipe(p){
+  const st = linkStatus(p);
+  if(!st?.outdated) return null;
+  if(!confirm(`Update the composition of "${productLabel(p)}" from the recipe?\n\nSample Submissions that use this product will show the new figures.`)) return null;
+  const after = { ...p, composition: st.rows, updatedBy: currentUser?.email || '', updatedAt: Date.now() };
+  saveProductToCloud(after);
+  const i = productList.findIndex(x => x.id === p.id);
+  if(i >= 0) productList[i] = after;
+  logActivityEvent('updated', 'product', productLabel(after), []);
+  if(document.getElementById('productTableBody')){ renderProductTable(); showProductSide(); }
+  return after;
+}
+
 function fillProductForm(p){
   document.getElementById('pf-cookingMethodPick').value = '';
   document.getElementById('pf-name').value = p.name || '';
@@ -622,6 +748,7 @@ function fillProductForm(p){
   document.getElementById('pf-cookingInstruction').value = p.cookingInstruction || '';
   compositionRowsEditing = getComposition(p.composition);
   renderCompositionRows();
+  drawRecipeLink(p.recipeId);
   allergensEditing = getAllergens(p.allergens);
   renderAllergenChips();
   closeAllergenPopover();
@@ -713,6 +840,7 @@ function cancelEditProduct(){
   document.getElementById('pf-cookingMethodPick').value = '';
   compositionRowsEditing = [blankCompositionRow()];
   renderCompositionRows();
+  drawRecipeLink('');
   allergensEditing = [];
   renderAllergenChips();
   closeAllergenPopover();

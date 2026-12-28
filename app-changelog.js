@@ -1118,6 +1118,8 @@ export const CHANGELOG = [
   { version: "3.0.1076", date: "2026-12-28", note: "Sample Submissions and Recipes: the head of the list on the left is a clean panel head across its full width, with a panel icon that folds the list and brings it back. On phones, a long page name no longer pushes the account picture off the top bar." },
   { version: "3.0.1077", date: "2026-12-28", note: "Sample Submissions: Project Lead and Coordinator show the full name followed by the nickname (from the Contact Directory)." },
   { version: "3.0.1078", date: "2026-12-28", note: "Sample Submissions: Prepared by and Received by also show the full name followed by the nickname." },
+  { version: "3.0.1079", date: "2026-12-28", note: "Product List: a Filters panel on the left narrows the list by Factory, Type or Missing info (no EXW price, no MOQ, no photo), with the number of products on every line. It is folded to a thin strip until you open it, and Forge remembers that on this device. What is being filtered shows above the table, where a click on the x removes it." },
+  { version: "3.0.1080", date: "2026-12-28", note: "Products: a composition can be linked to a recipe. When the recipe changes, the product says so and offers to update it." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
