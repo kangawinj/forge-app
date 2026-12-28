@@ -116,7 +116,7 @@ export function duplicateSubmission(s){
   copy.samples.forEach(row => { row.id = uid(); answers.forEach(k => { row[k] = ''; }); });
   return copy;
 }
-// Project Lead and Coordinator read "First Last (Nickname)", from the Contact Directory. A name saved earlier (usually the
+// Project Lead, Coordinator, Prepared by and Received by read "First Last (Nickname)", from the Contact Directory. A name saved earlier (usually the
 // nickname) is matched to its contact; one that matches nobody, or two different people, stays as it was typed.
 export function contactPersonLabel(c){
   const full = [c.firstName, c.lastName].map(x => String(x || '').trim()).filter(Boolean).join(' ');
@@ -137,6 +137,8 @@ export function migrateSubmission(s){
     docDate: s.docDate || s.preparedByDate || '',   // the Doc. Date is now the Date under Prepared by (Acknowledgement)
     projectLead: fullPersonName(s.projectLead),
     coordinator: fullPersonName(s.coordinator),
+    preparedByName: fullPersonName(s.preparedByName),
+    receivedByName: fullPersonName(s.receivedByName),
     docs: normalizeDocs(s.docs),
     samples: Array.isArray(s.samples) ? s.samples.map(row => ({ ...blankSample(), ...row })) : []
   };

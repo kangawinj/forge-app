@@ -507,14 +507,14 @@ export function renderSubmissionsList(){
             <div>
               <div class="ssub-ack-title">Prepared by</div>
               <div class="grid-2">
-                ${headerField('Name', 'preparedByName', null, 'salesRepDatalist')}
+                ${headerField('Name', 'preparedByName', null, 'ssubPersonList')}
                 ${headerField('Date', 'docDate', 'date')}
               </div>
             </div>
             <div>
               <div class="ssub-ack-title">Received by</div>
               <div class="grid-2">
-                ${headerField('Name', 'receivedByName', null, 'salesRepDatalist')}
+                ${headerField('Name', 'receivedByName', null, 'ssubPersonList')}
                 ${headerField('Date', 'receivedByDate', 'date')}
               </div>
             </div>
@@ -695,7 +695,7 @@ export function renderSubmissionsList(){
       block.querySelectorAll('.ssub-field').forEach(el => {
         el.addEventListener('change', () => {
           s[el.dataset.field] = el.value.trim();
-          if(el.dataset.field === 'projectLead' || el.dataset.field === 'coordinator') el.value = s[el.dataset.field] = fullPersonName(s[el.dataset.field]);
+          if(['projectLead', 'coordinator', 'preparedByName', 'receivedByName'].includes(el.dataset.field)) el.value = s[el.dataset.field] = fullPersonName(s[el.dataset.field]);
           if(el.dataset.field === 'shipperName' || el.dataset.field === 'shipperAddress') rememberShipper(s);
           // Picking a Customer from the Company Directory fills Destination with its country (still editable afterwards); a company
           // with no country, or a name not in the directory, leaves it alone
