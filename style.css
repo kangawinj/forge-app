@@ -7884,6 +7884,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .lib-form-actions .btn{min-height:34px;padding:0 14px;font-size:13px;}
 .lib-form-actions .btn-danger{margin-left:auto;}
 .lib-form-actions .ing-hint:empty{display:none;}
+#btnCopyProduct{margin-left:auto;}   /* Copy as new sits on the right, beside Delete */
+#btnCopyProduct + .btn-danger{margin-left:0;}
 .lib-count{margin:0;padding:12px 8px 0;font-size:13px;color:var(--text-dim);}
 .lib-list{min-width:0;overflow-x:auto;}
 .lib-side{display:none;}
