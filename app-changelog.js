@@ -1121,6 +1121,7 @@ export const CHANGELOG = [
   { version: "3.0.1079", date: "2026-12-28", note: "Product List: a Filters panel on the left narrows the list by Factory, Type or Missing info (no EXW price, no MOQ, no photo), with the number of products on every line. It is folded to a thin strip until you open it, and Forge remembers that on this device. What is being filtered shows above the table, where a click on the x removes it." },
   { version: "3.0.1080", date: "2026-12-28", note: "Products: a composition can be linked to a recipe. When the recipe changes, the product says so and offers to update it." },
   { version: "3.0.1081", date: "2026-12-28", note: "Products: the recipe link and its Update button also show in the panel beside the list." },
+  { version: "3.0.1082", date: "2026-12-28", note: "Products: fix picking a recipe's parts (Rolled Pork, Batter and so on) for the composition link." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

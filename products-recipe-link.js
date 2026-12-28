@@ -8,13 +8,25 @@ import { itemWeight } from './recipes-data.js';
 const topItems = r => ((r.parts || []).length === 1 ? (r.parts[0].items || []) : (r.parts || []));
 const nodeName = n => String(n.name || '').split(' / ')[0].trim() || 'Unnamed';
 
+// Ingredients have an id of their own. A recipe's parts have none, so a part is known by the names leading to it
+// (renaming a part in the recipe therefore breaks its link, and the product says the line is gone).
+function keyedTree(items, path = ''){
+  const seen = new Map();
+  return items.map(item => {
+    const name = String(item.name || '').trim();
+    seen.set(name, (seen.get(name) || 0) + 1);
+    const at = `${path}/${name}${seen.get(name) > 1 ? `#${seen.get(name)}` : ''}`;
+    return { item, key: item.id || `name:${at}`, kids: item.kind === 'part' ? keyedTree(item.items || [], at) : [] };
+  });
+}
+
 export function recipeNodes(recipe){
   const out = [];
-  const walk = (items, depth) => items.forEach(n => {
-    out.push({ id: n.id, name: nodeName(n), depth, weight: itemWeight(n), isPart: n.kind === 'part' });
-    if(n.kind === 'part') walk(n.items || [], depth + 1);
+  const walk = (nodes, depth) => nodes.forEach(({ item, key, kids }) => {
+    out.push({ id: key, name: nodeName(item), depth, weight: itemWeight(item), isPart: item.kind === 'part' });
+    walk(kids, depth + 1);
   });
-  walk(topItems(recipe), 0);
+  walk(keyedTree(topItems(recipe)), 0);
   return out;
 }
 
@@ -23,15 +35,15 @@ export function recipeNodes(recipe){
 export function compositionFrom(recipe, rows){
   const picked = new Set(rows.map(r => r.src).filter(Boolean));
   const own = new Map();
-  const walk = n => {   // returns the weight below (and including) n that a picked line has already claimed
+  const walk = ({ item, key, kids }) => {   // returns the weight here and below that picked lines have claimed
     let claimed = 0;
-    if(n.kind === 'part') (n.items || []).forEach(c => { claimed += walk(c); });
-    if(!picked.has(n.id)) return claimed;
-    own.set(n.id, Math.max(0, itemWeight(n) - claimed));
-    return itemWeight(n);
+    kids.forEach(k => { claimed += walk(k); });
+    if(!picked.has(key)) return claimed;
+    own.set(key, Math.max(0, itemWeight(item) - claimed));
+    return itemWeight(item);
   };
   let claimed = 0, total = 0;
-  topItems(recipe).forEach(n => { claimed += walk(n); total += itemWeight(n); });
+  keyedTree(topItems(recipe)).forEach(n => { claimed += walk(n); total += itemWeight(n.item); });
   const kept = rows.filter(r => own.has(r.src));
   // one decimal; the remainders are shared out so that a fully covered recipe adds up to 100
   const weights = [...kept.map(r => own.get(r.src)), Math.max(0, total - claimed)];
@@ -96,7 +108,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
     box.querySelector('select').addEventListener('change', e => {
       formRecipeId = e.target.value;
       const next = recipes.find(r => r.id === formRecipeId);
-      if(next) fill(next, new Set(topItems(next).map(n => n.id)));
+      if(next) fill(next, new Set(recipeNodes(next).filter(n => n.depth === 0).map(n => n.id)));
       else setRows(getRows().map(({ src, ...row }) => row));   // unlinked: the figures stay, as typed ones
       draw();
     });
@@ -111,7 +123,9 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
     const current = getRows();
     const rows = recipeNodes(recipe).filter(n => ids.has(n.id))
       .map(n => current.find(r => r.src === n.id) || { id: uid(), main: n.name, sub1: '', sub2: '', pct: '', src: n.id });
-    setRows(compositionFrom(recipe, rows).rows);
+    // once linked, lines typed by hand stay; the first time, the recipe lines replace what was there
+    const typed = current.some(r => r.src) ? current.filter(r => !r.src && (r.main || r.sub1 || r.sub2 || r.pct !== '')) : [];
+    setRows([...compositionFrom(recipe, rows).rows, ...typed]);
   };
   draw();
   box.onfocusin = () => {   // the recipes may arrive after the form was drawn
