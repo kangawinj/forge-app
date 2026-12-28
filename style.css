@@ -8493,7 +8493,8 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 .prl-pick input{width:auto;flex:none;margin:0;}
 .prl-pick span{flex:1;min-width:0;}
 .prl-pick .prl-part{font-weight:700;}
-.prl-pick small{flex:none;color:var(--text-dim);}
+.prl-pick small{flex:none;color:var(--text);}   /* a weight reads like its name */
+.prl-pick .prl-part + small{font-weight:700;}
 .prl-status p{margin:4px 0;font-size:13px;}
 .prl-warn{margin:8px 0;padding:10px 12px;border:1px solid #e5a54b;border-radius:8px;background:#fff7ea;font-size:13px;}
 .prl-warn ul{margin:6px 0 10px;padding-left:18px;}
