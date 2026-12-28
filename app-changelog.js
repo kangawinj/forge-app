@@ -1142,6 +1142,7 @@ export const CHANGELOG = [
   { version: "3.0.1100", date: "2026-12-28", note: "Sample Submissions: wider Composition column (table, print form and Excel) and a narrower MOQ column." },
   { version: "3.0.1101", date: "2026-12-28", note: "A new version no longer reloads the page by itself: a \"New version\" button appears (under the version number) and the user presses it when ready." },
   { version: "3.0.1102", date: "2026-12-28", note: "Reference Lists: a new Cooking Method takes its steps in the add form, before Save." },
+  { version: "3.0.1103", date: "2026-12-28", note: "A new version now needs one press of New version, not two." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

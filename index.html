@@ -779,13 +779,23 @@
       document.body.classList.add("has-update");
     };
 
+    // The notice is only for a version other than the one on screen: the old and the new service worker both report a
+    // release, and the second report used to ask for a refresh that changed nothing.
+    const running = new Promise(done => window.addEventListener("load", done))
+      .then(() => import("./app-changelog.js")).then(m => m.APP_VERSION).catch(() => null);
+    const offerVersion = async version => {
+      if (version && version !== await running) showUpdateNotice();
+    };
+
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadServiceWorkerController) showUpdateNotice();
+      if (hadServiceWorkerController) navigator.serviceWorker.controller?.postMessage("GET_VERSION");
     });
 
     // the saved copy of the app is shown first; the service worker says when a newer version has been fetched in the background
     navigator.serviceWorker.addEventListener("message", event => {
-      if (event.data && event.data.type === "UPDATE_READY") showUpdateNotice();
+      const data = event.data || {};
+      if (data.type === "UPDATE_READY") offerVersion(data.version);
+      else if (data.type === "SW_VERSION") offerVersion(data.version.replace("forge-pwa-v", ""));
     });
 
     window.addEventListener("load", () => {

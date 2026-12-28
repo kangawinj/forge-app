@@ -1,4 +1,4 @@
-const VERSION = "forge-pwa-v3.0.1102";
+const VERSION = "forge-pwa-v3.0.1103";
 
 // The app's own files (pages, scripts, styles, images) are kept on the device as one complete set, so a weak connection
 // never makes the page wait. Every time a page is opened the whole set is compared with the server in the background. A new
@@ -27,9 +27,12 @@ async function setMeta(name, value){
   if(value === null) await meta.delete("/__" + name);
   else await meta.put("/__" + name, new Response(value));
 }
-async function dropUnusedSets(alsoKeep){
-  const keep = [LIBS, META, await getMeta("active"), await getMeta("ready"), alsoKeep];
-  await Promise.all((await caches.keys()).filter(k => !keep.includes(k)).map(k => caches.delete(k)));
+async function dropUnusedSets(){
+  const keep = [LIBS, META, await getMeta("active"), await getMeta("ready")];
+  // During an update the old and the new worker run side by side: a set made minutes ago may still be filling up in the
+  // other one. Deleting it left the old files in use, so the new version needed a second refresh.
+  const filling = k => k.startsWith(SET) && Date.now() - Number(k.slice(SET.length)) < 30 * 60 * 1000;
+  await Promise.all((await caches.keys()).filter(k => !keep.includes(k) && !filling(k)).map(k => caches.delete(k)));
 }
 async function useReadySet(){
   const ready = await getMeta("ready");
@@ -103,13 +106,18 @@ function checkForNewVersion(){
     if(!active) return;
     const name = SET + Date.now();
     try{
-      await dropUnusedSets(name);
+      await dropUnusedSets();
       const known = (await (await caches.open(active)).keys()).map(r => r.url);
       if(await collect(name, active, known)){
         await setMeta("ready", name);
-        (await self.clients.matchAll({ type: "window" })).forEach(c => c.postMessage({ type: "UPDATE_READY" }));
-      }
-    }catch(e){ /* no or weak connection: keep the set in use, try again the next time a page opens */ }
+        const log = await (await caches.open(name)).match(keyFor("/app-changelog.js"), { ignoreVary: true });
+        const version = [...(log ? await log.text() : "").matchAll(/version: "([\d.]+)"/g)].pop()?.[1];
+        (await self.clients.matchAll({ type: "window" })).forEach(c => c.postMessage({ type: "UPDATE_READY", version }));
+      }else await caches.delete(name);
+    }catch(e){
+      // no or weak connection: keep the set in use, try again the next time a page opens
+      await caches.delete(name);
+    }
     await dropUnusedSets();
   })().finally(() => { checking = null; });
 }
@@ -117,7 +125,6 @@ function checkForNewVersion(){
 /* ---------- life cycle ---------- */
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
-    const name = SET + Date.now();
     const known = [], libs = await caches.open(LIBS);
     for(const k of await caches.keys()){                      // files the earlier versions of this worker saved
       if(!k.startsWith("forge-static")) continue;
@@ -129,8 +136,13 @@ self.addEventListener("install", event => {
     }
     const active = await getMeta("active");
     if(active) (await (await caches.open(active)).keys()).forEach(r => known.push(r.url));
-    try{ await collect(name, null, known); }
-    catch(e){ await caches.delete(name); throw e; }            // not complete: the worker in use stays, the browser tries again later
+    let name;
+    for(let attempt = 0; attempt < 3; attempt++){
+      name = SET + Date.now();
+      try{ await collect(name, null, known); }
+      catch(e){ await caches.delete(name); throw e; }          // not complete: the worker in use stays, the browser tries again later
+      if(await caches.has(name)) break;                        // the worker of an earlier version can delete it while it fills
+    }
     await setMeta("ready", name);
     await self.skipWaiting();
   })());
