@@ -1127,6 +1127,7 @@ export const CHANGELOG = [
   { version: "3.0.1085", date: "2026-12-28", note: "Products: \"Recipe changed\" now means only that the recipe changed. A % you change on the product is marked ปรับแต่งโดยผู้ใช้ instead." },
   { version: "3.0.1086", date: "2026-12-28", note: "Products: Copy as new moved to the right, beside Delete." },
   { version: "3.0.1087", date: "2026-12-28", note: "Products: the note for hand-adjusted figures reads \"*Ratio adjusted by user\", and the % column is starred to match." },
+  { version: "3.0.1088", date: "2026-12-28", note: "Products: an Open recipe button goes from a linked product to its recipe." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

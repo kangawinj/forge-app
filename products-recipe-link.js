@@ -88,6 +88,9 @@ export function linkStatus(product){
   return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0, adjusted: isAdjusted(current, fresh) };
 }
 
+// goes to the recipe's own page (the click is handled in products.js)
+const openButton = recipe => `<button type="button" class="btn btn-sm" data-role="open-recipe" data-recipe="${escapeHtml(recipe.id)}">Open recipe →</button>`;
+
 export function recipeLinkPanelHtml(product){
   const st = linkStatus(product);
   if(!st) return '';
@@ -96,6 +99,7 @@ export function recipeLinkPanelHtml(product){
   return `<section class="project-detail-group prl-status">
     <h3>Recipe link</h3>
     <p>${escapeHtml(st.recipe.name || 'Untitled recipe')}</p>
+    <p>${openButton(st.recipe)}</p>
     ${st.outdated ? `
     <div class="prl-warn"><b>The composition no longer matches the recipe.</b>
       <ul>${st.changes.map(c => `<li>${escapeHtml(c.name)}: ${escapeHtml(pct(c.was))} → ${escapeHtml(pct(c.now))}</li>`).join('')}${st.gone.map(g => `<li>${escapeHtml(g.main)}: no longer in the recipe</li>`).join('')}</ul>
@@ -153,6 +157,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
         ${list.map(r => `<option value="${escapeHtml(r.id)}"${r.id === formRecipeId ? ' selected' : ''}>${escapeHtml(r.name || 'Untitled recipe')}</option>`).join('')}
       </select>
       ${recipe ? `<button type="button" class="btn btn-sm${open ? ' btn-primary' : ''}" data-role="recipe-lines">${open ? 'Confirm' : 'Change lines'}</button>` : ''}
+      ${recipe ? openButton(recipe) : ''}
       ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>*Ratio adjusted by user</span>` : ''}
       </div>
       ${recipe && open ? `

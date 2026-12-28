@@ -13,6 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE } from './app-shared-render.js';
 import { exportProductsToExcel } from './products-excel.js';
+import { openRecipeFromDashboard } from './app-dashboard.js';
 import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote } from './products-recipe-link.js';
 
 export let productList = [];
@@ -657,6 +658,7 @@ export function mountProductsView(){
     document.querySelector(`[data-view-product="${CSS.escape(selectedProductId)}"]`)?.scrollIntoView({ block: 'nearest' });
   });
 
+  document.getElementById('libPage').addEventListener('click', openRecipeClicked);
   Object.keys(productFilters).forEach(k => { productFilters[k] = null; });
   wireProductFilterPanel();
   cancelEditProduct();
@@ -711,6 +713,7 @@ export function openProductDetail(p){
     </div>
   `;
   body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => { const after = updateFromRecipe(p); if(after) openProductDetail(after); });
+  body.querySelector('[data-role="open-recipe"]')?.addEventListener('click', openRecipeClicked);
   document.getElementById('productDetailModalOverlay').classList.add('open');
 }
 
@@ -753,6 +756,24 @@ function updateFromRecipe(p){
   logActivityEvent('updated', 'product', productLabel(after), []);
   if(document.getElementById('productTableBody')){ renderProductTable(); showProductSide(); }
   return after;
+}
+
+// What the open form holds, to tell whether leaving it would lose anything
+let formAsOpened = '';
+const formState = () => JSON.stringify([
+  PRODUCT_FORM_FIELD_IDS.map(id => document.getElementById(id).value),
+  compositionRowsEditing.map(r => [r.main, r.sub1, r.sub2, String(r.pct), r.src || '']),
+  allergensEditing, linkedRecipeId(), editingRmImage || '', editingIdeaMenuImage || ''
+]);
+// "Open recipe" (in the form, the side panel and the detail pop-up)
+function openRecipeClicked(e){
+  const btn = e.target.closest('[data-role="open-recipe"]');
+  if(!btn) return;
+  const form = document.getElementById('productAddForm');
+  const unsaved = form && form.style.display !== 'none' && formState() !== formAsOpened;
+  if(unsaved && !confirm('Open the recipe? Changes to this product that you have not saved will be lost.')) return;
+  closeProductDetail();
+  openRecipeFromDashboard(btn.dataset.recipe);
 }
 
 function fillProductForm(p){
@@ -833,9 +854,11 @@ function startEditProduct(p){
   document.getElementById('productFormError').textContent = '';
   document.getElementById('pf-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
   document.getElementById('pf-name').focus();
+  formAsOpened = formState();
 }
 
 function startCopyProduct(p){
+  formAsOpened = '';   // a copy is not saved anywhere yet
   setProductFormOpen(true);
   showEditProductActions(false);
   editingProductId = null;
