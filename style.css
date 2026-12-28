@@ -7435,12 +7435,14 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
   .material-table > tbody > tr:not(:has(td[colspan])) > td:nth-child(4), .material-table > tbody > tr:not(:has(td[colspan])) > td:nth-child(6), .material-table > tbody > tr:not(:has(td[colspan])) > td:nth-child(8){grid-column:1 / span 2;padding-right:8px !important;}
   .material-table > tbody > tr > td[data-label=""]{grid-column:1 / -1 !important;display:flex;gap:8px;justify-content:flex-end;}
 
-  /* products: one line each, code and name only (a tap on the line shows the rest) */
-  #productTableBody > tr:not(:has(td[colspan])){display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 4px;}
+  /* products: photo, code and name only (a tap on the row shows the rest) */
+  #productTableBody > tr:not(:has(td[colspan])){grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 12px;padding:10px 4px;}
   #productTableBody > tr > td:not([colspan]){display:none;}
-  #productTableBody > tr > td:is(:nth-child(2),:nth-child(3)):not([colspan]){display:block;}
-  #productTableBody > tr > td:nth-child(2):not([colspan]){flex:0 0 68px;}
-  #productTableBody > tr > td:nth-child(3):not([colspan]){flex:1;}
+  #productTableBody > tr > td:nth-child(-n+3):not([colspan]){display:block;}
+  #productTableBody > tr > td:nth-child(1):not([colspan]){grid-column:1;grid-row:1 / span 2;}
+  #productTableBody > tr > td:nth-child(2):not([colspan]){grid-column:2;grid-row:1;font-size:12.5px;}
+  #productTableBody > tr > td:nth-child(3):not([colspan]){grid-column:2;grid-row:2;}
+  #productTableBody .material-thumb{width:48px;height:48px;}
 
   /* Home: active projects */
   .dash-projects-table td[data-label="Project"]{grid-column:1 / -1;font-size:15px;}
