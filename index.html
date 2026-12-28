@@ -763,25 +763,29 @@
 <script>
   if ("serviceWorker" in navigator) {
     const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);
-    let reloadingForServiceWorkerUpdate = false;
+
+    // A new version never reloads the page by itself (that lost whatever was typed but not saved yet): a notice appears and
+    // the user presses it when ready. Where it sits is in style.css (.update-notice).
+    const showUpdateNotice = () => {
+      if (document.getElementById("forgeUpdateBanner")) return;
+      const bar = document.createElement("div");
+      bar.id = "forgeUpdateBanner";
+      bar.className = "update-notice";
+      bar.setAttribute("role", "status");
+      bar.innerHTML = '<span>A new version of Forge is ready.</span><button type="button" class="update-go" title="A new version of Forge is ready. Save your work, then press to refresh."><b class="ug-bar">Refresh</b><b class="ug-side">&#8635; New version</b></button><button type="button" class="update-close" aria-label="Dismiss">&times;</button>';
+      bar.querySelector(".update-go").onclick = () => window.location.reload();
+      bar.querySelector(".update-close").onclick = () => { bar.remove(); document.body.classList.remove("has-update"); };
+      document.body.appendChild(bar);
+      document.body.classList.add("has-update");
+    };
 
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadServiceWorkerController || reloadingForServiceWorkerUpdate) return;
-      reloadingForServiceWorkerUpdate = true;
-      window.location.reload();
+      if (hadServiceWorkerController) showUpdateNotice();
     });
 
     // the saved copy of the app is shown first; the service worker says when a newer version has been fetched in the background
     navigator.serviceWorker.addEventListener("message", event => {
-      if(!event.data || event.data.type !== "UPDATE_READY" || document.getElementById("forgeUpdateBanner")) return;
-      const bar = document.createElement("div");
-      bar.id = "forgeUpdateBanner";
-      bar.style.cssText = "position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:100000;background:#1f2a44;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;font:14px system-ui,sans-serif;max-width:92vw;";
-      bar.innerHTML = '<span>A new version of Forge is ready.</span><button type="button" style="background:#fff;color:#1f2a44;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer;">Refresh</button><button type="button" aria-label="Dismiss" style="background:none;color:#fff;border:0;font-size:18px;cursor:pointer;">&times;</button>';
-      const [go, close] = bar.querySelectorAll("button");
-      go.onclick = () => window.location.reload();
-      close.onclick = () => bar.remove();
-      document.body.appendChild(bar);
+      if (event.data && event.data.type === "UPDATE_READY") showUpdateNotice();
     });
 
     window.addEventListener("load", () => {

@@ -8525,3 +8525,21 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 body.preview-print-mode .dev-status-btn{height:auto !important;padding:0 !important;border:0 !important;background:none !important;}
 @media print{.dev-status-btn .lucide-icon, .dev-status-menu{display:none !important;} .dev-status-dot{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
 body.preview-print-mode .dev-status-btn .lucide-icon{display:none;}
+/* "New version" notice (index.html): a bar at the bottom; with the menu down the left it is a button under the version number */
+.update-notice{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:92vw;padding:10px 14px;border-radius:10px;background:#1f2a44;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.3);font:14px system-ui,sans-serif;}
+.update-notice button{border:0;border-radius:8px;cursor:pointer;font:inherit;}
+.update-notice b{font-weight:600;}
+.update-notice .update-go{background:#fff;color:#1f2a44;padding:6px 12px;}
+.update-notice .update-close{background:none;color:#fff;font-size:18px;}
+.update-notice .ug-side{display:none;}
+@media screen and (min-width:1101px){
+  body.in-app .update-notice{left:0;bottom:6px;transform:none;z-index:62;box-sizing:border-box;width:var(--nav-w);max-width:none;padding:0 6px;background:none;box-shadow:none;}
+  body.in-app .update-notice > span, body.in-app .update-notice .update-close, body.in-app .update-notice .ug-bar{display:none;}
+  body.in-app .update-notice .ug-side{display:inline;}
+  body.in-app .update-notice .update-go{flex:1;min-width:0;min-height:34px;padding:3px 2px;background:#ff8a35;color:#14213d;font-size:12px;line-height:1.15;}
+  body.in-app.nav-mini .update-notice .update-go{font-size:11px;}
+  body.in-app.has-update .app-footer{bottom:42px;}
+  body.in-app.has-update .top-navbar{padding-bottom:92px;}
+}
+@media print{.update-notice{display:none;}}
+body.preview-print-mode .update-notice{display:none !important;}
