@@ -8493,4 +8493,12 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 .prl-warn{margin:8px 0;padding:10px 12px;border:1px solid #e5a54b;border-radius:8px;background:#fff7ea;font-size:13px;}
 .prl-warn ul{margin:6px 0 10px;padding-left:18px;}
 .prl-ok{color:var(--text-dim);}
+.pf-composition-table tfoot td{font-weight:700;border-bottom:0;}
+.pf-composition-table #pf-compositionTotal{text-align:left;text-indent:11px;}
+@media screen and (max-width:700px){
+  .pf-composition-table > tfoot, .pf-composition-table > tfoot > tr{display:block;width:100%;}
+  .pf-composition-table > tfoot > tr{display:flex;gap:12px;}
+  .pf-composition-table > tfoot td{display:block;width:auto;padding:10px 0;border:0;}
+  .pf-composition-table > tfoot td:last-child{display:none;}
+}
 .prl-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#fff1d6;color:#8a5200;font-size:11px;font-weight:700;white-space:nowrap;}

@@ -1123,6 +1123,7 @@ export const CHANGELOG = [
   { version: "3.0.1081", date: "2026-12-28", note: "Products: the recipe link and its Update button also show in the panel beside the list." },
   { version: "3.0.1082", date: "2026-12-28", note: "Products: fix picking a recipe's parts (Rolled Pork, Batter and so on) for the composition link." },
   { version: "3.0.1083", date: "2026-12-28", note: "Products: a Confirm button folds away the recipe lines after picking them; Change lines brings them back." },
+  { version: "3.0.1084", date: "2026-12-28", note: "Products: a Sum Total row under the composition table. Figures you round by hand (63 for 62.7) no longer count as a recipe change." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

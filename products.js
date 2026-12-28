@@ -56,6 +56,12 @@ function compositionSummaryText(comp){
     })
     .join(', ');
 }
+function updateCompositionTotal(){
+  const cell = document.getElementById('pf-compositionTotal');
+  if(!cell) return;
+  const figures = compositionRowsEditing.map(r => parseFloat(r.pct)).filter(n => !Number.isNaN(n));
+  cell.textContent = figures.length ? `${Math.round(figures.reduce((a, b) => a + b, 0) * 100) / 100}%` : '-';
+}
 function renderCompositionRows(){
   const body = document.getElementById('pf-compositionRows');
   if(!body) return;
@@ -73,7 +79,13 @@ function renderCompositionRows(){
       const row = compositionRowsEditing.find(r => r.id === el.closest('tr').dataset.rowId);
       if(row) row[el.dataset.field] = el.value.trim();
     });
+    if(el.dataset.field === 'pct') el.addEventListener('input', () => {
+      const row = compositionRowsEditing.find(r => r.id === el.closest('tr').dataset.rowId);
+      if(row) row.pct = el.value.trim();
+      updateCompositionTotal();
+    });
   });
+  updateCompositionTotal();
   body.querySelectorAll('[data-role="remove-composition-row"]').forEach(btn => {
     btn.addEventListener('click', () => {
       const rowId = btn.closest('tr').dataset.rowId;
@@ -464,6 +476,7 @@ export function mountProductsView(){
             <table class="compare-table pf-composition-table">
               <thead><tr><th>Main Ingredient</th><th>Sub 1</th><th>Sub 2</th><th>%</th><th></th></tr></thead>
               <tbody id="pf-compositionRows"></tbody>
+              <tfoot><tr class="pf-comp-total"><td colspan="3">Sum Total</td><td id="pf-compositionTotal"></td><td></td></tr></tfoot>
             </table>
           </div>
           <button type="button" class="btn btn-sm add-row-btn" id="btnAddCompositionRow" style="margin-top:6px;">+ Add Row</button>

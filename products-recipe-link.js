@@ -32,7 +32,8 @@ export function recipeNodes(recipe){
 
 // The rows with their % worked out from the recipe as it is now. A row's weight leaves out the lines that are picked under it
 // (Cheese picked inside Rolled Pork: Rolled Pork is what remains). Returns the rows that still exist, and the ones that do not.
-export function compositionFrom(recipe, rows){
+export function compositionFrom(recipe, rows, decimals = 1){
+  const scale = 10 ** decimals;
   const picked = new Set(rows.map(r => r.src).filter(Boolean));
   const own = new Map();
   const walk = ({ item, key, kids }) => {   // returns the weight here and below that picked lines have claimed
@@ -45,13 +46,13 @@ export function compositionFrom(recipe, rows){
   let claimed = 0, total = 0;
   keyedTree(topItems(recipe)).forEach(n => { claimed += walk(n); total += itemWeight(n.item); });
   const kept = rows.filter(r => own.has(r.src));
-  // one decimal; the remainders are shared out so that a fully covered recipe adds up to 100
+  // the remainders are shared out so that a fully covered recipe adds up to 100
   const weights = [...kept.map(r => own.get(r.src)), Math.max(0, total - claimed)];
-  const exact = weights.map(w => total > 0 ? w / total * 1000 : 0);
+  const exact = weights.map(w => total > 0 ? w / total * 100 * scale : 0);
   const units = exact.map(Math.floor);
-  let left = total > 0 ? 1000 - units.reduce((a, b) => a + b, 0) : 0;
+  let left = total > 0 ? 100 * scale - units.reduce((a, b) => a + b, 0) : 0;
   exact.map((v, i) => [v - units[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if(left > 0){ units[i]++; left--; } });
-  return { rows: kept.map((r, i) => ({ ...r, pct: String(units[i] / 10) })), gone: rows.filter(r => r.src && !own.has(r.src)) };
+  return { rows: kept.map((r, i) => ({ ...r, pct: String(units[i] / scale) })), exact: exact.slice(0, kept.length).map(v => v / scale), gone: rows.filter(r => r.src && !own.has(r.src)) };
 }
 
 // null = not linked, or the recipes have not arrived yet
@@ -60,9 +61,14 @@ export function linkStatus(product){
   const recipe = recipes.find(r => r.id === product.recipeId);
   if(!recipe) return { recipe: null };
   const current = Array.isArray(product.composition) ? product.composition : [];
-  const fresh = compositionFrom(recipe, current);
-  const changes = fresh.rows.map(r => ({ name: r.main, was: current.find(c => c.src === r.src).pct, now: r.pct }))
-    .filter(c => c.was === '' || c.was == null || Math.abs(Number(c.was) - Number(c.now)) >= 0.05);
+  // A figure typed with fewer decimals is a rounding, not a change: 63 still stands for 62.7
+  const blank = v => v === '' || v == null;
+  const places = v => (String(v).split('.')[1] || '').length;
+  const typed = current.filter(c => c.src && !blank(c.pct));
+  const fresh = compositionFrom(recipe, current, typed.length ? Math.min(1, Math.max(...typed.map(c => places(c.pct)))) : 1);
+  const compared = fresh.rows.map((r, i) => ({ name: r.main, was: current.find(c => c.src === r.src).pct, now: r.pct, exact: fresh.exact[i] }));
+  const moved = compared.some(c => blank(c.was) || !(Math.abs(Number(c.was) - c.exact) < 10 ** -places(c.was)));
+  const changes = moved ? compared.filter(c => blank(c.was) || Number(c.was) !== Number(c.now)) : [];
   // updated composition: rows typed by hand stay, rows whose recipe line is gone are dropped
   const rows = current.flatMap(c => !c.src ? [c] : fresh.rows.filter(r => r.src === c.src));
   return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0 };
