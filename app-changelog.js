@@ -1136,6 +1136,7 @@ export const CHANGELOG = [
   { version: "3.0.1094", date: "2026-12-28", note: "Products: double-click a row to edit it." },
   { version: "3.0.1095", date: "2026-12-28", note: "Products: codes are now PL<year>-<number> (PL26-01), starting again each year; an admin button on the Product List changes the old PD codes." },
   { version: "3.0.1096", date: "2026-12-28", note: "Recipes: the Cooking Guideline boxes are only as tall as their text." },
+  { version: "3.0.1097", date: "2026-12-28", note: "Products: a recipe line picked under another picked line now goes into Sub 1 / Sub 2." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

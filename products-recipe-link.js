@@ -1,7 +1,8 @@
 // A product's Composition can be linked to a recipe. Each linked row remembers the recipe line it came from (row.src), that
 // line's share of the recipe at the time (row.base) and the % filled in from it (row.auto). "Recipe changed" means the share in
 // the recipe is no longer row.base; a % that is no longer row.auto was adjusted by the user. Nothing changes until Update is
-// pressed, because Sample Submissions read the composition from the product.
+// pressed, because Sample Submissions read the composition from the product. A line picked under another picked line is its
+// sub-ingredient: it goes in Sub 1 / Sub 2, and row.level says which of the three name boxes holds the line's own name.
 import { escapeHtml, uid, recipes, recipesLoaded } from './app.js';
 import { itemWeight } from './recipes-data.js';
 
@@ -34,17 +35,49 @@ export function recipeNodes(recipe){
 const blank = v => v === '' || v == null;
 const differs = (a, b) => blank(a) !== blank(b) || (!blank(a) && Math.abs(Number(a) - Number(b)) >= 0.001);
 
+const NAME_FIELDS = ['main', 'sub1', 'sub2'];
+
+// Puts each linked row's name in the column that matches how it sits under the other picked lines, behind their names
+export function nestRows(recipe, rows){
+  const bySrc = new Map(rows.filter(r => r.src).map(r => [r.src, r]));
+  const moved = new Map();
+  const walk = (nodes, above) => nodes.forEach(({ key, kids }) => {
+    const row = bySrc.get(key);
+    let path = above;
+    if(row){
+      const level = row.level || 0;
+      const name = row[NAME_FIELDS[level]];
+      const names = [...above.slice(0, 2), name];
+      const byHand = !level && (row.sub1 || row.sub2);   // the user filled the sub columns themselves: left as it is
+      if(!byHand && (level || above.length)) moved.set(row, { ...row, main: names[0], sub1: names[1] || '', sub2: names[2] || '', level: names.length - 1 });
+      path = [...above, name];
+    }
+    walk(kids, path);
+  });
+  walk(keyedTree(topItems(recipe)), []);
+  return rows.map(r => moved.get(r) || r);
+}
+
+// Columns sorted out, and a line that is now wholly listed by its sub-ingredients loses its (0) figure
+function tidyRows(recipe, rows){
+  const fresh = new Map(compositionFrom(recipe, rows).rows.map(f => [f.src, f]));
+  return nestRows(recipe, rows).map(r => fresh.get(r.src)?.pct === '' && r.pct === r.auto ? { ...r, pct: '', auto: '' } : r);
+}
+
+const rowName = r => [r.main, r.sub1, r.sub2].filter(Boolean).join(' > ');
+
 // The rows with their % worked out from the recipe as it is now. A row's weight leaves out the lines that are picked under it
 // (Cheese picked inside Rolled Pork: Rolled Pork is what remains). Returns the rows that still exist, and the ones that do not.
 export function compositionFrom(recipe, rows){
   const scale = 10;   // one decimal
   const picked = new Set(rows.map(r => r.src).filter(Boolean));
-  const own = new Map(), gross = new Map();
+  const own = new Map(), gross = new Map(), covered = new Set();
   const walk = ({ item, key, kids }) => {   // returns the weight here and below that picked lines have claimed
     let claimed = 0;
     kids.forEach(k => { claimed += walk(k); });
     if(!picked.has(key)) return claimed;
     own.set(key, Math.max(0, itemWeight(item) - claimed));
+    if(claimed > 0 && itemWeight(item) - claimed <= 1e-9) covered.add(key);   // all of it is listed line by line underneath
     gross.set(key, itemWeight(item));
     return itemWeight(item);
   };
@@ -59,7 +92,7 @@ export function compositionFrom(recipe, rows){
   exact.map((v, i) => [v - units[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if(left > 0){ units[i]++; left--; } });
   return {
     rows: kept.map((r, i) => {
-      const pct = String(units[i] / scale);
+      const pct = covered.has(r.src) ? '' : String(units[i] / scale);
       return { ...r, pct, auto: pct, base: total > 0 ? Math.round(gross.get(r.src) / total * 100000) / 1000 : 0 };
     }),
     gone: rows.filter(r => r.src && !own.has(r.src))
@@ -82,7 +115,7 @@ export function linkStatus(product){
   const fresh = compositionFrom(recipe, current);
   const old = r => current.find(c => c.src === r.src);
   const moved = fresh.rows.some(r => old(r).base != null && Math.abs(r.base - old(r).base) >= 0.05);
-  const changes = moved ? fresh.rows.map(r => ({ name: r.main, was: old(r).pct, now: r.pct })).filter(c => differs(c.was, c.now)) : [];
+  const changes = moved ? fresh.rows.map(r => ({ name: rowName(r), was: old(r).pct, now: r.pct })).filter(c => differs(c.was, c.now)) : [];
   // updated composition: rows typed by hand stay, rows whose recipe line is gone are dropped
   const rows = current.flatMap(c => !c.src ? [c] : fresh.rows.filter(r => r.src === c.src));
   return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0, adjusted: isAdjusted(current, fresh) };
@@ -102,7 +135,7 @@ export function recipeLinkPanelHtml(product){
     <p>${openButton(st.recipe)}</p>
     ${st.outdated ? `
     <div class="prl-warn"><b>The composition no longer matches the recipe.</b>
-      <ul>${st.changes.map(c => `<li>${escapeHtml(c.name)}: ${escapeHtml(pct(c.was))} → ${escapeHtml(pct(c.now))}</li>`).join('')}${st.gone.map(g => `<li>${escapeHtml(g.main)}: no longer in the recipe</li>`).join('')}</ul>
+      <ul>${st.changes.map(c => `<li>${escapeHtml(c.name)}: ${escapeHtml(pct(c.was))} → ${escapeHtml(pct(c.now))}</li>`).join('')}${st.gone.map(g => `<li>${escapeHtml(rowName(g))}: no longer in the recipe</li>`).join('')}</ul>
       <button type="button" class="btn btn-primary btn-sm" data-role="recipe-update">Update composition</button>
     </div>` : (product.composition || []).some?.(c => c.src) ? (st.adjusted ? '<p><span class="prl-adjusted">*Ratio adjusted by user</span></p>' : '<p class="prl-ok">Matches the recipe.</p>') : '<p class="prl-ok">No composition line is linked. Tick recipe lines in Edit.</p>'}
   </section>`;
@@ -128,6 +161,7 @@ export function completeLinkRows(rows){
     const row = rows.find(r => r.src === f.src);
     if(row.base == null) Object.assign(row, { base: f.base, auto: f.auto });
   });
+  nestRows(recipe, rows).forEach((n, i) => { if(rows[i].level) Object.assign(rows[i], n); });   // a renamed line renames it above its sub-lines too
 }
 const formAdjusted = rows => !!formRecipe() && isAdjusted(rows, compositionFrom(formRecipe(), rows));
 export function refreshAdjustedNote(rows){
@@ -165,12 +199,14 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
       ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>*Ratio adjusted by user</span>` : ''}
       </div>
       ${recipe && open ? `
-      <p class="prl-hint">Tick the recipe lines that each make one composition line. A line's % leaves out the lines ticked under it. Rename them in the table below.</p>
+      <p class="prl-hint">Tick the recipe lines that each make one composition line. A line ticked under another goes into Sub 1 / Sub 2, and its % is taken out of the line above. Rename them in the table below.</p>
       <div class="prl-pick">${recipeNodes(recipe).map(n => `<label style="padding-left:${8 + n.depth * 20}px"><input type="checkbox" data-node="${escapeHtml(n.id)}"${picked.has(n.id) ? ' checked' : ''}><span class="${n.isPart ? 'prl-part' : ''}">${escapeHtml(n.name)}</span><small>${+n.weight.toFixed(2)} g</small></label>`).join('')}</div>` : ''}`;
     refreshAdjustedNote(getRows());
     box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => {
-      if(open) before = null;   // Confirm: keep what is there now
-      else remember();
+      if(open){   // Confirm: keep what is there now
+        if(recipe) setRows(tidyRows(recipe, getRows()));
+        before = null;
+      } else remember();
       open = !open;
       draw();
     });
@@ -206,7 +242,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
       .map(n => current.find(r => r.src === n.id) || { id: uid(), main: n.name, sub1: '', sub2: '', pct: '', src: n.id });
     // once linked, lines typed by hand stay; the first time, the recipe lines replace what was there
     const typed = current.some(r => r.src) ? current.filter(r => !r.src && (r.main || r.sub1 || r.sub2 || r.pct !== '')) : [];
-    setRows([...compositionFrom(recipe, rows).rows, ...typed]);
+    setRows([...nestRows(recipe, compositionFrom(recipe, rows).rows), ...typed]);
   };
   draw();
   box.onfocusin = () => {   // the recipes may arrive after the form was drawn

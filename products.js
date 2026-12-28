@@ -42,15 +42,18 @@ function blankCompositionRow(){
 // pre-checklist/table values.
 function getComposition(comp){
   if(Array.isArray(comp)){
-    return comp.length ? comp.map(r => ({ id: r?.id || uid(), main: r?.main || '', sub1: r?.sub1 || '', sub2: r?.sub2 || '', pct: r?.pct ?? '', ...(r?.src ? { src: r.src, ...(r.base != null ? { base: r.base, auto: r.auto } : {}) } : {}) })) : [blankCompositionRow()];
+    return comp.length ? comp.map(r => ({ id: r?.id || uid(), main: r?.main || '', sub1: r?.sub1 || '', sub2: r?.sub2 || '', pct: r?.pct ?? '', ...(r?.src ? { src: r.src, ...(r.level ? { level: r.level } : {}), ...(r.base != null ? { base: r.base, auto: r.auto } : {}) } : {}) })) : [blankCompositionRow()];
   }
   if(typeof comp === 'string' && comp.trim()) return [{ id: uid(), main: comp, sub1: '', sub2: '', pct: '' }];
   return [blankCompositionRow()];
 }
 // Plain-text summary for the read-only detail modal.
+const compositionPath = r => [r.main, r.sub1, r.sub2].filter(Boolean);
 function compositionSummaryText(comp){
   return getComposition(comp)
     .filter(r => r.main || r.sub1 || r.sub2 || r.pct !== '')
+    // a line that is wholly listed by its sub-ingredients is not named on its own as well
+    .filter((r, _, all) => r.pct !== '' || !all.some(o => compositionPath(o).length > compositionPath(r).length && compositionPath(r).every((n, i) => compositionPath(o)[i] === n)))
     .map(r => {
       const name = [r.main, r.sub1, r.sub2].filter(Boolean).join(' > ');
       return (r.pct !== '' && r.pct != null) ? `${name} ${r.pct}%` : name;
@@ -673,7 +676,7 @@ export function mountProductsView(){
       cookingInstruction: document.getElementById('pf-cookingInstruction').value.trim(),
       composition: compositionRowsEditing
         .filter(r => r.main || r.sub1 || r.sub2 || r.pct !== '')
-        .map(r => ({ main: r.main, sub1: r.sub1, sub2: r.sub2, pct: r.pct, ...(r.src && linkedRecipeId() ? { src: r.src, ...(r.base != null ? { base: r.base, auto: r.auto } : {}) } : {}) })),
+        .map(r => ({ main: r.main, sub1: r.sub1, sub2: r.sub2, pct: r.pct, ...(r.src && linkedRecipeId() ? { src: r.src, ...(r.level ? { level: r.level } : {}), ...(r.base != null ? { base: r.base, auto: r.auto } : {}) } : {}) })),
       recipeId: linkedRecipeId(),
       allergens: allergensEditing.join(', '),
       processedArea: document.getElementById('pf-processedArea').value.trim(),
