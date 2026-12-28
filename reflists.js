@@ -119,6 +119,7 @@ export function mountRefListsView(){
       <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
         <input type="text" id="refListNewInput" placeholder="Add a new entry...">
         <span class="reflist-code-preview" id="refListCodePreview" style="display:none;">Code: <b id="refListCodePreviewValue">—</b></span>
+        <div class="reflist-new-steps" id="refListNewSteps" style="display:none;"></div>
         <button type="button" class="btn btn-primary btn-sm" id="simpleNewSave">Save</button>
         <button type="button" class="btn btn-sm" id="simpleNewCancel">Cancel</button>
       </div>
@@ -214,11 +215,47 @@ export function mountRefListsView(){
     refListSearch = e.target.value;
     renderRefListItems();
   });
+  // Cooking Method: its steps can be typed in the add form, before Save. The boxes themselves hold the text.
+  const newStepsBox = document.getElementById('refListNewSteps');
+  const newStepValues = () => [...newStepsBox.querySelectorAll('.reflist-new-step-input')].map(i => i.value);
+  const drawNewSteps = (values, focusIdx) => {
+    newStepsBox.innerHTML = `<label class="reflist-locations-label">Steps (optional)</label>${trialStringListHtml(values, true, 'reflist-new-step-input', 'new-method-step', 'e.g. Deep fry 170°C, 5 min')}`;
+    if(focusIdx !== undefined) newStepsBox.querySelectorAll('.reflist-new-step-input')[focusIdx]?.focus();
+  };
+  const showNewSteps = open => {
+    const show = open && refListActiveTab === 'cookingMethods';
+    newStepsBox.style.display = show ? '' : 'none';
+    document.getElementById('refListSimpleFields').classList.toggle('has-steps', show);
+    if(show) drawNewSteps(['']);
+    else newStepsBox.innerHTML = '';
+  };
+  const addStepRow = () => { const values = [...newStepValues(), '']; drawNewSteps(values, values.length - 1); };
+  newStepsBox.addEventListener('click', e => {
+    if(e.target.closest('[data-role="add-new-method-step"]')){ addStepRow(); return; }
+    const remove = e.target.closest('[data-role="remove-new-method-step"]');
+    if(!remove) return;
+    const values = newStepValues();
+    values.splice(Number(remove.dataset.idx), 1);
+    drawNewSteps(values);
+  });
+  newStepsBox.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' || !e.target.matches('.reflist-new-step-input')) return;
+    e.preventDefault();   // Enter moves on to the next step, it does not save
+    const boxes = [...newStepsBox.querySelectorAll('.reflist-new-step-input')];
+    const next = boxes[boxes.indexOf(e.target) + 1];
+    if(next) next.focus();
+    else if(e.target.value.trim()) addStepRow();
+  });
   const addNewEntry = () => {
     const input = document.getElementById('refListNewInput');
     const countryInput = document.getElementById('refListNewCountryInput');
     let extra = {};
-    if(refListActiveTab === 'customers'){
+    if(refListActiveTab === 'cookingMethods'){
+      const name = input.value.trim();
+      if(!name){ alert('Please enter the cooking method name.'); input.focus(); return; }
+      if(metaLists.cookingMethods.some(m => metaItemName(m) === name)){ alert(`"${name}" is already in the Cooking Method list.`); input.focus(); return; }
+      extra = { steps: newStepValues().map(v => v.trim()).filter(Boolean) };
+    }else if(refListActiveTab === 'customers'){
       const country = countryInput.value.trim();
       if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
         alert(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
@@ -284,6 +321,7 @@ export function mountRefListsView(){
     document.getElementById('refListContactFields').style.display = isContactsTab && open ? '' : 'none';
     document.getElementById('refListSimpleFields').style.display = !isContactsTab && open ? '' : 'none';
     document.getElementById('btnRefListAdd').style.display = open ? 'none' : '';
+    showNewSteps(open);
     if(open) document.getElementById(isContactsTab ? 'contactNewFirstName' : 'refListNewInput').focus();
   };
   document.getElementById('btnRefListAdd').addEventListener('click', () => setContactAddOpen(true));
@@ -413,8 +451,13 @@ export function mountRefListsView(){
     }
   });
   document.getElementById('refListNewInput').addEventListener('keydown', e => {
-    if(e.key === 'Enter'){ e.preventDefault(); addNewEntry(); }
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    const firstStep = newStepsBox.querySelector('.reflist-new-step-input');
+    if(firstStep && !firstStep.value) firstStep.focus();   // steps still to be typed: Enter goes to them first
+    else addNewEntry();
   });
+  if(contactAddOpen) showNewSteps(true);   // the page was redrawn while the form was open
   document.getElementById('refListNewCountryInput').addEventListener('keydown', e => {
     if(e.key === 'Enter'){ e.preventDefault(); addNewEntry(); }
   });

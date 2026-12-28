@@ -3185,6 +3185,9 @@
   .reflist-tab-btn.active{background:var(--primary);color:#fff;}
   .reflist-add-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
   .reflist-add-row input{flex:1;}
+  /* Cooking Method: the steps sit on their own lines between the name and Save / Cancel */
+  .reflist-new-steps{flex-basis:100%;min-width:0;}
+  .reflist-add-row.has-steps #simpleNewSave{margin-left:auto;}
   /* Product type codes are always computed, never typed — this preview (and
      the matching badge on each row below) is the only place the code shows,
      so it stays visibly in sync with whatever name is currently typed. */
