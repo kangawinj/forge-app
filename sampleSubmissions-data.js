@@ -5,7 +5,7 @@
 // file's own top-of-file comment for the overall file split.
 import {
   uid, currentUser, sampleSubmissionsCol, productList, db,
-  sampleSubmissionCountersCol, projects, bangkokMonthStr, compositionSummaryText
+  sampleSubmissionCountersCol, projects, bangkokMonthStr, compositionSummaryText, metaLists, metaItemName
 } from './app.js';
 import {
   setDoc, doc, runTransaction, getDoc
@@ -116,10 +116,27 @@ export function duplicateSubmission(s){
   copy.samples.forEach(row => { row.id = uid(); answers.forEach(k => { row[k] = ''; }); });
   return copy;
 }
+// Project Lead and Coordinator read "First Last (Nickname)", from the Contact Directory. A name saved earlier (usually the
+// nickname) is matched to its contact; one that matches nobody, or two different people, stays as it was typed.
+export function contactPersonLabel(c){
+  const full = [c.firstName, c.lastName].map(x => String(x || '').trim()).filter(Boolean).join(' ');
+  if(!full) return metaItemName(c);
+  const nick = String(c.nickname || '').trim();
+  return nick && nick.toLowerCase() !== full.toLowerCase() ? `${full} (${nick})` : full;
+}
+export function fullPersonName(value){
+  const want = String(value || '').trim().toLowerCase();
+  if(!want) return value || '';
+  const found = new Set((metaLists.salesReps || []).filter(c => [contactPersonLabel(c), metaItemName(c), c.nickname, [c.firstName, c.lastName].filter(Boolean).join(' ')]
+    .some(x => String(x || '').trim().toLowerCase() === want)).map(contactPersonLabel));
+  return found.size === 1 ? [...found][0] : value;
+}
 export function migrateSubmission(s){
   return {
     ...s,
     docDate: s.docDate || s.preparedByDate || '',   // the Doc. Date is now the Date under Prepared by (Acknowledgement)
+    projectLead: fullPersonName(s.projectLead),
+    coordinator: fullPersonName(s.coordinator),
     docs: normalizeDocs(s.docs),
     samples: Array.isArray(s.samples) ? s.samples.map(row => ({ ...blankSample(), ...row })) : []
   };

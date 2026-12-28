@@ -14,7 +14,7 @@ import {
   SUBMISSION_DECISION_OPTIONS, SUBMISSION_DEV_STATUS_OPTIONS, submissionLabel, sampleIdFor,
   backfillSampleSeqs, blankSample, blankDocs, normalizeDocs, blankSubmission, migrateSubmission,
   saveSubmissionToCloud, scheduleSubmissionSave, issueSubmissionFormNo,
-  duplicateSubmission, linkedProduct, sampleProductName, productPickerLabel, fuzzyProductMatches,
+  duplicateSubmission, contactPersonLabel, fullPersonName, linkedProduct, sampleProductName, productPickerLabel, fuzzyProductMatches,
   getSharedProductSuggestBox, closeProductSuggestBox, allProductMatches, toNum, computeQuantitySummary,
   computeFollowUpSummary, overallAvg, needsRenumber, planRenumber, applyRenumber, sampleSpec, formatMoney, moneyNumber
 } from './sampleSubmissions-data.js';
@@ -480,8 +480,9 @@ export function renderSubmissionsList(){
             ${headerField('Customer', 'customer', null, 'customerDatalist')}
             ${headerField('Destination', 'destination', null, 'destinationDatalist')}
             ${headerField('Present. Date', 'presentDate', 'date')}
-            ${headerField('Project Lead', 'projectLead', null, 'salesRepDatalist')}
-            ${headerField('Coordinator', 'coordinator', null, 'salesRepDatalist')}
+            ${headerField('Project Lead', 'projectLead', null, 'ssubPersonList')}
+            ${headerField('Coordinator', 'coordinator', null, 'ssubPersonList')}
+            <datalist id="ssubPersonList">${[...new Set((metaLists.salesReps || []).map(contactPersonLabel))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
             <div style="grid-column:4;">${headerField('Expected Receipt', 'expectedReceipt', 'date')}</div>
             <div style="grid-column:span 2;">${headerField('Samples Delivery Company', 'deliveryCompany', null, 'customerDatalist')}</div>
             <div class="field" style="grid-column:span 2;margin-bottom:0;">
@@ -694,6 +695,7 @@ export function renderSubmissionsList(){
       block.querySelectorAll('.ssub-field').forEach(el => {
         el.addEventListener('change', () => {
           s[el.dataset.field] = el.value.trim();
+          if(el.dataset.field === 'projectLead' || el.dataset.field === 'coordinator') el.value = s[el.dataset.field] = fullPersonName(s[el.dataset.field]);
           if(el.dataset.field === 'shipperName' || el.dataset.field === 'shipperAddress') rememberShipper(s);
           // Picking a Customer from the Company Directory fills Destination with its country (still editable afterwards); a company
           // with no country, or a name not in the directory, leaves it alone

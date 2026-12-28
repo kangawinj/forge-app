@@ -7,7 +7,7 @@
 // row), not something that reads well squeezed into one cell per
 // submission the way Comment/Improvement text summaries do elsewhere.
 import { datedFileName } from './file-names.js';
-import { sampleProductName, sampleIdFor, linkedProduct, sampleSpec, moneyNumber } from './sampleSubmissions-data.js';
+import { sampleProductName, sampleIdFor, linkedProduct, sampleSpec, moneyNumber, fullPersonName } from './sampleSubmissions-data.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -137,9 +137,9 @@ export async function exportSampleSubmissionsToExcel(submissions){
   addHeaderRow(wsSub, SUBMISSION_COLUMNS);
   sorted.forEach(s => {
     const row = wsSub.addRow([
-      s.formNo || '', s.docDate || '', s.customer || '', s.projectLead || '',
+      s.formNo || '', s.docDate || '', s.customer || '', fullPersonName(s.projectLead),
       s.destination || '', [s.deliveryCompany, s.deliveryLocation].filter(Boolean).join(' — '), s.courier || '', s.trackingNo || '',
-      s.expectedReceipt || '', s.coordinator || '', s.shipmentStorage || '', s.purpose || '',
+      s.expectedReceipt || '', fullPersonName(s.coordinator), s.shipmentStorage || '', s.purpose || '',
       s.presentDate || '', s.receiver || '', s.handling || '', s.status || '',
       docsText(s.docs), s.feedbackOwner || '', s.feedbackDue || '', s.nextReview || '', s.notes || '',
       personDateText(s.preparedByName, s.docDate || s.preparedByDate), personDateText(s.receivedByName, s.receivedByDate),
