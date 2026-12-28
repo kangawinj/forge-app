@@ -8382,3 +8382,7 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 
 /* New sits on its own row under the list's title */
 .ssub-side > .ssub-side-new{flex:none;justify-content:center;margin:0 12px;}
+
+/* narrow screens: the same two buttons, at the right end of the submission's header */
+@media screen{.part-header > .ssub-head-actions{display:flex;align-items:center;gap:8px;margin-left:auto;}}
+.part-header .ssub-more > .btn{width:40px;padding:0;}

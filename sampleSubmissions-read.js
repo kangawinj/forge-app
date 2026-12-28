@@ -39,16 +39,12 @@ export function sideListHtml(list, { selectedId, editingId, search }){
 }
 
 /* ---------- the chosen submission ---------- */
-export function readHeaderHtml(ms, { isEditing, shipOn }){
+// Edit (Save to Drive while editing) with everything else in the ... menu; used by the wide and the narrow header alike
+export function headActionsHtml({ isEditing, shipOn, size = '' }){
   return `
-    <div class="ssub-head">
-      <div class="ssub-head-name">
-        <h2>${escapeHtml(ms.customer || 'No customer yet')}</h2>
-        <div>${escapeHtml(ms.formNo || 'Form No. is assigned automatically')}${isEditing ? '<span class="ssub-editing">Editing</span>' : ''}</div>
-      </div>
       <div class="ssub-head-actions">
         <div class="ssub-more">
-          <button type="button" class="btn" data-role="more" aria-label="More" aria-haspopup="menu" aria-expanded="false" title="More">${icon('ellipsis', 18)}</button>
+          <button type="button" class="btn${size}" data-role="more" aria-label="More" aria-haspopup="menu" aria-expanded="false" title="More">${icon('ellipsis', 18)}</button>
           <div class="ssub-more-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-role="print-submission">${icon('printer', 15)} Print</button>
             <button type="button" role="menuitem" data-role="duplicate-submission" title="Make a new submission with the same content">${icon('copy', 15)} Duplicate</button>
@@ -60,9 +56,18 @@ export function readHeaderHtml(ms, { isEditing, shipOn }){
           </div>
         </div>
         ${isEditing
-          ? '<button type="button" class="btn btn-primary" data-role="save-submission" title="Save in Forge and write the submission\'s Excel file into the Drive folder on this computer">Save to Drive</button>'
-          : '<button type="button" class="btn btn-primary" data-role="edit-submission">Edit</button>'}
+          ? `<button type="button" class="btn btn-primary${size}" data-role="save-submission" title="Save in Forge and write the submission's Excel file into the Drive folder on this computer">Save to Drive</button>`
+          : `<button type="button" class="btn btn-primary${size}" data-role="edit-submission">Edit</button>`}
+      </div>`;
+}
+export function readHeaderHtml(ms, { isEditing, shipOn }){
+  return `
+    <div class="ssub-head">
+      <div class="ssub-head-name">
+        <h2>${escapeHtml(ms.customer || 'No customer yet')}</h2>
+        <div>${escapeHtml(ms.formNo || 'Form No. is assigned automatically')}${isEditing ? '<span class="ssub-editing">Editing</span>' : ''}</div>
       </div>
+      ${headActionsHtml({ isEditing, shipOn })}
     </div>`;
 }
 export function wireMoreMenu(block){

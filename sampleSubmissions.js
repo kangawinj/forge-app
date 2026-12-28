@@ -24,7 +24,7 @@ import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-d
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
 import { refreshHomeAlerts } from './home-alerts.js';
-import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, wireMoreMenu } from './sampleSubmissions-read.js';
+import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, headActionsHtml, wireMoreMenu } from './sampleSubmissions-read.js';
 
 let submissions = [];
 let submissionExpandedIds = new Set();
@@ -455,15 +455,7 @@ export function renderSubmissionsList(){
           <button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this submission">${icon('chevron-right')}</button>
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
           <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
-          ${isEditing ? `<button class="btn btn-sm" data-role="save-submission" title="Save in Forge and write the submission's Excel file into the Drive folder on this computer">${icon('save')} Save to Drive</button>` : `<button class="btn btn-sm" data-role="edit-submission">${icon('pencil')} Edit</button>`}
-          <button class="btn btn-sm" data-role="duplicate-submission" title="Make a new submission with the same content">${icon('copy')} Duplicate</button>
-          <button class="btn btn-sm" data-role="print-submission">${icon('printer')} Print</button>
-          <button class="btn btn-sm" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 14)} Excel</button>
-          ${shipOn ? `
-          <button class="btn btn-sm" data-role="ship-doc" data-kind="packing" title="Packing List for this shipment">${icon('clipboard-check')} Packing List</button>
-          <button class="btn btn-sm" data-role="ship-doc" data-kind="invoice" title="Sample Invoice (proforma, no commercial value) for customs">${icon('clipboard-check')} Sample Invoice</button>
-          ` : ''}
-          ${isEditing ? `<button class="btn btn-sm btn-danger" data-role="delete-submission">${icon('x')} Delete</button>` : ''}
+          ${headActionsHtml({ isEditing, shipOn, size: ' btn-sm' })}
         </div>`;
     const samplesTable = `
           <div class="ssub-samples-wrap${samplesFullId === s.id ? ' ssub-full' : ''}">
