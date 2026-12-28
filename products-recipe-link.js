@@ -58,44 +58,46 @@ export function nestRows(recipe, rows){
   return rows.map(r => moved.get(r) || r);
 }
 
-// Columns sorted out, and a line that is now wholly listed by its sub-ingredients loses its (0) figure
+// Columns sorted out, and the figures the user has not changed worked out again
 function tidyRows(recipe, rows){
   const fresh = new Map(compositionFrom(recipe, rows).rows.map(f => [f.src, f]));
-  return nestRows(recipe, rows).map(r => fresh.get(r.src)?.pct === '' && r.pct === r.auto ? { ...r, pct: '', auto: '' } : r);
+  return nestRows(recipe, rows).map(r => {
+    const f = fresh.get(r.src);
+    return f && r.pct === r.auto ? { ...r, pct: f.pct, auto: f.pct, base: f.base } : r;
+  });
 }
 
 const rowName = r => [r.main, r.sub1, r.sub2].filter(Boolean).join(' > ');
 
-// The rows with their % worked out from the recipe as it is now. A row's weight leaves out the lines that are picked under it
-// (Cheese picked inside Rolled Pork: Rolled Pork is what remains). Returns the rows that still exist, and the ones that do not.
+// The rows with their % worked out from the recipe as it is now. A line's % is all of it; the lines picked under it are part
+// of that figure, not added to it. Returns the rows that still exist, and the ones that do not.
 export function compositionFrom(recipe, rows){
   const scale = 10;   // one decimal
   const picked = new Set(rows.map(r => r.src).filter(Boolean));
-  const own = new Map(), gross = new Map(), covered = new Set();
-  const walk = ({ item, key, kids }) => {   // returns the weight here and below that picked lines have claimed
-    let claimed = 0;
-    kids.forEach(k => { claimed += walk(k); });
-    if(!picked.has(key)) return claimed;
-    own.set(key, Math.max(0, itemWeight(item) - claimed));
-    if(claimed > 0 && itemWeight(item) - claimed <= 1e-9) covered.add(key);   // all of it is listed line by line underneath
-    gross.set(key, itemWeight(item));
-    return itemWeight(item);
+  // the picked lines as a tree of their own: each with the picked lines nearest below it
+  const walk = ({ item, key, kids }) => {
+    const below = kids.flatMap(walk);
+    return picked.has(key) ? [{ key, weight: itemWeight(item), below }] : below;
   };
-  let claimed = 0, total = 0;
-  keyedTree(topItems(recipe)).forEach(n => { claimed += walk(n); total += itemWeight(n.item); });
-  const kept = rows.filter(r => own.has(r.src));
-  // the remainders are shared out so that a fully covered recipe adds up to 100
-  const weights = [...kept.map(r => own.get(r.src)), Math.max(0, total - claimed)];
-  const exact = weights.map(w => total > 0 ? w / total * 100 * scale : 0);
-  const units = exact.map(Math.floor);
-  let left = total > 0 ? 100 * scale - units.reduce((a, b) => a + b, 0) : 0;
-  exact.map((v, i) => [v - units[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if(left > 0){ units[i]++; left--; } });
+  const tree = keyedTree(topItems(recipe));
+  const total = tree.reduce((sum, n) => sum + itemWeight(n.item), 0);
+  const units = new Map(), gross = new Map();
+  // a figure (in tenths of a %) is shared out among the lines under it and what is not listed, so every level adds up
+  const share = (nodes, amount, weight) => {
+    const parts = [...nodes.map(n => n.weight), Math.max(0, weight - nodes.reduce((sum, n) => sum + n.weight, 0))];
+    const exact = parts.map(w => weight > 0 ? w / weight * amount : 0);
+    const out = exact.map(Math.floor);
+    let left = weight > 0 ? amount - out.reduce((x, y) => x + y, 0) : 0;
+    exact.map((v, i) => [v - out[i], i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).forEach(([, i]) => { if(left > 0){ out[i]++; left--; } });
+    nodes.forEach((n, i) => { units.set(n.key, out[i]); gross.set(n.key, n.weight); share(n.below, out[i], n.weight); });
+  };
+  share(tree.flatMap(walk), 100 * scale, total);
   return {
-    rows: kept.map((r, i) => {
-      const pct = covered.has(r.src) ? '' : String(units[i] / scale);
+    rows: rows.filter(r => units.has(r.src)).map(r => {
+      const pct = String(units.get(r.src) / scale);
       return { ...r, pct, auto: pct, base: total > 0 ? Math.round(gross.get(r.src) / total * 100000) / 1000 : 0 };
     }),
-    gone: rows.filter(r => r.src && !own.has(r.src))
+    gone: rows.filter(r => r.src && !units.has(r.src))
   };
 }
 
@@ -117,7 +119,7 @@ export function linkStatus(product){
   const moved = fresh.rows.some(r => old(r).base != null && Math.abs(r.base - old(r).base) >= 0.05);
   const changes = moved ? fresh.rows.map(r => ({ name: rowName(r), was: old(r).pct, now: r.pct })).filter(c => differs(c.was, c.now)) : [];
   // updated composition: rows typed by hand stay, rows whose recipe line is gone are dropped
-  const rows = current.flatMap(c => !c.src ? [c] : fresh.rows.filter(r => r.src === c.src));
+  const rows = nestRows(recipe, current.flatMap(c => !c.src ? [c] : fresh.rows.filter(r => r.src === c.src)));
   return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0, adjusted: isAdjusted(current, fresh) };
 }
 
@@ -199,7 +201,7 @@ export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
       ${recipe ? `<span class="prl-adjusted"${formAdjusted(getRows()) ? '' : ' hidden'}>*Ratio adjusted by user</span>` : ''}
       </div>
       ${recipe && open ? `
-      <p class="prl-hint">Tick the recipe lines that each make one composition line. A line ticked under another goes into Sub 1 / Sub 2, and its % is taken out of the line above. Rename them in the table below.</p>
+      <p class="prl-hint">Tick the recipe lines that each make one composition line. A line ticked under another goes into Sub 1 / Sub 2; the line above keeps its full % and Sum Total counts it once. Rename them in the table below.</p>
       <div class="prl-pick">${recipeNodes(recipe).map(n => `<label style="padding-left:${8 + n.depth * 20}px"><input type="checkbox" data-node="${escapeHtml(n.id)}"${picked.has(n.id) ? ' checked' : ''}><span class="${n.isPart ? 'prl-part' : ''}">${escapeHtml(n.name)}</span><small>${+n.weight.toFixed(2)} g</small></label>`).join('')}</div>` : ''}`;
     refreshAdjustedNote(getRows());
     box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => {

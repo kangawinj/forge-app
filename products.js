@@ -49,11 +49,16 @@ function getComposition(comp){
 }
 // Plain-text summary for the read-only detail modal.
 const compositionPath = r => [r.main, r.sub1, r.sub2].filter(Boolean);
+// is row a sub-ingredient of the line "above" (its names lead with that line's names)
+const isUnder = (row, above) => {
+  const own = compositionPath(row), head = compositionPath(above);
+  return head.length > 0 && own.length > head.length && head.every((n, i) => own[i] === n);
+};
 function compositionSummaryText(comp){
   return getComposition(comp)
     .filter(r => r.main || r.sub1 || r.sub2 || r.pct !== '')
     // a line that is wholly listed by its sub-ingredients is not named on its own as well
-    .filter((r, _, all) => r.pct !== '' || !all.some(o => compositionPath(o).length > compositionPath(r).length && compositionPath(r).every((n, i) => compositionPath(o)[i] === n)))
+    .filter((r, _, all) => r.pct !== '' || !all.some(o => isUnder(o, r)))
     .map(r => {
       const name = [r.main, r.sub1, r.sub2].filter(Boolean).join(' > ');
       return (r.pct !== '' && r.pct != null) ? `${name} ${r.pct}%` : name;
@@ -64,7 +69,9 @@ function updateCompositionTotal(){
   refreshAdjustedNote(compositionRowsEditing);
   const cell = document.getElementById('pf-compositionTotal');
   if(!cell) return;
-  const figures = compositionRowsEditing.map(r => parseFloat(r.pct)).filter(n => !Number.isNaN(n));
+  // a sub-ingredient's figure is already inside the line above it, so only lines with no figure above them are added up
+  const top = compositionRowsEditing.filter(r => !compositionRowsEditing.some(o => String(o.pct) !== '' && isUnder(r, o)));
+  const figures = top.map(r => parseFloat(r.pct)).filter(n => !Number.isNaN(n));
   cell.textContent = figures.length ? `${Math.round(figures.reduce((a, b) => a + b, 0) * 100) / 100}%` : '-';
 }
 function renderCompositionRows(){
@@ -83,6 +90,7 @@ function renderCompositionRows(){
     el.addEventListener('change', () => {
       const row = compositionRowsEditing.find(r => r.id === el.closest('tr').dataset.rowId);
       if(row) row[el.dataset.field] = el.value.trim();
+      updateCompositionTotal();   // the names decide which lines are sub-ingredients
     });
     if(el.dataset.field === 'pct') el.addEventListener('input', () => {
       const row = compositionRowsEditing.find(r => r.id === el.closest('tr').dataset.rowId);
