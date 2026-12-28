@@ -7363,6 +7363,7 @@ body:has(.ssub-full) .ssample-suggestions{z-index:210;}
 
 /* Sample Submissions, samples table: even tighter columns (headings break onto 2 lines) */
 .ssub-sample-grid .w-nr{width:70px;} .ssub-sample-grid .w-qty{width:82px;}
+.ssub-sample-grid .w-comp{width:300px;}   /* Composition: sub-ingredient lines with long names stay on one line */
 
 /* Phone: the tab bar only scrolls sideways (its tabs were 1px taller than the bar, so it also bounced up and down) */
 .navbar-tabs{overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;}

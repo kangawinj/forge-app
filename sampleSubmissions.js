@@ -392,12 +392,12 @@ export function renderSubmissionsList(){
     const SAMPLE_COLS = [
       // the same order as the printed Sample Submission Form (sampleSubmissions-docs.js)
       ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Image', 'w-sm'],
-      ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-xl'],
+      ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-comp'],
       ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-sm'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
       ['Standards / Packing Style', 'w-lg'], ['Size', 'w-sm'],
       ['Sample Status', 'w-nr'],
       ['Requested Qty (bags)', 'w-qty'], ['Actual Qty Sent (bags)', 'w-qty'], ['Net Wt./Bag (g)', 'w-qty'], ['Storage', 'w-nr'],
-      ['MOQ (ctn)', 'w-lg'], ['Currency', 'w-nr'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
+      ['MOQ (ctn)', 'w-nr'], ['Currency', 'w-nr'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
       ['Lead Time', 'w-nr'], ['Remarks', 'w-lg'], ['Customer Comment', 'w-lg']
     ];
     const samplesRowsHtml = ms.samples.map((row, idx) => {

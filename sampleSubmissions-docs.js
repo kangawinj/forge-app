@@ -125,7 +125,7 @@ function submissionFormHtml(s){
   // submission) -- printed on A4 landscape in a small type so all the columns fit.
   const COLS = [
     ['No.', 22], ['Sample ID', 62], ['Product', 70], ['Sample code', 44], ['Image', 32],
-    ['Cooking instruction', 90], ['Composition', 90], ['Allergen', 62], ['Origin', 44], ['Factory', 48],
+    ['Cooking instruction', 90], ['Composition', 130], ['Allergen', 62], ['Origin', 44], ['Factory', 48],
     ['Certif. / standard', 46], ['Packing style', 48], ['Size', 36],
     ['Status', 40], ['Req.', 30], ['Sent', 30], ['Net/bag (g)', 42], ['Storage', 46],
     ['MOQ (ctn)', 28], ['Cur.', 30],
