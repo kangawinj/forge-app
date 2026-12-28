@@ -766,6 +766,7 @@ export function openProductDetail(p){
       </div>
     </div>
     <div class="material-detail-title">${escapeHtml(p.code || '')} ${escapeHtml(p.name)}</div>
+    ${document.getElementById('productTableBody') ? `<button type="button" class="btn btn-primary btn-sm" data-role="edit-from-detail" style="margin-bottom:12px;">${icon('pencil', 14)} Edit</button>` : ''}
     <dl class="material-detail-list">${rows}</dl>
     ${notesBlock('Description', p.description)}
     ${notesBlock('Cooking Instruction', p.cookingInstruction)}
@@ -779,6 +780,7 @@ export function openProductDetail(p){
   `;
   body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => { const after = updateFromRecipe(p); if(after) openProductDetail(after); });
   body.querySelector('[data-role="open-recipe"]')?.addEventListener('click', openRecipeClicked);
+  body.querySelector('[data-role="edit-from-detail"]')?.addEventListener('click', () => { closeProductDetail(); startEditProduct(p); });
   document.getElementById('productDetailModalOverlay').classList.add('open');
 }
 
