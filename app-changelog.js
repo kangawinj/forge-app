@@ -1122,6 +1122,7 @@ export const CHANGELOG = [
   { version: "3.0.1080", date: "2026-12-28", note: "Products: a composition can be linked to a recipe. When the recipe changes, the product says so and offers to update it." },
   { version: "3.0.1081", date: "2026-12-28", note: "Products: the recipe link and its Update button also show in the panel beside the list." },
   { version: "3.0.1082", date: "2026-12-28", note: "Products: fix picking a recipe's parts (Rolled Pork, Batter and so on) for the composition link." },
+  { version: "3.0.1083", date: "2026-12-28", note: "Products: a Confirm button folds away the recipe lines after picking them; Change lines brings them back." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

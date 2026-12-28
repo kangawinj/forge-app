@@ -8479,7 +8479,9 @@ body.preview-print-mode .rcp-tabs{height:auto !important;border:0 !important;mar
 
 /* A product's composition linked to a recipe (products-recipe-link.js) */
 .prl:not(:empty){margin:0 0 8px;}
-.prl-select{width:100%;max-width:520px;}
+.prl-row{display:flex;align-items:center;gap:8px;}
+.prl-row .btn{flex:none;}
+.prl-select{flex:0 1 520px;width:100%;min-width:0;}
 .prl-hint{margin:8px 0 6px;font-size:12px;color:var(--text-dim);}
 .prl-pick{max-height:240px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff;padding:4px 0;}
 .prl-pick label{display:flex;align-items:center;gap:8px;margin:0;padding-top:4px;padding-bottom:4px;padding-right:12px;font-size:13px;font-weight:400;color:var(--text);text-transform:none;cursor:pointer;}

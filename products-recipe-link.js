@@ -92,21 +92,28 @@ export const linkedRecipeId = () => formRecipeId;
 export function renderRecipeLinkForm(box, recipeId, getRows, setRows){
   formRecipeId = recipeId || '';
   if(!box) return;
+  // the recipe lines are folded away after Confirm, and stay folded when an already linked product is opened
+  let open = !getRows().some(r => r.src);
   const draw = () => {
     const recipe = recipes.find(r => r.id === formRecipeId);
     const list = [...recipes].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     const picked = new Set(getRows().map(r => r.src).filter(Boolean));
     box.innerHTML = `
+      <div class="prl-row">
       <select class="prl-select" aria-label="Recipe for this composition">
         <option value="">Not linked to a recipe</option>
         ${formRecipeId && !recipe ? `<option value="${escapeHtml(formRecipeId)}" selected>${recipesLoaded ? 'The linked recipe no longer exists' : 'Loading recipes…'}</option>` : ''}
         ${list.map(r => `<option value="${escapeHtml(r.id)}"${r.id === formRecipeId ? ' selected' : ''}>${escapeHtml(r.name || 'Untitled recipe')}</option>`).join('')}
       </select>
-      ${recipe ? `
+      ${recipe ? `<button type="button" class="btn btn-sm${open ? ' btn-primary' : ''}" data-role="recipe-lines">${open ? 'Confirm' : 'Change lines'}</button>` : ''}
+      </div>
+      ${recipe && open ? `
       <p class="prl-hint">Tick the recipe lines that each make one composition line. A line's % leaves out the lines ticked under it. Rename them in the table below.</p>
       <div class="prl-pick">${recipeNodes(recipe).map(n => `<label style="padding-left:${8 + n.depth * 20}px"><input type="checkbox" data-node="${escapeHtml(n.id)}"${picked.has(n.id) ? ' checked' : ''}><span class="${n.isPart ? 'prl-part' : ''}">${escapeHtml(n.name)}</span><small>${+n.weight.toFixed(2)} g</small></label>`).join('')}</div>` : ''}`;
+    box.querySelector('[data-role="recipe-lines"]')?.addEventListener('click', () => { open = !open; draw(); });
     box.querySelector('select').addEventListener('change', e => {
       formRecipeId = e.target.value;
+      open = true;
       const next = recipes.find(r => r.id === formRecipeId);
       if(next) fill(next, new Set(recipeNodes(next).filter(n => n.depth === 0).map(n => n.id)));
       else setRows(getRows().map(({ src, ...row }) => row));   // unlinked: the figures stay, as typed ones
