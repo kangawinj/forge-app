@@ -8722,3 +8722,10 @@ button.cal-cell-date::after{inset:-5px 0 -3px;}
   #projPage.mu-all[data-view="list"] .proj-xl-row > .proj-mu-cell{grid-column:1 / -1;padding:4px 2px;}
   #projPage.mu-all[data-view="list"] .proj-xl-row > .proj-mu-cell.mu-latest{border-top:1px solid var(--border);padding-top:10px;}
 }
+/* Phones and tablets: the version bar sits at the end of the page. Held to the screen, an iPhone could leave it
+   floating over the middle of the page while scrolling. A short page still ends with it at the bottom of the screen. */
+@media screen and (max-width:1100px){
+  body.in-app .app-footer{position:static;}
+  body.in-app .app{min-height:calc(100vh - 84px);min-height:calc(100dvh - 84px - env(safe-area-inset-bottom));padding-bottom:0;}
+  body.in-app :is(.proj-scrollbar-proxy,.trial-scrollbar-proxy){bottom:0;}
+}
