@@ -194,7 +194,15 @@ function forgetMySubmission(tok){
   try{ localStorage.setItem(MY_SUBMISSIONS_KEY, JSON.stringify(list)); }catch{}
 }
 
+// Hidden for now: the app has no place to read requests, so the page takes none and saves nothing.
+// To use it again, set this to true and bring back the Pending Submissions button on Projects.
+const ACCEPTING_REQUESTS = false;
+
 async function init(){
+  if(!ACCEPTING_REQUESTS){
+    rootEl.innerHTML = '<div class="card" style="text-align:center;padding:32px 20px;"><p style="margin:0;color:var(--text-dim);">This form is not open at the moment. Please contact the person who sent you this link.</p></div>';
+    return;
+  }
   if(!token){
     await renderLanding();
     return;

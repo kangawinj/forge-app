@@ -1152,6 +1152,7 @@ export const CHANGELOG = [
   { version: "3.3.0", date: "2027-01-01", note: "Products: a \"Label text\" button makes a draft ingredient declaration in Thai and English from the Composition and the Ingredient Library, with allergens, copy buttons and a list of what still needs checking." },
   { version: "3.3.1", date: "2027-01-01", note: "Easier to read: semibold instead of heavy headings, nothing under 11px, headings in normal case, slightly darker grey text, recipe names in the main text colour, and the red warning bar sits at the bottom with a close button instead of covering the menu." },
   { version: "3.3.2", date: "2027-01-01", note: "Easier with a keyboard and screen reader: popups take the focus, keep Tab inside and close with Escape; calendar days can be reached with Tab; search boxes and the customer request form have field names; the smallest buttons are bigger." },
+  { version: "3.3.3", date: "2027-01-02", note: "The public project request page (submit.html) is closed for now: it says the form is not open and saves nothing. Its code is kept for later use." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
