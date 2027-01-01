@@ -9,7 +9,8 @@ import {
   moveToTrash, bangkokMonthStr, bangkokTodayStr, formatMonthYear, previousMonthStr,
   wireModalOverlayClose, appSettingsCol, canDeleteRecord, deleteNotAllowedMessage
 } from './app.js';
-import { mayEdit, mayTakeOver, syncEditLocks } from './edit-locks.js';
+import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
+import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -1140,9 +1141,9 @@ function projMarkRow(row, on){
   saveProjMarkedRows();
 }
 
-// A bar at the bottom of the screen with an Undo button, for 10 seconds
+// A bar at the bottom of the screen for 10 seconds, with an Undo button when there is something to undo
 let projUndoTimer = null;
-function showProjUndoToast(message, onUndo){
+function showProjUndoToast(message, onUndo, ms = 10000){
   document.getElementById('projUndoToast')?.remove();
   clearTimeout(projUndoTimer);
   const bar = document.createElement('div');
@@ -1153,8 +1154,9 @@ function showProjUndoToast(message, onUndo){
   const close = () => { clearTimeout(projUndoTimer); bar.remove(); };
   bar.querySelector('.proj-undo-btn').addEventListener('click', () => { close(); onUndo(); });
   bar.querySelector('.proj-undo-close').addEventListener('click', close);
+  if(!onUndo) bar.querySelector('.proj-undo-btn').remove();
   document.body.appendChild(bar);
-  projUndoTimer = setTimeout(close, 10000);
+  projUndoTimer = setTimeout(close, ms);
 }
 const PROJ_CELL_EDITORS = {
   status:             { kind: 'select', options: () => PROJECT_STATUSES.map(s => [s, s]) },
@@ -4404,7 +4406,97 @@ function projCursorCell(){
 function projApplyCursor(){
   document.querySelectorAll('.proj-xl-row > .pl-cell-marked').forEach(c => c.classList.remove('pl-cell-marked'));
   projCursorCell()?.classList.add('pl-cell-marked');
+  paintProjRange();
 }
+
+// ---- copy / paste for the selected block of cells (projects-range.js) ----
+function projCellText(cell){
+  if(cell.classList.contains('proj-mu-cell')) return (cell.querySelector('.proj-mu-cell-text')?.textContent || '').trim();
+  const p = projects.find(x => x.id === cell.closest('.proj-xl-row').dataset.rowId);
+  if(cell.matches('.proj-gallery-list-identity')) return p?.name || '';
+  if(cell.matches('.pl-review')) return p?.reviewed ? 'Yes' : '';
+  if(cell.matches('.pl-imgcell')) return '';
+  const field = cell.dataset.editField;
+  const cfg = PROJ_CELL_EDITORS[field];
+  if(!p || !cfg) return cell.textContent.trim();
+  const value = String((field === 'status' ? (p.status || PROJECT_STATUSES[0]) : p[field]) || '');
+  if(cfg.kind === 'date') return formatXlDate(value);
+  if(cfg.kind === 'select') return value ? (cfg.options().find(o => o[0] === value)?.[1] || value) : '';
+  return value;
+}
+// a pasted text as the field's stored value; undefined = not a value this field can take
+function projPasteValue(field, cfg, raw){
+  const text = String(raw).trim();
+  if(cfg.kind === 'area') return text.replace(/\r\n/g, '\n');
+  if(cfg.kind === 'text') return text.replace(/\s*\n\s*/g, ' ');
+  if(cfg.kind === 'date'){
+    if(!text) return '';
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text), dmy = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(text);
+    if(!iso && !dmy) return undefined;
+    let [y, m, day] = iso ? [+iso[1], +iso[2], +iso[3]] : [+dmy[3], +dmy[2], +dmy[1]];
+    if(y > 2400) y -= 543;   // a Buddhist-era year from a Thai spreadsheet
+    const date = new Date(Date.UTC(y, m - 1, day));
+    return date.getUTCMonth() === m - 1 && date.getUTCDate() === day ? date.toISOString().slice(0, 10) : undefined;
+  }
+  const options = cfg.options(), plain = s => String(s).toLowerCase().replace(/^[\u25CB\u25B3\u2013-]\s+/, '').trim();
+  if(!text || text === '-') return options.some(o => o[0] === '') ? '' : undefined;
+  if(field === 'cookedStatus'){ const k = Object.keys(COOKED_LABELS).find(x => COOKED_LABELS[x].symbol === text); if(k) return k; }
+  const hit = options.find(o => o[0] && (plain(o[0]) === plain(text) || plain(o[1]) === plain(text)))
+    || (field === 'priority' && options.find(o => PROJECT_PRIORITIES.find(x => x.key === o[0])?.short.toLowerCase() === plain(text)));
+  return hit ? hit[0] : undefined;
+}
+// The same rules as editing one cell: password once for the whole paste, then an Undo bar.
+function pasteIntoProjCells(pairs){
+  const changes = [], bad = [], locked = new Set();
+  let skipped = 0;
+  pairs.forEach(([cell, raw]) => {
+    const field = cell.dataset.editField, cfg = PROJ_CELL_EDITORS[field];
+    const p = projects.find(x => x.id === cell.closest('.proj-xl-row').dataset.rowId);
+    if(!p || !cfg || p.isUnassignedBucket){ skipped++; return; }
+    const label = PROJECT_DIFF_FIELDS[field] || field, name = p.name || 'Untitled project';
+    const to = projPasteValue(field, cfg, raw);
+    if(to === undefined){ bad.push(`${label}: "${String(raw).trim().slice(0, 30)}"`); return; }
+    const from = String((field === 'status' ? (p.status || PROJECT_STATUSES[0]) : p[field]) || '');
+    if(to === from) return;
+    if(projectEditingId === p.id || lockedByOther('project', p.id)){ locked.add(name); return; }
+    const show = v => (cfg.kind === 'select' ? cfg.options().find(o => o[0] === v)?.[1] : v) || '(blank)';
+    changes.push({ id: p.id, field, to, old: p[field] === undefined ? '' : p[field], line: `${name} · ${label}: ${show(from).slice(0, 40)} \u2192 ${show(to).slice(0, 40)}` });
+  });
+  const notes = [
+    bad.length ? `Not accepted (${bad.length}): ${bad.slice(0, 3).join(', ')}` : '',
+    locked.size ? `Being edited, left as they are: ${[...locked].slice(0, 3).join(', ')}` : '',
+    skipped ? `${skipped} cell${skipped > 1 ? 's' : ''} cannot be pasted into (name, photos, monthly updates)` : ''
+  ].filter(Boolean);
+  if(!changes.length){ tell(['Nothing to change.', ...notes].join('\n\n')); return; }
+  const count = new Set(changes.map(c => c.id)).size;
+  const what = `${changes.length} cell${changes.length > 1 ? 's' : ''} in ${count} project${count > 1 ? 's' : ''}`;
+  // write one value per change and log it; only where the field still holds what `expect` says (so Undo never overwrites a later edit)
+  const write = (list, value, expect) => {
+    let done = 0;
+    new Set(list.map(c => c.id)).forEach(id => {
+      const p = projects.find(x => x.id === id);
+      if(!p || lockedByOther('project', id)) return;
+      const mine = list.filter(c => c.id === id && (!expect || String(p[c.field] || '') === String(expect(c))));
+      if(!mine.length) return;
+      const before = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
+      mine.forEach(c => { p[c.field] = value(c); });
+      done += mine.length;
+      scheduleProjectSave(p);
+      logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
+    });
+    clearProjRange();   // a new status or priority can move rows, so the old block no longer means anything
+    renderProjectsList();
+    return done;
+  };
+  const apply = () => {
+    const done = write(changes, c => c.to);
+    showProjUndoToast(done === changes.length ? `Pasted ${what}` : `Pasted ${done} of ${changes.length} cells`, () => write(changes, c => c.old, c => c.to));
+  };
+  const lines = changes.slice(0, 8).map(c => c.line);
+  if(changes.length > 8) lines.push(`and ${changes.length - 8} more`);
+  requestAuthConfirm('Confirm paste', [`Change ${what}? Enter your password to save.`, '', ...lines, ...(notes.length ? ['', ...notes] : [])].join('\n'), apply);
+}
+
 // Enter / F2 on the marked cell: the same as a double-click on it
 function projCursorActivate(cell){
   if(cell.classList.contains('proj-mu-cell')){ openProjMuQuickEdit(cell.dataset.projectId, cell.dataset.month); return; }
@@ -4432,6 +4524,22 @@ let projMuKeysWired = false;
 function wireProjMuKeys(){
   if(projMuKeysWired) return;
   projMuKeysWired = true;
+  wireProjRange({
+    cursor: () => projCursor,
+    setCursor: at => { projCursor = at; projApplyCursor(); },
+    cellId: projCellId,
+    cellOf: at => {
+      const saved = projCursor;
+      projCursor = at;
+      const cell = projCursorCell();
+      projCursor = saved;
+      return cell;
+    },
+    cellText: projCellText,
+    reveal: projMuRevealCell,
+    paste: pasteIntoProjCells,
+    note: message => showProjUndoToast(message, null, 2500)
+  });
   // did the focus arrive with Tab? After a mouse click the arrow keys must keep scrolling the page as before
   let tabbedIn = false;
   document.addEventListener('keydown', e => { if(e.key === 'Tab') tabbedIn = true; }, true);

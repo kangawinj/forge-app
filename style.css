@@ -8729,3 +8729,8 @@ button.cal-cell-date::after{inset:-5px 0 -3px;}
   body.in-app .app{min-height:calc(100vh - 84px);min-height:calc(100dvh - 84px - env(safe-area-inset-bottom));padding-bottom:0;}
   body.in-app :is(.proj-scrollbar-proxy,.trial-scrollbar-proxy){bottom:0;}
 }
+/* Projects: a block of cells selected like in a spreadsheet (projects-range.js) */
+.proj-xl-row > .pl-range:not(.pl-editing){background:#d6e4fb !important;}
+.proj-xl-row > .pl-range.pl-cell-marked:not(.pl-editing){background:#fff !important;}
+body.pl-ranging{cursor:cell;user-select:none;-webkit-user-select:none;}
+#authConfirmMessage{white-space:pre-line;overflow-wrap:anywhere;max-height:40vh;overflow:auto;}

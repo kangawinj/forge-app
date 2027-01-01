@@ -1149,4 +1149,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.3.5", date: "2027-01-02", note: "Recipe lines now follow the ingredient by its ID, not by the text of its name: after an ingredient is renamed, the line stays linked and shows the new name." },
   { version: "3.3.6", date: "2027-01-02", note: "Faster first load: the long version history is no longer downloaded when the app opens, only when you point at the version line at the bottom." },
   { version: "3.3.7", date: "2027-01-02", note: "The version line at the bottom now shows the 10 latest changes only." },
+  { version: "3.4.0", date: "2027-01-02", note: "Confirm and text-entry questions now appear in Forge's own pop-ups instead of the browser's, with a title and buttons that say what they do (Delete, Save, Keep editing)." },
 ];
