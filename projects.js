@@ -2742,7 +2742,7 @@ export function renderProjectsList(){
                           </div>
                           <div class="field">
                             <label>Person</label>
-                            <input type="text" class="proj-mu-edit-who" list="salesRepDatalist" placeholder="e.g. Yano-san" value="${escapeHtml(mu.planWho || '')}">
+                            <input type="text" class="proj-mu-edit-who" list="salesRepDatalist" placeholder="e.g. Yano" value="${escapeHtml(mu.planWho || '')}">
                           </div>
                           <div class="field">
                             <label>Activity</label>
@@ -2762,7 +2762,7 @@ export function renderProjectsList(){
                           </div>
                           <div class="field" style="margin-bottom:0;">
                             <label>PD</label>
-                            <input type="text" class="proj-mu-edit-owner" list="salesRepDatalist" placeholder="e.g. Yano-san" value="${escapeHtml(mu.planOwner || p.responsiblePerson || '')}">
+                            <input type="text" class="proj-mu-edit-owner" list="salesRepDatalist" placeholder="e.g. Yano" value="${escapeHtml(mu.planOwner || p.responsiblePerson || '')}">
                           </div>
                         </div>
                         <div class="mu-plan-box">
@@ -2790,7 +2790,7 @@ export function renderProjectsList(){
                           </div>
                           <div class="field">
                             <label>Person</label>
-                            <input type="text" class="proj-mu-edit-nextaction-who" list="salesRepDatalist" placeholder="e.g. Yano-san" value="${escapeHtml(mu.nextActionWho || '')}">
+                            <input type="text" class="proj-mu-edit-nextaction-who" list="salesRepDatalist" placeholder="e.g. Yano" value="${escapeHtml(mu.nextActionWho || '')}">
                           </div>
                           <div class="field">
                             <label>Activity</label>
@@ -2810,7 +2810,7 @@ export function renderProjectsList(){
                           </div>
                           <div class="field" style="margin-bottom:0;">
                             <label>PD</label>
-                            <input type="text" class="proj-mu-edit-nextaction-owner" list="salesRepDatalist" placeholder="e.g. Yano-san" value="${escapeHtml(mu.nextActionOwner || p.responsiblePerson || '')}">
+                            <input type="text" class="proj-mu-edit-nextaction-owner" list="salesRepDatalist" placeholder="e.g. Yano" value="${escapeHtml(mu.nextActionOwner || p.responsiblePerson || '')}">
                           </div>
                         </div>
                         <div class="field">
@@ -3325,7 +3325,7 @@ export function renderProjectsList(){
                       </div>
                       <div class="field">
                         <label>Person</label>
-                        <input type="text" class="proj-mu-who" list="salesRepDatalist" placeholder="e.g. Yano-san">
+                        <input type="text" class="proj-mu-who" list="salesRepDatalist" placeholder="e.g. Yano">
                       </div>
                       <div class="field">
                         <label>Activity</label>
@@ -3345,7 +3345,7 @@ export function renderProjectsList(){
                       </div>
                       <div class="field" style="margin-bottom:0;">
                         <label>PD</label>
-                        <input type="text" class="proj-mu-owner" list="salesRepDatalist" placeholder="e.g. Yano-san" value="${escapeHtml(p.responsiblePerson || '')}">
+                        <input type="text" class="proj-mu-owner" list="salesRepDatalist" placeholder="e.g. Yano" value="${escapeHtml(p.responsiblePerson || '')}">
                       </div>
                     </div>
                     <div class="mu-plan-box">
@@ -3373,7 +3373,7 @@ export function renderProjectsList(){
                       </div>
                       <div class="field">
                         <label>Person</label>
-                        <input type="text" class="proj-mu-nextaction-who" list="salesRepDatalist" placeholder="e.g. Yano-san">
+                        <input type="text" class="proj-mu-nextaction-who" list="salesRepDatalist" placeholder="e.g. Yano">
                       </div>
                       <div class="field">
                         <label>Activity</label>
@@ -3393,7 +3393,7 @@ export function renderProjectsList(){
                       </div>
                       <div class="field" style="margin-bottom:0;">
                         <label>PD</label>
-                        <input type="text" class="proj-mu-nextaction-owner" list="salesRepDatalist" placeholder="e.g. Yano-san" value="${escapeHtml(p.responsiblePerson || '')}">
+                        <input type="text" class="proj-mu-nextaction-owner" list="salesRepDatalist" placeholder="e.g. Yano" value="${escapeHtml(p.responsiblePerson || '')}">
                       </div>
                     </div>
                     <div class="field">
