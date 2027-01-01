@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.3.4", date: "2027-01-02", note: "The name fields for who does the work and who is PD now show \"e.g. Yano\" as the example, matching the names in Contact Directory." },
   { version: "3.3.5", date: "2027-01-02", note: "Recipe lines now follow the ingredient by its ID, not by the text of its name: after an ingredient is renamed, the line stays linked and shows the new name." },
   { version: "3.3.6", date: "2027-01-02", note: "Faster first load: the long version history is no longer downloaded when the app opens, only when you point at the version line at the bottom." },
   { version: "3.3.7", date: "2027-01-02", note: "The version line at the bottom now shows the 10 latest changes only." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.5.2", date: "2027-01-02", note: "Leaving a memo with unsaved changes (another page, search, or Cancel) now asks first: Keep editing or Discard changes." },
   { version: "3.5.3", date: "2027-01-02", note: "Sample Evaluation: a table still being edited is no longer dropped. Save on the test now saves the table with it, and Edit on another test or New Test asks first. A formula typed just before pressing Save no longer needs a second click." },
   { version: "3.5.4", date: "2027-01-02", note: "Keyboard: recent activity rows, BD Pricing proposals and the Projects table can be used with Tab, Enter and the arrow keys, and the cell cursor now shows on the name column. Sample Evaluation opens much lighter: collapsed tests are only drawn when opened. Each page names its browser tab, suggestion lists are no longer repeated on Sample Submissions, and motion is reduced for those who ask for it." },
+  { version: "3.5.5", date: "2027-01-02", note: "Small controls are easier to click and tap: the calendar date, the + for a picture, the column filter, See more, Expand all, the Edit and menu buttons on Sample Submissions and the filter chips now respond over at least 24px. They look the same." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

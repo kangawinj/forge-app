@@ -8628,3 +8628,13 @@ button.project-add{min-height:24px;}
 /* the cell cursor has to show on the frozen name column too */
 #projPage .proj-xl-row > .pl-sticky-name.pl-cell-marked{box-shadow:inset 0 0 0 2px var(--primary);}
 
+/* Small controls: at least 24px to click or tap. Only the clickable area grows (an unseen layer), the look is unchanged. */
+.pl-imgadd, .pl-filter-btn, button.cal-cell-date, .proj-mu-cell-more, .proj-mu-expand-all, .rcp-filter-chip, .ssub-head-actions .btn{position:relative;}
+.pl-imgadd::after, .pl-filter-btn::after, button.cal-cell-date::after, .proj-mu-cell-more::after, .proj-mu-expand-all::after, .rcp-filter-chip::after, .ssub-head-actions .btn::after{content:'';position:absolute;}
+.pl-imgadd::after, .pl-filter-btn::after{inset:-4px;}
+button.cal-cell-date::after{inset:-5px 0 -3px;}
+.proj-mu-cell-more::after{inset:-5px 0;}
+.proj-mu-expand-all::after{inset:-4px 0;}
+.ssub-head-actions .btn::after{inset:-5px 0;}
+.rcp-filter-chip::after{inset:-2px 0;}
+
