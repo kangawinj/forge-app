@@ -1,4 +1,4 @@
-// Home page reminders worked out from data Forge already has. Drawn into #homeAlerts, and drawn again on its own when
+// Home page reminders worked out from data Forge already has. Drawn into #homeFollowUp and #homeAlerts, and drawn again on their own when
 // that data arrives or changes (the rest of the Home page is left alone).
 import {
   escapeHtml, icon, currentUser, hasModuleAccess, sampleSubmissionsCol, bangkokTodayStr,
@@ -34,7 +34,7 @@ export function followUpDue(list, today){
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 }
 
-function followUpCardHtml(){
+export function followUpCardHtml(){
   if(!hasModuleAccess('sampleSubmissions')) return '';
   const due = followUpDue(submissions, bangkokTodayStr());
   if(!due.length) return '';
@@ -148,17 +148,19 @@ function priceCardHtml(){
 }
 
 export function homeAlertsHtml(){
-  return followUpCardHtml() + priceCardHtml() + dataGapCardHtml();
+  return priceCardHtml() + dataGapCardHtml();
 }
 
 export function refreshHomeAlerts(){
   const box = document.getElementById('homeAlerts');
   if(box) box.innerHTML = homeAlertsHtml();
+  const follow = document.getElementById('homeFollowUp');
+  if(follow) follow.innerHTML = followUpCardHtml();
 }
 
 // one listener for the whole page: the cards are redrawn often
 document.addEventListener('click', async e => {
-  const box = e.target.closest?.('#homeAlerts');
+  const box = e.target.closest?.('#homeAlerts, #homeFollowUp');
   if(!box) return;
   const open = e.target.closest('[data-ha-open-submission]');
   if(open){

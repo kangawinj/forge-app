@@ -5235,6 +5235,8 @@ export function resetProjectsState(){
 // `projectColumnFilters = ...`/`openProjectFilterMenuKey = ...` assignment
 // from app.js isn't possible — ES modules can't reassign a sibling
 // module's `let` binding from outside it).
+// The projects one status tab holds, for counts shown elsewhere (the Home cards): same rules as the tab itself
+export function projectsInTab(tab){ return projects.filter(p => isProjectCurrentlyVisible(p) && projInTab(p, tab)); }
 export function setProjectStatusFilter(status){
   projView = 'table';
   projectColumnFilters = {};

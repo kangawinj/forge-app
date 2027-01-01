@@ -18,14 +18,14 @@ import {
   projects, projectExpandedIds, renderProjectsList, migrateMonthlyUpdate,
   englishOnly, projectNameParts, monthlyUpdateStatus, daysBetween,
   projectProgressPct, statusPillHtml, projectNextAction, setProjectStatusFilter,
-  quickAddCalendarPlan, projectHasUpdateThisMonth
+  quickAddCalendarPlan, projectHasUpdateThisMonth, projectsInTab
 } from './projects.js';
 import { priorityRank } from './projects-data.js';
 import { trials, trialExpandedIds, renderTrialsList } from './trials.js';
 // Circular import back from the Home Calendar split out below -- safe,
 // same pattern proven throughout this session's other splits.
 import { computeCalendarEvents, calStepView, renderCalendarCardHtml } from './app-dashboard-calendar.js';
-import { homeAlertsHtml } from './home-alerts.js';
+import { homeAlertsHtml, followUpCardHtml } from './home-alerts.js';
 
 /* ---------- Main render ---------- */
 /* Groups items by keyFn into descending counts, keeping only the top
@@ -153,14 +153,16 @@ function computeDashboardData(){
     .sort((a,b) => b.updatedAt - a.updatedAt)
     .slice(0, 4);
 
-  const activeProjectsCount = projects.filter(p => p.status === 'In Progress').length;
-  const inReviewProjectsCount = projects.filter(p => p.status === 'In Review').length;
+  // "Active" means the same as on the Projects page: everything not Completed or Cancelled
+  const activeProjects = projectsInTab('Active');
+  const activeProjectsCount = activeProjects.length;
+  const inProgressCount = activeProjects.filter(p => p.status === 'In Progress').length;
+  const inReviewProjectsCount = projectsInTab('In Review').length;
   const updatedThisWeekAll = updatedThisWeek
     + projects.filter(p => p.updatedAt && (now - p.updatedAt) <= oneWeekMs).length
     + trials.filter(t => t.updatedAt && (now - t.updatedAt) <= oneWeekMs).length;
 
-  const topActiveProjects = projects
-    .filter(p => p.status === 'In Progress')
+  const topActiveProjects = [...activeProjects]
     .sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0))
     .slice(0, 5);
 
@@ -179,7 +181,7 @@ function computeDashboardData(){
     newThisMonth, updatedThisWeek, avgYield, totalVersions,
     byCountry, byCustomer, bySalesRep, materialUsage, mostIterated, recentMaterials, recentActivity,
     trend, avgTrialScorePct, productsByStage, recentProjects,
-    activeProjectsCount, inReviewProjectsCount, updatedThisWeekAll, topActiveProjects, mergedRecentActivity
+    activeProjectsCount, inProgressCount, inReviewProjectsCount, updatedThisWeekAll, topActiveProjects, mergedRecentActivity
   };
 }
 
@@ -234,6 +236,8 @@ const ACTION_GROUPS = [
   { key: 'closing', title: 'Ready to close', note: 'Cancelled or completed, never had a product' }
 ];
 const openActionGroups = new Set(['first']);
+const DO_FIRST_SHOWN = 5;
+let showAllDoFirst = false;
 function computeActionItems(){
   const items = [];
   projects.forEach(p => {
@@ -449,7 +453,7 @@ export function renderDashboardHome(){
 
   const doFirstCount = actionItems.filter(x => x.group === 'first').length;
   const statCards = [
-    { icon:'folder', label:'Active Projects', value:d.activeProjectsCount, action:'filter-in-progress' },
+    { icon:'folder', label:'Active Projects', value:d.activeProjectsCount, note:`${d.inProgressCount} In Progress`, action:'filter-active' },
     { icon:'clipboard-check', label:'Pending Review', value:d.inReviewProjectsCount, action:'filter-in-review' },
     { icon:'alert-triangle', label:'Needs Attention', value:doFirstCount, unit:'to do first', note:`${actionItems.length} in total`, action:'scroll-attention' },
     { icon:'refresh-cw', label:'Updated This Week', value:d.updatedThisWeekAll, action:'scroll-activity' }
@@ -513,21 +517,22 @@ export function renderDashboardHome(){
   // checks. Actual due-date tracking lives in Task Tracking above instead.
   const actionItemsHtml = actionItems.length
     ? ACTION_GROUPS.map(g => ({ ...g, items: actionItems.filter(x => x.group === g.key) })).filter(g => g.items.length).map(g => `
-        <div class="attn-group attn-${g.key}${openActionGroups.has(g.key) ? ' open' : ''}">
+        <div class="attn-group attn-${g.key}${openActionGroups.has(g.key) ? ' open' : ''}${g.key === 'first' && showAllDoFirst ? ' all' : ''}">
           <button type="button" class="attn-head" data-attn-group="${g.key}" aria-expanded="${openActionGroups.has(g.key)}">
             <span class="attn-count">${g.items.length}</span>
             <span class="attn-words"><span class="attn-title">${escapeHtml(g.title)}</span><span class="attn-note">${escapeHtml(g.note)}</span></span>
             <span class="attn-chevron">${icon('chevron-down', 16)}</span>
           </button>
-          <div class="attn-list">${g.items.map(item => `
-            <div class="action-item">
+          <div class="attn-list">${g.items.map((item, i) => `
+            <div class="action-item${g.key === 'first' && i >= DO_FIRST_SHOWN ? ' attn-extra' : ''}">
               ${g.key === 'first' ? `<span class="prio-num prio-${item.priority}" title="Priority ${priorityRank(item) + 1}">${priorityRank(item) + 1}</span>` : ''}
               <div class="action-item-body">
                 <div class="action-item-title">${escapeHtml(item.title)}</div>
                 ${item.subject ? `<div class="action-item-subject">${escapeHtml(item.subject)}</div>` : ''}
               </div>
               <button class="btn btn-sm action-go-btn" data-item-type="${escapeHtml(item.itemType)}" data-item-id="${escapeHtml(item.itemId)}">Open</button>
-            </div>`).join('')}
+            </div>`).join('')}${g.key === 'first' && g.items.length > DO_FIRST_SHOWN ? `
+            <button type="button" class="btn btn-sm attn-more" data-attn-all data-total="${g.items.length}">${showAllDoFirst ? 'Show fewer' : `Show all ${g.items.length}`}</button>` : ''}
           </div>
         </div>`).join('')
     : `<div class="dash-empty">Nothing needs attention right now ${icon('party-popper', 14)}</div>`;
@@ -555,7 +560,7 @@ export function renderDashboardHome(){
                 <div class="proj-status-bar-track" style="max-width:120px;"><div class="proj-status-bar-fill" style="width:${projectProgressPct(p)}%;background:var(--accent);"></div></div>
                 <span class="dash-progress-pct">${projectProgressPct(p)}%</span>
               </td>
-              <td>${statusPillHtml(p.status)}</td>
+              <td>${statusPillHtml(p.status || 'Not Started')}</td>
               <td class="dash-next-action">${escapeHtml(projectNextAction(p))}</td>
               <td><button class="btn btn-sm action-go-btn" data-item-type="project" data-item-id="${escapeHtml(p.id)}">View</button></td>
             </tr>
@@ -597,6 +602,14 @@ export function renderDashboardHome(){
 
       <div class="hd2-stats">${statCardsHtml}</div>
 
+      <div class="home-focus">
+        <div class="dash-card" id="needsAttentionCard">
+          <div class="dash-card-title">Needs Attention</div>
+          ${actionItemsHtml}
+        </div>
+        <div id="homeFollowUp">${followUpCardHtml()}</div>
+      </div>
+
       <div class="dash-card" id="taskTrackingCard" style="margin-bottom:14px;">
         <div class="cal-header-bar">
           <div class="dash-card-title" style="margin-bottom:0;">Task Tracking</div>
@@ -627,17 +640,12 @@ export function renderDashboardHome(){
 
       ${renderCalendarCardHtml(homeCalendarViewDate, computeCalendarEvents())}
 
-      <div id="homeAlerts">${homeAlertsHtml()}</div>
-
-      <div class="dash-row">
-        <div class="dash-card" id="needsAttentionCard">
-          <div class="dash-card-title">Needs Attention</div>
-          ${actionItemsHtml}
-        </div>
+      <div class="dash-row home-below">
         <div class="dash-card" id="recentActivityCard">
           <div class="dash-card-title">Recent Activity</div>
           ${mergedActivityHtml}
         </div>
+        <div id="homeAlerts">${homeAlertsHtml()}</div>
       </div>
 
       <div class="dash-card" style="margin-bottom:14px;">
@@ -831,6 +839,11 @@ export function wireDashboardHome(){
     refreshDashboardHome();
   });
 
+  main.querySelector('[data-attn-all]')?.addEventListener('click', e => {
+    showAllDoFirst = !showAllDoFirst;
+    e.currentTarget.closest('.attn-group').classList.toggle('all', showAllDoFirst);
+    e.currentTarget.textContent = showAllDoFirst ? 'Show fewer' : `Show all ${e.currentTarget.dataset.total}`;
+  });
   main.querySelectorAll('[data-attn-group]').forEach(head => {
     head.addEventListener('click', () => {
       const key = head.dataset.attnGroup;
@@ -855,8 +868,8 @@ export function wireDashboardHome(){
   main.querySelectorAll('.hd2-stat-card').forEach(el => {
     el.addEventListener('click', () => {
       const action = el.dataset.statAction;
-      if(action === 'filter-in-progress' || action === 'filter-in-review'){
-        setProjectStatusFilter(action === 'filter-in-progress' ? 'In Progress' : 'In Review');
+      if(action === 'filter-active' || action === 'filter-in-review'){
+        setProjectStatusFilter(action === 'filter-active' ? 'Active' : 'In Review');
         setMainFeatureView('projects');
         renderMain();
         renderSidebar();
