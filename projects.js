@@ -498,7 +498,7 @@ export function mountProjectsView(){
       <div class="proj-actions-row">
       <h1 class="page-title">Projects</h1>
       <button type="button" class="btn btn-sm" id="btnAssignProjectCodes" style="display:none;" title="Give the projects made before Project Codes existed their PJ-YYMM-NN code (in Request Date order)">Give Project Codes</button>
-      <div class="proj-views" role="group" aria-label="View">${PROJ_VIEWS.map(([key, label, ic]) => `<button type="button" data-proj-view="${key}">${icon(ic, 14)} ${label}</button>`).join('')}</div>
+      <div class="proj-views" role="group" aria-label="View">${PROJ_VIEWS.map(([key, label, ic]) => `<button type="button" data-proj-view="${key}" title="${label}">${icon(ic, 14)} ${label}</button>`).join('')}</div>
       <button class="btn btn-primary" id="btnAddProject">${icon('plus', 14)} New Project</button>
       </div>
       <div id="shareLinkPanel"></div>
@@ -2519,7 +2519,7 @@ export function renderProjectsList(){
               <button type="button" data-proj-cols="months" aria-pressed="${!projMuAllCols}">Months only</button>
             </div>
             <div class="proj-menu proj-menu-right${projOpenMenu === 'projViewMenu' ? ' open' : ''}" id="projViewMenu">
-              <button type="button" class="btn" data-proj-menu aria-expanded="${projOpenMenu === 'projViewMenu'}" aria-haspopup="true">${icon('ellipsis', 14)} More</button>
+              <button type="button" class="btn" data-proj-menu title="More" aria-expanded="${projOpenMenu === 'projViewMenu'}" aria-haspopup="true">${icon('ellipsis', 14)} More</button>
               <div class="proj-menu-panel" role="group" aria-label="More">
                 <div class="proj-menu-group"><span>Table size</span>
                   <div class="proj-menu-line"><span class="proj-zoom" title="Or hold Ctrl and turn the mouse wheel over the table">

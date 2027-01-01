@@ -680,12 +680,12 @@ export function renderTrialsList(){
             <div class="trial-row-products">${productNames.length ? productNames.map(n => `<div>${escapeHtml(n)}</div>`).join('') : 'No products added yet'}</div>
           </div>
           <div class="trial-row-actions">
-            ${isEditing ? `<button class="btn btn-sm" data-role="save-trial">${icon('save')} Save</button>` : `<button class="btn btn-sm" data-role="edit-trial">${icon('pencil')} Edit</button>`}
+            ${isEditing ? `<button class="btn btn-sm" data-role="save-trial">${icon('save')} Save</button>` : `<button class="btn btn-sm" data-role="edit-trial" title="Edit">${icon('pencil')} Edit</button>`}
             ${combinedCount > 0 ? `<button class="btn btn-sm" data-role="start-evaluation">${icon('clipboard-check')} Perform Evaluation</button>` : ''}
-            ${combinedCount > 0 ? `<button class="btn btn-sm" data-role="open-trial-share">${icon('share-2')} Share External Evaluation${trialSharePendingCounts[t.id] ? `<span class="trial-share-pending-badge" title="${trialSharePendingCounts[t.id]} guest response${trialSharePendingCounts[t.id] === 1 ? '' : 's'} waiting for a decision">${trialSharePendingCounts[t.id]}</span>` : ''}</button>` : ''}
-            <button class="btn btn-sm" data-role="open-trial-summary">${icon('file-text')} Summary Test</button>
-            <button class="btn btn-sm" data-role="export-trial-excel">${icon('download')} Export Excel</button>
-            ${isExpanded ? `<button class="btn btn-sm" data-role="print-trial">${icon('printer')} Print</button>` : ''}
+            ${combinedCount > 0 ? `<button class="btn btn-sm" data-role="open-trial-share" title="Share External Evaluation">${icon('share-2')} Share External Evaluation${trialSharePendingCounts[t.id] ? `<span class="trial-share-pending-badge" title="${trialSharePendingCounts[t.id]} guest response${trialSharePendingCounts[t.id] === 1 ? '' : 's'} waiting for a decision">${trialSharePendingCounts[t.id]}</span>` : ''}</button>` : ''}
+            <button class="btn btn-sm" data-role="open-trial-summary" title="Summary Test">${icon('file-text')} Summary Test</button>
+            <button class="btn btn-sm" data-role="export-trial-excel" title="Export Excel">${icon('download')} Export Excel</button>
+            ${isExpanded ? `<button class="btn btn-sm" data-role="print-trial" title="Print">${icon('printer')} Print</button>` : ''}
             ${isExpanded ? `<button class="btn btn-sm btn-danger" data-role="delete-trial">${icon('x')} Delete</button>` : ''}
           </div>
         </div>

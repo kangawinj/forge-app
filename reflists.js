@@ -54,6 +54,12 @@ let refListEditingNote = '';
 let refListSearch = '';
 let refListEditingNoteAdded = false;
 
+// Phone: the list names are one row that slides; keep the open one in sight.
+function showRefListTab(btn){
+  const bar = btn.parentElement;
+  if(bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = btn.offsetLeft - bar.firstElementChild.offsetLeft - 24;
+}
+
 export function mountRefListsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
@@ -198,9 +204,11 @@ export function mountRefListsView(){
   };
   document.querySelectorAll('.reflist-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.key === refListActiveTab);
+    if(btn.dataset.key === refListActiveTab) showRefListTab(btn);
     btn.addEventListener('click', () => {
       document.querySelectorAll('.reflist-tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      showRefListTab(btn);
       refListActiveTab = btn.dataset.key;
       refListEditingId = null;
       contactAddOpen = false;
@@ -575,6 +583,7 @@ function squarePhotoFile(file, size){
 export function renderRefListItems(){
   const container = document.getElementById('refListItems');
   if(!container) return;
+  container.classList.toggle('reflist-cols', refListActiveTab === 'customers');   // two a line on a wide screen
   if(refListActiveTab === 'codeGuide'){
     renderTrialCodeGuide(container);
     return;

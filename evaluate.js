@@ -395,7 +395,7 @@ async function save(){
     // fresh corrected one -- both responses stay visible to the team, who
     // can Dismiss whichever one doesn't belong.
     document.getElementById('wizardRoot').innerHTML = `<div class="card" style="text-align:center;padding:32px 20px;">
-      <p style="font-size:15px;font-weight:600;color:var(--primary-dark);margin-bottom:6px;">Thank you, ${escapeHtml(guestName)}!</p>
+      <p style="font-size:14px;font-weight:600;color:var(--primary-dark);margin-bottom:6px;">Thank you, ${escapeHtml(guestName)}!</p>
       <p style="color:var(--text-dim);margin-bottom:16px;">Your evaluation has been submitted.</p>
       <button type="button" class="btn btn-sm" data-role="wiz-edit-again">${'←'} Back to Edit</button>
     </div>`;
