@@ -25,6 +25,7 @@ import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleS
 import { wireGridKeys } from './sampleSubmissions-nav.js';
 import { refreshHomeAlerts } from './home-alerts.js';
 import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, headActionsHtml, wireMoreMenu } from './sampleSubmissions-read.js';
+import { askConfirm } from './dialogs.js';
 
 let submissions = [];
 let submissionExpandedIds = new Set();
@@ -132,7 +133,7 @@ export function mountSampleSubmissionsView(){
       const plan = await planRenumber(submissions);
       if(!plan.length){ alert('Nothing to renumber.'); return; }
       const list = plan.map(p => `${p.oldNo}  ->  ${p.newNo}${p.s.customer ? '   (' + p.s.customer + ')' : ''}`).join('\n');
-      if(!confirm(`Renumber these ${plan.length} submission(s)?\n\n${list}\n\nThe old number is kept on the submission as "previous Form No.", but anything already printed or sent with the old number will no longer match.`)) return;
+      if(!await askConfirm(`Renumber these ${plan.length} submission(s)?\n\n${list}\n\nThe old number is kept on the submission as "previous Form No.", but anything already printed or sent with the old number will no longer match.`, { title: 'Renumber submissions?', ok: 'Renumber' })) return;
       await applyRenumber(plan);
       logActivityEvent('updated', 'sample submission', `Renumbered ${plan.length} Form No.(s) to SS-YYMM-00`);
       renderSubmissionsList();
@@ -629,10 +630,10 @@ export function renderSubmissionsList(){
 
     block.querySelector('[data-role="duplicate-submission"]').addEventListener('click', async e => {
       const btn = e.currentTarget;
-      if(!confirm(`Duplicate "${submissionLabel(s)}"?\n\nA new submission is made with the next Form No. and the same content.`)) return;
+      if(!await askConfirm(`Duplicate "${submissionLabel(s)}"?\n\nA new submission is made with the next Form No. and the same content.`, { title: 'Duplicate submission?', ok: 'Duplicate' })) return;
       btn.disabled = true;
       try{
-        const copy = duplicateSubmission(s);
+        const copy = duplicateSubmission(submissions.find(x => x.id === s.id) || s);   // the latest: it may have changed meanwhile
         copy.docDate = bangkokTodayStr();
         copy.formNo = await issueSubmissionFormNo();
         submissions.push(copy);
@@ -674,9 +675,9 @@ export function renderSubmissionsList(){
       btn.addEventListener('click', () => openShipDoc(migrateSubmission(s), btn.dataset.kind));
     });
 
-    block.querySelector('[data-role="delete-submission"]')?.addEventListener('click', () => {   // only there while editing
+    block.querySelector('[data-role="delete-submission"]')?.addEventListener('click', async () => {   // only there while editing
       if(!canDeleteRecord(s)){ alert(deleteNotAllowedMessage('sample submission', s)); return; }
-      if(!confirm(`Delete "${submissionLabel(s)}"? This cannot be undone.`)) return;
+      if(!await askConfirm(`Delete "${submissionLabel(s)}"? This cannot be undone.`, { title: 'Delete submission?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',
         'Enter your password to delete this sample submission.',
@@ -772,11 +773,13 @@ export function renderSubmissionsList(){
         alert(err.message || 'Could not read that image file');
       }
     }));
-    block.querySelectorAll('[data-role="remove-photo"]').forEach(btn => btn.addEventListener('click', () => {
+    block.querySelectorAll('[data-role="remove-photo"]').forEach(btn => btn.addEventListener('click', async () => {
       const sample = sampleOf(btn);
-      if(!sample || !confirm('Remove this photo?')) return;
-      sample.photo = '';
-      scheduleSubmissionSave(s);
+      if(!sample || !await askConfirm('Remove this photo?', { title: 'Remove photo?', ok: 'Remove', danger: true })) return;
+      const latest = submissions.find(i => i.id === s.id) || s;   // it may have changed while the pop-up was open
+      const target = latest.samples.find(x => x.id === sample.id);
+      if(target) target.photo = '';
+      scheduleSubmissionSave(latest);
       renderSubmissionsList();
     }));
     block.querySelectorAll('.ssub-photo').forEach(img => {

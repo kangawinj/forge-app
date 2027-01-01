@@ -16,6 +16,7 @@ import { exportProductsToExcel } from './products-excel.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
 import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote, allergenStatus, allergenCheckHtml, withRecipeAllergens, listedAllergens } from './products-recipe-link.js';
 import { openLabelText } from './products-label.js';
+import { askConfirm } from './dialogs.js';
 
 export let productList = [];
 let unsubscribeProducts = null;
@@ -210,7 +211,7 @@ async function renameOldProductCodes(){
   });
   const line = x => `${x.from}  ->  ${x.to}`;
   const shown = plan.length > 6 ? [...plan.slice(0, 3).map(line), '...', ...plan.slice(-3).map(line)] : plan.map(line);
-  if(!confirm(`Change the code of ${plan.length} product(s)?\n\n${shown.join('\n')}\n\nThe old code is kept on each product. Anything already printed or sent still shows the old code.`)) return;
+  if(!await askConfirm(`Change the code of ${plan.length} product(s)?\n\n${shown.join('\n')}\n\nThe old code is kept on each product. Anything already printed or sent still shows the old code.`, { title: 'Change product codes?', ok: 'Change codes' })) return;
   try{
     for(let i = 0; i < plan.length; i += 450){
       const batch = writeBatch(db);
@@ -730,7 +731,7 @@ export function openProductDetail(p){
       ${p.updatedBy ? `<div>Last edited by ${escapeHtml(p.updatedBy)}${p.updatedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.updatedAt)) : ''}</div>` : ''}
     </div>
   `;
-  body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => { const after = updateFromRecipe(p); if(after) openProductDetail(after); });
+  body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', async () => { const after = await updateFromRecipe(p); if(after) openProductDetail(after); });
   body.querySelector('[data-role="open-recipe"]')?.addEventListener('click', openRecipeClicked);
   body.querySelector('[data-role="recipe-allergens"]')?.addEventListener('click', () => { const after = addRecipeAllergens(p); if(after) openProductDetail(after); });
   body.querySelector('[data-role="label-text"]').addEventListener('click', () => openLabelText(() => productList.find(x => x.id === p.id) || p));
@@ -779,11 +780,12 @@ function addRecipeAllergens(p){
   return after;
 }
 // The button shown when the linked recipe's proportions have changed
-function updateFromRecipe(p){
+async function updateFromRecipe(p){
   const st = linkStatus(p);
   if(!st?.outdated) return null;
-  if(!confirm(`Update the composition of "${productLabel(p)}" from the recipe?\n\n${st.adjusted ? 'The figures you adjusted by hand will be replaced. ' : ''}Sample Submissions that use this product will show the new figures.`)) return null;
-  const after = { ...p, composition: st.rows, updatedBy: currentUser?.email || '', updatedAt: Date.now() };
+  if(!await askConfirm(`Update the composition of "${productLabel(p)}" from the recipe?\n\n${st.adjusted ? 'The figures you adjusted by hand will be replaced. ' : ''}Sample Submissions that use this product will show the new figures.`, { title: 'Update composition?', ok: 'Update' })) return null;
+  const latest = productList.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
+  const after = { ...latest, composition: st.rows, updatedBy: currentUser?.email || '', updatedAt: Date.now() };
   saveProductToCloud(after);
   const i = productList.findIndex(x => x.id === p.id);
   if(i >= 0) productList[i] = after;
@@ -800,12 +802,12 @@ const formState = () => JSON.stringify([
   allergensEditing, linkedRecipeId(), editingRmImage || '', editingIdeaMenuImage || ''
 ]);
 // "Open recipe" (in the form, the side panel and the detail pop-up)
-function openRecipeClicked(e){
+async function openRecipeClicked(e){
   const btn = e.target.closest('[data-role="open-recipe"]');
   if(!btn) return;
   const form = document.getElementById('productAddForm');
   const unsaved = form && form.style.display !== 'none' && formState() !== formAsOpened;
-  if(unsaved && !confirm('Open the recipe? Changes to this product that you have not saved will be lost.')) return;
+  if(unsaved && !await askConfirm('Open the recipe? Changes to this product that you have not saved will be lost.', { title: 'Discard unsaved changes?', ok: 'Open recipe', danger: true })) return;
   closeProductDetail();
   openRecipeFromDashboard(btn.dataset.recipe);
 }
@@ -859,9 +861,9 @@ function showEditProductActions(show){
   ['btnCopyProduct', 'btnDeleteProduct'].forEach(id => { document.getElementById(id).style.display = show ? '' : 'none'; });
 }
 
-function deleteProduct(p){
+async function deleteProduct(p){
   const id = p.id;
-  if(!confirm(`Permanently remove "${productLabel(p)}" from the product list?`)) return;
+  if(!await askConfirm(`Permanently remove "${productLabel(p)}" from the product list?`, { title: 'Remove product?', ok: 'Remove', danger: true })) return;
   requestAuthConfirm(
     'Confirm Deletion',
     `Enter the approver's email and password to permanently remove "${productLabel(p)}" from the product list`,

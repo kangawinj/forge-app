@@ -11,6 +11,7 @@ import { openRecipeFromDashboard } from './app-dashboard.js';
 import { dataGapCardHtml } from './data-check.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { submissions, showSubmission } from './sampleSubmissions.js';
+import { askConfirm } from './dialogs.js';
 
 export const FOLLOW_UP_AFTER_DAYS = 7;     // remind once this many days have passed since the samples were presented
 export const FOLLOW_UP_MAX_DAYS = 180;     // older than this is history, not a reminder
@@ -156,7 +157,7 @@ export function refreshHomeAlerts(){
 }
 
 // one listener for the whole page: the cards are redrawn often
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const box = e.target.closest?.('#homeAlerts');
   if(!box) return;
   const open = e.target.closest('[data-ha-open-submission]');
@@ -170,7 +171,7 @@ document.addEventListener('click', e => {
   const done = e.target.closest('[data-ha-followed]');
   if(done){
     const s = submissions.find(x => x.id === done.dataset.haFollowed);
-    if(!s || !confirm(`Mark "${s.customer || s.formNo}" as followed up? It leaves this list for everyone.`)) return;
+    if(!s || !await askConfirm(`Mark "${s.customer || s.formNo}" as followed up? It leaves this list for everyone.`, { title: 'Mark as followed up?', ok: 'Mark' })) return;
     s.followUpDoneAt = Date.now();
     s.followUpDoneBy = currentUser?.email || '';
     setDoc(doc(sampleSubmissionsCol, s.id), { followUpDoneAt: s.followUpDoneAt, followUpDoneBy: s.followUpDoneBy }, { merge: true })

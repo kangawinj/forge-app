@@ -12,6 +12,7 @@ import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE, recordFi
 import { exportMaterialsToExcel } from './materials-excel.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import { refreshDataCheck } from './data-check.js';
+import { askConfirm } from './dialogs.js';
 
 let ingredientMaster = [];
 let unsubscribeMaterials = null;
@@ -626,9 +627,9 @@ function showEditMaterialActions(show){
   ['btnCopyMaterial', 'btnDeleteMaterial'].forEach(id => { document.getElementById(id).style.display = show ? '' : 'none'; });
 }
 
-function deleteMaterial(m){
+async function deleteMaterial(m){
   const id = m.id;
-  if(!confirm(`Permanently remove "${materialLabel(m)}" from the ingredient library?`)) return;
+  if(!await askConfirm(`Permanently remove "${materialLabel(m)}" from the ingredient library?`, { title: 'Remove ingredient?', ok: 'Remove', danger: true })) return;
   requestAuthConfirm(
     'Confirm Deletion',
     `Enter the approver's email and password to permanently remove "${materialLabel(m)}" from the ingredient library`,

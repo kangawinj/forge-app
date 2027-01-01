@@ -13,6 +13,7 @@ import {
 import { doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { computeRecipeOverviewData } from './recipes-excel.js';
 import { TIER_KEYS, TIER_LABELS, isNum, calcChain, calcReverse } from './bd-pricing-calc.js';
+import { askConfirm } from './dialogs.js';
 
 const DRAFT_KEY = 'forge_bdWorkspaceDraft';
 const CHANNELS = ['Restaurant', 'Retail / Supermarket', 'Food Service', 'Export', 'Online', 'Other'];
@@ -557,9 +558,9 @@ function renderScenarioCards(){
       <button type="button" class="bdp-link" data-act="copy-scenario">Copy the cost and price settings of "${escapeHtml(activeScenario().name)}" to all other scenarios</button>
       <span class="bdp-muted">(names and sales volumes are not copied; each scenario can still be changed on its own)</span>
     </div>`;
-  host.querySelector('[data-act="copy-scenario"]').addEventListener('click', () => {
+  host.querySelector('[data-act="copy-scenario"]').addEventListener('click', async () => {
     const src = activeScenario();
-    if(!confirm(`Replace the settings of all other scenarios with those of "${src.name}"? (pricing method, material cost, expenses and profit by tier, extra costs and target price)`)) return;
+    if(!await askConfirm(`Replace the settings of all other scenarios with those of "${src.name}"? (pricing method, material cost, expenses and profit by tier, extra costs and target price)`, { title: 'Copy to all scenarios?', ok: 'Replace', danger: true })) return;
     ws.scenarios.forEach(s => {
       if(s.id === src.id) return;
       s.mode = src.mode;
@@ -787,10 +788,10 @@ function renderSavedModal(){
         <button type="button" class="btn btn-sm" data-act="open-saved" data-id="${escapeHtml(p.id)}">Open</button>
         <button type="button" class="btn btn-sm btn-danger" data-act="delete-saved" data-id="${escapeHtml(p.id)}">Delete</button>
       </div>`).join('')}</div>` : '<div class="overview-empty">No saved proposals yet. Press "Save proposal" to keep this one</div>';
-  document.querySelectorAll('#bdModalBody [data-act="open-saved"]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#bdModalBody [data-act="open-saved"]').forEach(btn => btn.addEventListener('click', async () => {
     const p = proposals.find(x => x.id === btn.dataset.id);
     if(!p) return;
-    if(!confirm('Open this proposal? It replaces what is on the page now')) return;
+    if(!await askConfirm('Open this proposal? It replaces what is on the page now', { title: 'Open this proposal?', ok: 'Open' })) return;
     ws = inEnglish(clone(p.ws));
     currentProposalId = p.id;
     saveDraftSoon();
@@ -798,9 +799,9 @@ function renderSavedModal(){
     document.getElementById('bdModalOverlay').dataset.view = '';
     renderAll();
   }));
-  document.querySelectorAll('#bdModalBody [data-act="delete-saved"]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#bdModalBody [data-act="delete-saved"]').forEach(btn => btn.addEventListener('click', async () => {
     const p = proposals.find(x => x.id === btn.dataset.id);
-    if(!p || !confirm(`Delete the proposal "${p.name || 'Unnamed'}"? This cannot be undone`)) return;
+    if(!p || !await askConfirm(`Delete the proposal "${p.name || 'Unnamed'}"? This cannot be undone`, { title: 'Delete proposal?', ok: 'Delete', danger: true })) return;
     deleteDoc(doc(bdProposalsCol, p.id)).catch(err => alert('Could not delete: ' + err.message));
     if(currentProposalId === p.id) currentProposalId = null;
   }));

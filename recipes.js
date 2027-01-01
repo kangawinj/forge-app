@@ -32,7 +32,7 @@ import {
   computePrepareWeight, isValidYieldPct, partPrepareWeight,
   setCompareSeriesPrefilter, moveToTrash
 } from './app.js';
-import { mayEdit, syncEditLocks } from './edit-locks.js';
+import { mayEdit, mayTakeOver, syncEditLocks } from './edit-locks.js';
 import { refreshDataCheck } from './data-check.js';
 import {
   onSnapshot, doc, deleteDoc
@@ -65,6 +65,7 @@ import { migrateTrial } from './trials-data.js';
 import { overviewHeaderRowHtml, renderOverview, costingMarginVisible, toggleOverviewSort, toggleCostingMarginVisible } from './recipes-overview.js';
 import { renderProcesses } from './recipes-processes.js';
 import { confirmAndCreateNewTrial, startTrialSeriesForRecipe, duplicateAsNewRecipe, deleteCurrent, fixTrialNumber } from './recipes-lifecycle.js';
+import { askConfirm, askText } from './dialogs.js';
 // recipes-excel.js imports costingMarginVisible straight from this file --
 // a bare import above doesn't automatically re-export it, so this keeps
 // that working.
@@ -1139,12 +1140,12 @@ export function renderRecipeEditor(r){
   });
   // Picking a Cooking Method that has Steps on file (Reference Lists) pulls them in as a
   // starting point -- same autofill as Projects/Trials -- still a plain editable list after.
-  cookingMethodInput.addEventListener('change', e => {
+  cookingMethodInput.addEventListener('change', async e => {
     r.cookingMethod = e.target.value.trim();
     const match = metaLists.cookingMethods.find(m => metaItemName(m) === r.cookingMethod);
     if(match && (match.steps || []).length){
       const hasTyped = r.cookingGuideline.some(s => (s||'').trim() !== '');
-      if(!hasTyped || confirm('Replace the current steps with the steps of "' + r.cookingMethod + '" from Reference Lists?')){
+      if(!hasTyped || await askConfirm('Replace the current steps with the steps of "' + r.cookingMethod + '" from Reference Lists?', { title: 'Replace the process steps?', ok: 'Replace', danger: true, cancel: 'Keep mine' })){
         r.cookingGuideline = [...match.steps];
         renderCookingGuideline(r);
       }
@@ -1246,11 +1247,11 @@ export function renderRecipeEditor(r){
       : 'Copy a formula first (from this recipe or another one)';
   }
   updatePasteFormulaBtnState();
-  document.getElementById('btnPasteFormula').addEventListener('click', () => {
+  document.getElementById('btnPasteFormula').addEventListener('click', async () => {
     let copied;
     try { copied = JSON.parse(localStorage.getItem(FORMULA_CLIPBOARD_KEY) || 'null'); } catch(err) { copied = null; }
     if(!copied || !copied.parts) return;
-    if(!confirm(`Replace every Part in this recipe with the formula copied from "${copied.sourceName || 'another recipe'}"? This can't be undone.`)) return;
+    if(!await askConfirm(`Replace every Part in this recipe with the formula copied from "${copied.sourceName || 'another recipe'}"? This can't be undone.`, { title: 'Replace the formula?', ok: 'Replace', danger: true })) return;
     r.parts = JSON.parse(JSON.stringify(copied.parts));
     migrateRecipe(r);
     renderMain();
@@ -1447,10 +1448,10 @@ export function renderRecipeEditor(r){
     renderMain();
     renderSidebar();
   });
-  document.getElementById('btnFixTrialNo')?.addEventListener('click', () => {
+  document.getElementById('btnFixTrialNo')?.addEventListener('click', async () => {
     document.getElementById('recipeMoreMenu')?.classList.remove('open');
     const currentNo = r.trialNo || 0;
-    const input = prompt(`Enter the new Trial number for this Trial (currently T${trialNoDisplay(currentNo)}):`, String(currentNo));
+    const input = await askText(`Enter the new Trial number for this Trial (currently T${trialNoDisplay(currentNo)}):`, String(currentNo), { title: 'Change Trial number', ok: 'Continue' });
     if(input === null) return;
     const newNo = parseInt(input.trim(), 10);
     if(!Number.isInteger(newNo) || newNo <= 0){
@@ -1463,7 +1464,7 @@ export function renderRecipeEditor(r){
       alert(`T${trialNoDisplay(newNo)} is already used by "${collision.name || 'Untitled recipe'}" in this Series.`);
       return;
     }
-    if(!confirm(`Change this Trial's number from T${trialNoDisplay(currentNo)} to T${trialNoDisplay(newNo)}? This changes its Recipe Code everywhere it's shown.`)) return;
+    if(!await askConfirm(`Change this Trial's number from T${trialNoDisplay(currentNo)} to T${trialNoDisplay(newNo)}? This changes its Recipe Code everywhere it's shown.`, { title: 'Change Trial number?', ok: 'Change' })) return;
     fixTrialNumber(r, newNo).then(() => {
       r.trialNo = newNo;
       updateRecipeTitleDisplay(r);
@@ -1476,9 +1477,9 @@ export function renderRecipeEditor(r){
   });
   if(r.seriesId) renderTrialHistoryTrack(r);
   renderLinkedTestResults(r);
-  document.getElementById('btnDelete').addEventListener('click', () => {
+  document.getElementById('btnDelete').addEventListener('click', async () => {
     const deletingId = r.id;
-    if(!confirm(`Delete "${r.name || 'Untitled recipe'}"? This cannot be undone.`)) return;
+    if(!await askConfirm(`Delete "${r.name || 'Untitled recipe'}"? This cannot be undone.`, { title: 'Delete recipe?', ok: 'Delete', danger: true })) return;
     requestAuthConfirm(
       'Confirm Deletion',
       `Enter the approver's email and password to permanently delete the recipe "${r.name || 'Untitled recipe'}"`,
@@ -1548,8 +1549,8 @@ export function renderRecipeEditor(r){
 // Shared by the lock banner's own "Unlock to Edit" button and the
 // click-anywhere-to-unlock overlay below -- same password re-entry flow
 // either way.
-function promptUnlockRecipe(r){
-  if(!mayEdit('recipe', r.id, { takeover: true })) return;
+async function promptUnlockRecipe(r){
+  if(!await mayTakeOver('recipe', r.id)) return;
   requestAuthConfirm(
     'Confirm Identity to Edit',
     `Enter your password to unlock editing for the recipe "${r.name || 'Untitled recipe'}"`,
@@ -2805,8 +2806,8 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
         { label: 'Move up', disabled: pos <= 0, onClick: () => { if(moveInArray(siblingsArray, part, -1)) afterRowMove(r); } },
         { label: 'Move down', disabled: pos === -1 || pos >= siblingsArray.length - 1, onClick: () => { if(moveInArray(siblingsArray, part, 1)) afterRowMove(r); } },
         'sep',
-        { label: 'Delete part', danger: true, onClick: () => {
-          if(!confirm(`Delete "${part.name || 'this part'}" and everything inside it?`)) return;
+        { label: 'Delete part', danger: true, onClick: async () => {
+          if(!await askConfirm(`Delete "${part.name || 'this part'}" and everything inside it?`, { title: 'Delete part?', ok: 'Delete', danger: true })) return;
           const idx = siblingsArray.indexOf(part);
           if(idx !== -1) siblingsArray.splice(idx, 1);
           renderParts(r);

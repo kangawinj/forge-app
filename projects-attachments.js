@@ -8,6 +8,7 @@ import { scheduleProjectSave, migrateMonthlyUpdate } from './projects-data.js';
 // own comment on this same pattern (all cross-calls below happen inside
 // event handlers, never at module-evaluation time).
 import { renderProjectsList } from './projects.js';
+import { askConfirm } from './dialogs.js';
 
 // Activities Updates attachments — same "no Firebase Storage, base64 in the
 // Firestore document" approach as every photo elsewhere in Forge. Images go
@@ -171,13 +172,14 @@ export function wireProjectDocSlots(block, p){
     // preventDefault/stopPropagation so clicking remove doesn't also open
     // the file picker (empty state's <label>) or the preview popup (filled
     // state's click-to-open box).
-    btn.addEventListener('click', e => {
+    btn.addEventListener('click', async e => {
       e.preventDefault();
       e.stopPropagation();
       const label = btn.dataset.docSlot === 'quotationAttachment' ? 'Quotation' : 'Specification';
-      if(!confirm(`Remove the ${label} document? This can't be undone.`)) return;
-      p[btn.dataset.docSlot] = null;
-      scheduleProjectSave(p);
+      if(!await askConfirm(`Remove the ${label} document? This can't be undone.`, { title: 'Remove document?', ok: 'Remove', danger: true })) return;
+      const latest = projects.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
+      latest[btn.dataset.docSlot] = null;
+      scheduleProjectSave(latest);
       renderProjectsList();
     });
   });

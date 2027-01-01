@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.1.0", date: "2026-12-28", note: "Ingredient Library: a Filters panel like the Products page (vendor, manufacturer, brand, allergen, used by, missing info)." },
   { version: "3.2.0", date: "2026-12-28", note: "Products linked to a recipe take its allergens from the Ingredient Library, and warn when one is not listed or cannot be checked." },
   { version: "3.3.0", date: "2027-01-01", note: "Products: a \"Label text\" button makes a draft ingredient declaration in Thai and English from the Composition and the Ingredient Library, with allergens, copy buttons and a list of what still needs checking." },
   { version: "3.3.1", date: "2027-01-01", note: "Easier to read: semibold instead of heavy headings, nothing under 11px, headings in normal case, slightly darker grey text, recipe names in the main text colour, and the red warning bar sits at the bottom with a close button instead of covering the menu." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.3.5", date: "2027-01-02", note: "Recipe lines now follow the ingredient by its ID, not by the text of its name: after an ingredient is renamed, the line stays linked and shows the new name." },
   { version: "3.3.6", date: "2027-01-02", note: "Faster first load: the long version history is no longer downloaded when the app opens, only when you point at the version line at the bottom." },
   { version: "3.3.7", date: "2027-01-02", note: "The version line at the bottom now shows the 10 latest changes only." },
+  { version: "3.4.0", date: "2027-01-02", note: "Confirm and text-entry questions now appear in Forge's own pop-ups instead of the browser's, with a title and buttons that say what they do (Delete, Save, Keep editing)." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

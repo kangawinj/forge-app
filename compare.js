@@ -8,6 +8,7 @@ import { datedFileName } from './file-names.js';
 import { doc, getDoc, setDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { partIngredients, partSubParts, seriesKeyDisplay } from './recipes-data.js';
 import { exportCompareToExcel } from './compare-excel.js';
+import { askConfirm, askText } from './dialogs.js';
 
 let compareShowCodes = true;
 let compareShowWeights = false;
@@ -300,10 +301,10 @@ export function mountCompareView(){
     const now = new Date();
     const today = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
     const guess = [...new Set(picked.map(id => (recipes.find(r => r.id === id)?.name || '').trim()).filter(Boolean))].join(' + ').slice(0, 60);
-    const name = (prompt('Name this comparison:', cur && cur.custom ? cur.label : `${guess} ${today}`.trim()) || '').trim();
+    const name = (await askText('Name this comparison:', cur && cur.custom ? cur.label : `${guess} ${today}`.trim(), { title: 'Name this comparison', ok: 'Save' }) || '').trim();
     if(!name) return;
     const same = savedSets.find(s => s.custom && s.label.toLowerCase() === name.toLowerCase());
-    if(same && !confirm(`A saved comparison named "${same.label}" already exists. Replace it?`)) return;
+    if(same && !await askConfirm(`A saved comparison named "${same.label}" already exists. Replace it?`, { title: 'Replace saved comparison?', ok: 'Replace', danger: true })) return;
     const id = same ? same.id : uid();
     const original = btn.innerHTML;
     try {
@@ -330,7 +331,7 @@ export function mountCompareView(){
   document.getElementById('btnDeleteComparison')?.addEventListener('click', async () => {
     const cur = savedSets.find(s => s.id === savedSel.value);
     if(!cur || !cur.custom) return;
-    if(!confirm(`Delete the saved comparison "${cur.label}"? This can't be undone.`)) return;
+    if(!await askConfirm(`Delete the saved comparison "${cur.label}"? This can't be undone.`, { title: 'Delete saved comparison?', ok: 'Delete', danger: true })) return;
     try {
       await deleteDoc(doc(compareSetsCol, cur.id));
       await refreshSavedSets('');

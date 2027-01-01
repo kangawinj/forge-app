@@ -8,6 +8,7 @@ import { datedFileName } from './file-names.js';
 import { currentUser, uid, escapeHtml, icon, formatActivityDateTime, requestAuthConfirm } from './app.js';
 import { scheduleTrialSave } from './trials-data.js';
 import { recalc, shiftFormula, insertRefs, deleteRefs } from './sheet-formulas.js';
+import { askConfirm, askText } from './dialogs.js';
 
 const MAX_ROWS = 500;
 const MAX_COLS = 40;
@@ -1036,7 +1037,7 @@ function wireSheetEditor(card, t, f, rerender){
     if(d.tgt) doFill(d.src, d.tgt, d.dir);
   };
   // ---- insert / delete rows and columns (the menu in the bar) ----
-  const lineOp = op => {
+  const lineOp = async op => {
     const s = sheetEdit.sel;
     if(op === 'fill-down'){ fillDown(); return; }
     if(op === 'fill-right'){ fillRight(); return; }
@@ -1046,7 +1047,8 @@ function wireSheetEditor(card, t, f, rerender){
     const total = axis === 'r' ? draft.rows.length : draft.colw.length;
     if(op.endsWith('del')){
       if(n >= total){ alert(`A sheet needs at least one ${axis === 'r' ? 'row' : 'column'}.`); return; }
-      if(!confirm(`Delete ${n} ${axis === 'r' ? 'row' : 'column'}${n > 1 ? 's' : ''} with everything in ${n > 1 ? 'them' : 'it'}? (Undo brings ${n > 1 ? 'them' : 'it'} back until you press Save table.)`)) return;
+      if(!await askConfirm(`Delete ${n} ${axis === 'r' ? 'row' : 'column'}${n > 1 ? 's' : ''} with everything in ${n > 1 ? 'them' : 'it'}? (Undo brings ${n > 1 ? 'them' : 'it'} back until you press Save table.)`, { title: `Delete ${axis === 'r' ? 'row' : 'column'}${n > 1 ? 's' : ''}?`, ok: 'Delete', danger: true })) return;
+      if(!card.isConnected){ rerender(); return; }   // the page was redrawn while the pop-up was open
       pushUndo();
       deleteLines(draft, axis, from, to);
       const last = (axis === 'r' ? draft.rows.length : draft.colw.length) - 1;
@@ -1245,8 +1247,8 @@ function wireSheetEditor(card, t, f, rerender){
     });
   });
   // save / cancel
-  card.querySelector('[data-role="sheet-edit-cancel"]')?.addEventListener('click', () => {
-    if(!confirm('Discard the changes you made to this table?')) return;
+  card.querySelector('[data-role="sheet-edit-cancel"]')?.addEventListener('click', async () => {
+    if(!await askConfirm('Discard the changes you made to this table?', { title: 'Discard changes?', ok: 'Discard', danger: true, cancel: 'Keep editing' })) return;
     sheetEdit = null;
     rerender();
   });
@@ -1325,10 +1327,11 @@ export function wireTrialSheets(block, t, isEditing, rerender){
       if(JSON.stringify(t).length + 4000 > MAX_TRIAL_JSON){ alert('This evaluation is already close to the size limit, so a sheet cannot be added.'); return; }
       if(saveSheets(() => { f.sheets = [...before, newSheet(name)]; activeSheet.set(f.id, f.sheets.length - 1); }, () => { f.sheets = before; })) rerender();
     });
-    card.querySelector('[data-role="sheet-rename"]')?.addEventListener('click', () => {
+    card.querySelector('[data-role="sheet-rename"]')?.addEventListener('click', async () => {
       const i = curIdx(), old = f.sheets[i].name;
-      const name = safeSheetName(prompt('Sheet name:', old));
+      const name = safeSheetName(await askText('Sheet name:', old, { title: 'Rename sheet', ok: 'Rename' }));
       if(!name || name === old) return;
+      if(!card.isConnected){ alert('This evaluation changed while you were typing. Please rename the sheet again.'); rerender(); return; }
       if(f.sheets.some((s, k) => k !== i && s.name.toLowerCase() === name.toLowerCase())){ alert('Another sheet already has that name.'); return; }
       if(saveSheets(() => { f.sheets[i].name = name; }, () => { f.sheets[i].name = old; })) rerender();
     });

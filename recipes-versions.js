@@ -16,6 +16,7 @@ import {
 // own comment on this same pattern (all cross-calls below happen inside
 // event handlers, never at module-evaluation time).
 import { performSave } from './recipes.js';
+import { askConfirm } from './dialogs.js';
 
 export let versionsModalRecipe = null;
 
@@ -124,7 +125,7 @@ export function renderVersionsList(r){
 export async function restoreVersion(r, v){
   const snapshot = await loadVersionSnapshot(r, v);
   if(!snapshot){ alert('That version could not be loaded.'); return; }
-  if(!confirm(`Restore version "${v.label || 'Untitled version'}"? This overwrites the recipe's current name, description, ingredients, process steps/components, and yield (trial photos are not affected).`)) return;
+  if(!await askConfirm(`Restore version "${v.label || 'Untitled version'}"? This overwrites the recipe's current name, description, ingredients, process steps/components, and yield (trial photos are not affected).`, { title: 'Restore this version?', ok: 'Restore', danger: true })) return;
   Object.assign(r, JSON.parse(JSON.stringify(snapshot)));
   migrateRecipe(r);
   closeVersionPreview();

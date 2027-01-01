@@ -12,6 +12,7 @@ import {
   COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
   readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeSelectHtml, locationIsCustom, bindLocationTypes
 } from './reflists-company-profile.js';
+import { askConfirm } from './dialogs.js';
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
@@ -883,7 +884,7 @@ export function renderRefListItems(){
     }));
     container.querySelectorAll('.contact-photo-remove').forEach(btn => btn.addEventListener('click', async () => {
       const id = btn.closest('.reflist-item').dataset.id;
-      if(!contactPhotos.get(id) || !confirm('Remove this contact\'s photo?')) return;
+      if(!contactPhotos.get(id) || !await askConfirm('Remove this contact\'s photo?', { title: 'Remove photo?', ok: 'Remove', danger: true })) return;
       try{ await deleteDoc(doc(db, 'contactPhotos', id)); }catch(err){ alert(err.message || 'Could not remove the photo'); }
     }));
   }
@@ -1108,11 +1109,11 @@ export function renderRefListItems(){
     });
   });
   container.querySelectorAll('[data-role="delete"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id = btn.closest('.reflist-item').dataset.id;
       const item = metaLists[refListActiveTab].find(x => x.id === id);
       if(!item) return;
-      if(!confirm(`Delete "${item.name}"? This cannot be undone.`)) return;
+      if(!await askConfirm(`Delete "${item.name}"? This cannot be undone.`, { title: 'Delete from the list?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',
         `Enter your password to delete "${item.name}" from the list.`,

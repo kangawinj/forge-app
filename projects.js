@@ -9,7 +9,7 @@ import {
   moveToTrash, bangkokMonthStr, bangkokTodayStr, formatMonthYear, previousMonthStr,
   wireModalOverlayClose, appSettingsCol, canDeleteRecord, deleteNotAllowedMessage
 } from './app.js';
-import { mayEdit, syncEditLocks } from './edit-locks.js';
+import { mayEdit, mayTakeOver, syncEditLocks } from './edit-locks.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -48,6 +48,7 @@ export { initMuAttachmentPreviewModal };
 // Circular import back from the Product Log + MU Edit modal split out
 // below -- safe, same pattern proven throughout this session's splits.
 import { openProductLogModal, openMuEditModal, renderProductLog, wireProjectModals } from './projects-mu-modal.js';
+import { askConfirm, askText } from './dialogs.js';
 
 // Guesses which way to translate an Activities Updates field: Thai
 // detected anywhere in it (same Thai Unicode block test as the password
@@ -567,7 +568,7 @@ export function mountProjectsView(){
       const plan = await planProjectCodes(projects);
       if(!plan.length){ alert('Every project already has a Project Code.'); return; }
       const list = plan.map(x => `${x.code}   ${x.p.requestDate || '(no request date)'}   ${x.p.name || 'Untitled project'}`).join('\n');
-      if(!confirm(`Give these ${plan.length} project(s) a Project Code?\n\n${list}\n\nA code never changes once given.`)) return;
+      if(!await askConfirm(`Give these ${plan.length} project(s) a Project Code?\n\n${list}\n\nA code never changes once given.`, { title: 'Assign Project Codes?', ok: 'Assign' })) return;
       const n = await applyProjectCodes(plan);
       logActivityEvent('updated', 'project', `Gave ${n} project(s) a Project Code (PJ-YYMM-NN)`);
       renderProjectsList();
@@ -2107,12 +2108,12 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
     setDoc(doc(appSettingsCol, 'projectsByStatus'), { monthColumnCount: next }, { merge: true })
       .catch(err => alert('Failed to update: ' + err.message));
   });
-  dashboardContainer.querySelectorAll('[data-role="hide-proj-mu-month"]').forEach(btn => btn.addEventListener('click', () => {
+  dashboardContainer.querySelectorAll('[data-role="hide-proj-mu-month"]').forEach(btn => btn.addEventListener('click', async () => {
     if(!isCurrentUserAdmin()) return;
     const m = btn.dataset.month;
-    if(!confirm(`Remove the "Summary of ${formatMonthYear(m)}" column?
+    if(!await askConfirm(`Remove the "Summary of ${formatMonthYear(m)}" column?
 
-This hides it for everyone. No Monthly Update data is deleted -- you can bring it back with "Show removed columns".`)) return;
+This hides it for everyone. No Monthly Update data is deleted -- you can bring it back with "Show removed columns".`, { title: 'Remove column?', ok: 'Remove' })) return;
     setDoc(doc(appSettingsCol, 'projectsByStatus'), { hiddenMonths: [...projectsByStatusHiddenMonths, m] }, { merge: true })
       .catch(err => alert('Failed to update: ' + err.message));
   }));
@@ -2237,9 +2238,9 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
     apply(cb.checked, true);
   }));
   // "Clear ticks": unticks every reviewed project in the list at once (asks first; the Undo bar puts the ticks back)
-  dashboardContainer.querySelector('[data-role="proj-review-clear"]')?.addEventListener('click', () => {
+  dashboardContainer.querySelector('[data-role="proj-review-clear"]')?.addEventListener('click', async () => {
     const ticked = projReviewedList();
-    if(!ticked.length || !confirm(`Untick Reviewed on all ${ticked.length} ticked project${ticked.length === 1 ? '' : 's'}?\nThis changes what everyone sees.`)) return;
+    if(!ticked.length || !await askConfirm(`Untick Reviewed on all ${ticked.length} ticked project${ticked.length === 1 ? '' : 's'}?\nThis changes what everyone sees.`, { title: 'Untick Reviewed?', ok: 'Untick' })) return;
     const was = ticked.map(p => ({ id: p.id, by: p.reviewedBy || '', at: p.reviewedAt || 0 }));
     const set = (old, on) => {
       const p = projects.find(x => x.id === old.id);
@@ -3804,11 +3805,12 @@ export function renderProjectsList(){
       });
 
       block.querySelectorAll('[data-role="delete-monthly-update"]').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const updateId = btn.closest('[data-update-id]').dataset.updateId;
-          if(!confirm('Delete this activity update? This cannot be undone.')) return;
-          p.monthlyUpdates = (p.monthlyUpdates || []).filter(mu => mu.id !== updateId);
-          scheduleProjectSave(p);
+          if(!await askConfirm('Delete this activity update? This cannot be undone.', { title: 'Delete activity update?', ok: 'Delete', danger: true })) return;
+          const latest = projects.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
+          latest.monthlyUpdates = (latest.monthlyUpdates || []).filter(mu => mu.id !== updateId);
+          scheduleProjectSave(latest);
           renderProjectsList();
         });
       });
@@ -3886,15 +3888,16 @@ export function renderProjectsList(){
         renderProjectsList();
       });
     }else{
-      block.querySelector('[data-role="edit-project"]')?.addEventListener('click', () => {
-        if(!mayEdit('project', p.id, { takeover: true })) return;
+      block.querySelector('[data-role="edit-project"]')?.addEventListener('click', async () => {
+        if(!await mayTakeOver('project', p.id)) return;
+        const latest = projects.find(x => x.id === p.id) || p;   // the other person may have saved while the pop-up was open
         projectEditingId = p.id;
         monthlyUpdateEditingId = null;
         monthlyUpdateAddOpen = false;
-        projectEditSnapshotBefore = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
-        cookingGuidelinesEditing = getRequirements(p).cookingCondition.map(g => ({ id: g.id || uid(), method: g.method, steps: [...g.steps] }));
-        referenceImagesEditing = getRequirements(p).referenceImages.map(img => ({...img}));
-        recipeAttachmentsEditing = getRequirements(p).recipeAttachments.map(a => ({...a}));
+        projectEditSnapshotBefore = snapshotMainFields(latest, PROJECT_DIFF_FIELDS);
+        cookingGuidelinesEditing = getRequirements(latest).cookingCondition.map(g => ({ id: g.id || uid(), method: g.method, steps: [...g.steps] }));
+        referenceImagesEditing = getRequirements(latest).referenceImages.map(img => ({...img}));
+        recipeAttachmentsEditing = getRequirements(latest).recipeAttachments.map(a => ({...a}));
         renderProjectsList();
         syncEditLocks();
       });
@@ -3926,11 +3929,12 @@ export function renderProjectsList(){
             scheduleProjectSave(p);
             renderProjectsList();
           });
-          row.querySelector('[data-role="remove-product"]').addEventListener('click', () => {
+          row.querySelector('[data-role="remove-product"]').addEventListener('click', async () => {
             const r = recipes.find(x => x.id === prod.recipeId);
-            if(!confirm(`Remove "${r ? recipeDisplayLabel(r) : 'this product'}" from the project? Its progress log will be lost.`)) return;
-            p.products = p.products.filter(x => x.id !== prodId);
-            scheduleProjectSave(p);
+            if(!await askConfirm(`Remove "${r ? recipeDisplayLabel(r) : 'this product'}" from the project? Its progress log will be lost.`, { title: 'Remove product from project?', ok: 'Remove', danger: true })) return;
+            const latest = projects.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
+            latest.products = latest.products.filter(x => x.id !== prodId);
+            scheduleProjectSave(latest);
             renderProjectsList();
           });
         }
@@ -4064,11 +4068,12 @@ export function renderProjectsList(){
           renderProjectsList();
         });
         block.querySelectorAll('[data-role="delete-monthly-summary"]').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', async () => {
             const entryId = btn.closest('[data-summary-id]').dataset.summaryId;
-            if(!confirm('Delete this monthly update? This cannot be undone.')) return;
-            p.monthlySummaries = (p.monthlySummaries || []).filter(ms => ms.id !== entryId);
-            scheduleProjectSave(p);
+            if(!await askConfirm('Delete this monthly update? This cannot be undone.', { title: 'Delete monthly update?', ok: 'Delete', danger: true })) return;
+            const latest = projects.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
+            latest.monthlySummaries = (latest.monthlySummaries || []).filter(ms => ms.id !== entryId);
+            scheduleProjectSave(latest);
             renderProjectsList();
           });
         });
@@ -4107,7 +4112,7 @@ export function renderProjectsList(){
       });
     }
 
-    block.querySelector('[data-role="delete-project"]')?.addEventListener('click', () => {
+    block.querySelector('[data-role="delete-project"]')?.addEventListener('click', async () => {
       // Defense in depth -- the button itself is already hidden for this
       // project (see the isUnassignedBucket check on the actions cell
       // above), since deleting it would silently break the Calendar's
@@ -4115,7 +4120,7 @@ export function renderProjectsList(){
       // a fresh, empty one on next use.
       if(p.isUnassignedBucket) return;
       if(!canDeleteRecord(p)){ alert(deleteNotAllowedMessage('project', p)); return; }
-      if(!confirm(`Delete project "${p.name || 'Untitled project'}"? This removes all its products and progress logs. This cannot be undone.`)) return;
+      if(!await askConfirm(`Delete project "${p.name || 'Untitled project'}"? This removes all its products and progress logs. This cannot be undone.`, { title: 'Delete project?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',
         `Enter your password to delete "${p.name || 'Untitled project'}".`,
@@ -4643,10 +4648,10 @@ function closeProjMuQuickEdit(){
   projMuQuickEditContext = null;
   projMuQuickEditDraftPhotos = [];
 }
-function saveProjMuQuickEdit(){
+async function saveProjMuQuickEdit(){
   if(!projMuQuickEditContext) return;
   const { projectId, entryId } = projMuQuickEditContext;
-  const p = projects.find(x => x.id === projectId);
+  let p = projects.find(x => x.id === projectId);
   if(!p) { closeProjMuQuickEdit(); return; }
   const month = document.getElementById('projMuQuickEditMonthInput').value;
   if(!/^\d{4}-\d{2}$/.test(month)){
@@ -4660,7 +4665,7 @@ function saveProjMuQuickEdit(){
   // never by month -- so changing the month field moves that SAME entry
   // instead of leaving it behind at the old month and creating a second
   // one at the new month.
-  const existing = entryId ? p.monthlySummaries.find(ms => ms.id === entryId) : null;
+  let existing = entryId ? p.monthlySummaries.find(ms => ms.id === entryId) : null;
   // Per request: if this save is landing on a month that already has a
   // DIFFERENT entry (a genuine move into an occupied month, or typing a
   // fresh entry and then picking an already-used month before saving),
@@ -4676,10 +4681,13 @@ function saveProjMuQuickEdit(){
     const truncate = s => s && s.length > 160 ? s.slice(0, 160) + '…' : s;
     const oldPreview = truncate(conflict.text) || '(no text -- photos only)';
     const newPreview = truncate(text) || '(no text -- photos only)';
-    const ok = confirm(
-      `${formatMonthYear(month)} already has an update saved:\n\n"${oldPreview}"\n\nSaving here will replace it with:\n\n"${newPreview}"\n\nOverwrite it?`
+    const ok = await askConfirm(
+      `${formatMonthYear(month)} already has an update saved:\n\n"${oldPreview}"\n\nSaving here will replace it with:\n\n"${newPreview}"\n\nOverwrite it?`, { title: 'Overwrite the saved update?', ok: 'Overwrite', danger: true }
     );
     if(!ok) return;
+    p = projects.find(x => x.id === projectId) || p;   // it may have changed while the pop-up was open
+    if(!Array.isArray(p.monthlySummaries)) p.monthlySummaries = [];
+    existing = entryId ? p.monthlySummaries.find(ms => ms.id === entryId) : null;
     p.monthlySummaries = p.monthlySummaries.filter(ms => ms.id !== conflict.id);
   }
   if(existing){
@@ -4731,8 +4739,8 @@ const LOCAL_ONEDRIVE_KEY = 'forge.localOneDriveRoot';
 function localOneDriveRoot(){
   try{ return localStorage.getItem(LOCAL_ONEDRIVE_KEY) || ''; }catch(e){ return ''; }
 }
-function askLocalOneDriveRoot(suggest){
-  const v = prompt(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - ..." folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot() || suggest || '');
+async function askLocalOneDriveRoot(suggest){
+  const v = await askText(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - ..." folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot() || suggest || '', { title: 'OneDrive folder on this computer', ok: 'Save' });
   if(v === null) return false;
   const root = v.trim().replace(/^"+|"+$/g, '').replace(/[\\/]+$/, '');
   if(!/^[A-Za-z]:\\/.test(root)){ alert('That is not a folder path. It must start with a drive letter, like C:\\'); return false; }
@@ -4767,22 +4775,23 @@ function projectFolderTarget(v){
 function openLocalFolder(path){
   window.location.href = 'search-ms:displayname=' + encodeURIComponent(path.split('\\').pop()) + '&crumb=location:' + encodeURIComponent(path);
 }
-function openProjectFolder(p){
+async function openProjectFolder(p){
   let target = projectFolderTarget(p.folderUrl);
   if(!target){
-    const v = prompt(`Paste the OneDrive folder link of "${p.name || 'this project'}".\n\nOpen the folder in OneDrive on the web and copy the address from the browser's address bar (or use Share > Copy link).`);
+    const v = await askText(`Paste the OneDrive folder link of "${p.name || 'this project'}".\n\nOpen the folder in OneDrive on the web and copy the address from the browser's address bar (or use Share > Copy link).`, '', { title: 'Project folder link', ok: 'Save' });
     if(v === null) return;
     target = projectFolderTarget(v);
     if(!target){ alert('That is not a web link. It must start with https://'); return; }
-    const before = p.folderUrl || '';
-    p.folderUrl = v.trim().replace(/^"+|"+$/g, '');
-    scheduleProjectSave(p);
-    logActivityEvent('updated', 'project', p.name || 'Untitled project', [{ field: 'Project folder', before, after: p.folderUrl }]);
+    const latest = projects.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
+    const before = latest.folderUrl || '';
+    latest.folderUrl = v.trim().replace(/^"+|"+$/g, '');
+    scheduleProjectSave(latest);
+    logActivityEvent('updated', 'project', latest.name || 'Untitled project', [{ field: 'Project folder', before, after: latest.folderUrl }]);
     renderProjectsList();
   }
   if(target.kind === 'local'){
     if(!target.rel){ openLocalFolder(target.abs); return; }   // outside OneDrive: used as it is
-    if(!localOneDriveRoot() && !askLocalOneDriveRoot(target.root)) return;
+    if(!localOneDriveRoot() && !await askLocalOneDriveRoot(target.root)) return;
     openLocalFolder(localOneDriveRoot() + '\\' + target.rel);
     return;
   }

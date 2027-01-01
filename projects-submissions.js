@@ -18,6 +18,7 @@ import {
   blankCookingCondition, getCookingConditions, certificateChecklistHtml, getCertificate,
   wireCertificateChecklist, readCertificateChecklist
 } from './projects-requirements.js';
+import { askConfirm } from './dialogs.js';
 
 let shareLinkOpen = false;
 const SHARE_LINK_URL = `${location.origin}/submit.html`;
@@ -417,7 +418,7 @@ export function currentUserDisplayLabel(){
 async function rejectSubmission(){
   const sub = reviewingSubmission;
   const label = sub.name ? ` ("${sub.name}")` : '';
-  if(!confirm(`Reject this submission${label}? The submitter will see it as rejected and won't be able to edit it further.`)) return;
+  if(!await askConfirm(`Reject this submission${label}? The submitter will see it as rejected and won't be able to edit it further.`, { title: 'Reject submission?', ok: 'Reject', danger: true })) return;
   const btn = document.getElementById('btnRejectSubmission');
   btn.disabled = true;
   try{
@@ -435,10 +436,10 @@ async function rejectSubmission(){
     btn.disabled = false;
   }
 }
-function deleteSubmission(){
+async function deleteSubmission(){
   const sub = reviewingSubmission;
   const label = sub.name ? ` ("${sub.name}")` : '';
-  if(!confirm(`Delete this submission${label}? This cannot be undone.`)) return;
+  if(!await askConfirm(`Delete this submission${label}? This cannot be undone.`, { title: 'Delete submission?', ok: 'Delete', danger: true })) return;
   requestAuthConfirm(
     'Confirm Identity to Delete',
     `Enter your password to delete this submission${label}.`,

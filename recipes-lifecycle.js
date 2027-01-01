@@ -23,6 +23,7 @@ import {
 import {
   recipes, getCurrent, openRecipe, setUnlockedRecipeId, removeRecipe, closeRecipe
 } from './recipes.js';
+import { askConfirm } from './dialogs.js';
 
 /* ---------- Recipe actions ---------- */
 
@@ -172,16 +173,16 @@ async function handleNewTrialClick(r){
 // Shows Source Trial + a best-effort expected new number (the true number
 // can only be guaranteed once the transaction actually commits — see
 // createNewTrial) before creating anything, per spec.
-export function confirmAndCreateNewTrial(r){
+export async function confirmAndCreateNewTrial(r){
   if(!r.seriesId) return;
   const seriesTrials = recipes.filter(x => x.seriesId === r.seriesId);
   const bestGuessNext = Math.max(0, ...seriesTrials.map(x => x.trialNo || 0)) + 1;
-  const ok = confirm(
+  const ok = await askConfirm(
     `Create a new Trial in ${r.seriesKey}?\n\n` +
     `Source: Trial T${trialNoDisplay(r.trialNo)}\n` +
     `New Trial (expected): T${trialNoDisplay(bestGuessNext)}\n\n` +
     `Ingredients, process steps, yield, and the linked project will be copied.\n` +
-    `Versions, Test Results, and trial photos will NOT be copied.`
+    `Versions, Test Results, and trial photos will NOT be copied.`, { title: 'Create a new Trial?', ok: 'Create Trial' }
   );
   if(ok) handleNewTrialClick(r);
 }

@@ -20,6 +20,7 @@ import {
   fullCode, playContentTransition
 } from './app.js';
 import { setDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { askConfirm, askText } from './dialogs.js';
 
 // The most recent dry-run report — Apply only ever acts on this, never on
 // a freshly re-parsed textarea, so what gets written always matches
@@ -194,7 +195,7 @@ async function openFixSeriesPanel(seriesId){
   document.getElementById('btnSaveFixSeries').addEventListener('click', () => saveFixSeries(seriesId, series, affectedTrials));
 }
 
-function saveFixSeries(seriesId, existingSeries, affectedTrials){
+async function saveFixSeries(seriesId, existingSeries, affectedTrials){
   const updated = {
     seriesKey: document.getElementById('fixSeriesKey').value.trim(),
     countryCode: document.getElementById('fixCountryCode').value.trim(),
@@ -207,7 +208,7 @@ function saveFixSeries(seriesId, existingSeries, affectedTrials){
     alert('seriesKey can\'t be empty.');
     return;
   }
-  if(!confirm(`Apply this correction to the Series and all ${affectedTrials.length} affected Trial(s)? This writes to the database immediately (no dry run for this action).`)) return;
+  if(!await askConfirm(`Apply this correction to the Series and all ${affectedTrials.length} affected Trial(s)? This writes to the database immediately (no dry run for this action).`, { title: 'Apply this correction?', ok: 'Apply', danger: true })) return;
 
   // Preserve everything NOT shown in the fix form (maxTrialNo, firstTrialId,
   // createdAt/By) -- only the identity fields above are ever overwritten.
@@ -391,7 +392,7 @@ function renderReportHtml(report){
   `;
 }
 
-function applyMigration(){
+async function applyMigration(){
   // Apply is always clickable (never a native `disabled` button) so it can
   // never just silently do nothing — every reason it can't proceed yet is
   // explained here instead.
@@ -410,7 +411,7 @@ function applyMigration(){
     return;
   }
 
-  const typed = prompt(`Type APPLY to confirm migrating ${okRows.length} recipe(s) into Series "${input.seriesKey}". This changes Recipe Code / Trial numbering for those recipes and is not easily undone.`);
+  const typed = await askText(`Type APPLY to confirm migrating ${okRows.length} recipe(s) into Series "${input.seriesKey}". This changes Recipe Code / Trial numbering for those recipes and is not easily undone.`, '', { title: 'Confirm the migration', ok: 'Apply' });
   if(typed !== 'APPLY') return;
 
   const seriesId = uid();

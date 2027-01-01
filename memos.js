@@ -14,6 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { paperZoom } from './paper-zoom.js';
 import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, paginateMemoPreview, readMemoDocx } from './memos-docx.js';
+import { askConfirm, askText } from './dialogs.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
@@ -312,9 +313,9 @@ function webFolderUrl(f){
 const wordAppUrl = (f, fileName) => `ms-word:ofe|u|${f.origin}${encodePath(f.path + '/' + fileName)}`;
 async function askWebFolder(){
   const now = await memoWebFolder();
-  const link = prompt('The link of the Memo folder on OneDrive / SharePoint (so Forge can open the folder, and memos in Word):\n\n'
+  const link = await askText('The link of the Memo folder on OneDrive / SharePoint (so Forge can open the folder, and memos in Word):\n\n'
     + '1. Open the Memo folder in OneDrive in the browser (or right-click the folder on the computer > View online)\n'
-    + '2. Copy the address from the address bar and paste it here\n\n(Leave it empty to remove the link)', now || '');
+    + '2. Copy the address from the address bar and paste it here\n\n(Leave it empty to remove the link)', now || '', { title: 'Memo folder link', ok: 'Save' });
   if(link === null) return null;
   const v = link.trim();
   if(v && !parseWebFolder(v)){ alert('That link cannot be used -- please copy the address from the browser\'s address bar while the Memo folder is open (not a "Copy link" / share link).'); return null; }
@@ -630,8 +631,8 @@ async function openMemoForm(m){
     renderMemoForm(false);
     const info = await wordCheck;
     if(info && info.edited && editing && editing.id === m.id
-      && confirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants, detail and photos. Nothing is saved until you click Save.)`)){
-      await bringInWordFile(info.file);
+      && await askConfirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants, detail and photos. Nothing is saved until you click Save.)`, { title: 'Bring in the Word changes?', ok: 'Bring in' })){
+      if(editing && editing.id === m.id) await bringInWordFile(info.file);
     }else if(!info && sharedWordEdit(m) && editing && editing.id === m.id){
       alert(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(sharedWordEdit(m))}, after Forge last saved it.\n\n`
         + (canPickFolder()
@@ -681,7 +682,7 @@ async function loadFromWordClick(){
   }
   const info = await wordFileInfo(editing, true);
   if(!info){ alert(`Forge could not open "${editing.fileName}" in the Memo folder${canPickFolder() ? '' : ' (this needs Chrome or Edge)'}.`); return; }
-  if(!confirm(`Bring "${editing.fileName}" (saved ${fmtTime(info.file.lastModified)}) into this form?\n\nWhat is in the form now is replaced by the Word file: topic, date, company, participants, detail and photos. Nothing is saved until you click Save.`)) return;
+  if(!await askConfirm(`Bring "${editing.fileName}" (saved ${fmtTime(info.file.lastModified)}) into this form?\n\nWhat is in the form now is replaced by the Word file: topic, date, company, participants, detail and photos. Nothing is saved until you click Save.`, { title: 'Replace the form with the Word file?', ok: 'Replace', danger: true })) return;
   await bringInWordFile(info.file);
 }
 
@@ -817,11 +818,11 @@ async function saveMemo(withFile, btn){
   // somebody else saved this memo (in Forge, or by bringing in their Word edits) while the form was open: do not silently replace it
   const live = memos.find(x => x.id === m.id);
   if(live && editingBaseUpdatedAt && (live.updatedAt || 0) > editingBaseUpdatedAt
-    && !confirm(`This memo was changed${live.updatedBy ? ' by ' + live.updatedBy : ''} on ${fmtTime(live.updatedAt)}, after you opened it.
+    && !await askConfirm(`This memo was changed${live.updatedBy ? ' by ' + live.updatedBy : ''} on ${fmtTime(live.updatedAt)}, after you opened it.
 
 Save anyway? What is in this form will replace their changes.
 
-(Cancel, then close the form and open the memo again to see theirs.)`)) return;
+(Cancel, then close the form and open the memo again to see theirs.)`, { title: 'Save over newer changes?', ok: 'Save anyway', danger: true })) return;
   btn.disabled = true;
   try{
     // ask for the folder first, while the click still counts as the person's own action (the browser requires that)
@@ -879,17 +880,17 @@ async function saveWordFile(m, photos, btn, dirReady){
     if(dir && m.fileName === name && await fileExists(dir, name)){
       const onDisk = await (await dir.getFileHandle(name)).getFile();
       if(onDisk.lastModified > (m.fileSavedAt || 0) + WORD_EDIT_MARGIN && onDisk.lastModified > wordLoadedAt
-        && !confirm(`"${name}" was changed in Word on ${fmtTime(onDisk.lastModified)} and those changes are not in Forge.\n\nReplace the Word file with what is in Forge (the changes made in Word will be lost)?\n\nTo keep them: Cancel, then open the memo with Edit and bring the Word changes in first.`)){ if(btn) btn.disabled = false; return; }
+        && !await askConfirm(`"${name}" was changed in Word on ${fmtTime(onDisk.lastModified)} and those changes are not in Forge.\n\nReplace the Word file with what is in Forge (the changes made in Word will be lost)?\n\nTo keep them: Cancel, then open the memo with Edit and bring the Word changes in first.`, { title: 'Replace the Word file?', ok: 'Replace', danger: true })){ if(btn) btn.disabled = false; return; }
     }
     if(dir){
       // a different memo's file with the same name is not overwritten without asking
-      if(name !== m.fileName && await fileExists(dir, name) && !confirm(`"${name}" is already in the ${dir.name} folder. Replace it?`)){ if(btn) btn.disabled = false; return; }
+      if(name !== m.fileName && await fileExists(dir, name) && !await askConfirm(`"${name}" is already in the ${dir.name} folder. Replace it?`, { title: 'File already exists', ok: 'Replace', danger: true })){ if(btn) btn.disabled = false; return; }
       const fh = await dir.getFileHandle(name, { create: true });
       const w = await fh.createWritable();
       await w.write(blob);
       await w.close();
       // the topic / date / name changed: the file under the old name is left as it was unless the person removes it
-      if(m.fileName && m.fileName !== name && await fileExists(dir, m.fileName) && confirm(`The file name changed.\nRemove the old file "${m.fileName}" from the ${dir.name} folder?`)){
+      if(m.fileName && m.fileName !== name && await fileExists(dir, m.fileName) && await askConfirm(`The file name changed.\nRemove the old file "${m.fileName}" from the ${dir.name} folder?`, { title: 'Remove the old file?', ok: 'Remove', danger: true, cancel: 'Keep it' })){
         try{ await dir.removeEntry(m.fileName); }catch(e){ alert('Could not remove the old file: ' + e.message); }
       }
     }else{
@@ -908,10 +909,10 @@ async function saveWordFile(m, photos, btn, dirReady){
   }
 }
 
-function deleteMemo(m, onDone){
+async function deleteMemo(m, onDone){
   if(!m) return;
   if(!canDeleteRecord(m)){ alert(deleteNotAllowedMessage('memo', m)); return; }
-  if(!confirm(`Delete the memo "${m.topic || 'Untitled memo'}" from Forge?\n\nThe Word file in the Memo folder is not touched.`)) return;
+  if(!await askConfirm(`Delete the memo "${m.topic || 'Untitled memo'}" from Forge?\n\nThe Word file in the Memo folder is not touched.`, { title: 'Delete memo?', ok: 'Delete', danger: true })) return;
   requestAuthConfirm('Confirm Identity to Delete', 'Enter your password to delete this memo.', async () => {
     try{
       for(const p of await loadPhotos(m.id)) await deleteDoc(doc(memoPhotosCol(), p.id));

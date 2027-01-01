@@ -7,6 +7,7 @@ import {
 } from './app.js';
 import { unlockedRecipeId, currentId, setUnlockedRecipeId } from './recipes.js';
 import { projectBeingEdited } from './projects.js';
+import { askConfirm } from './dialogs.js';
 
 export const LOCK_MS = 10 * 60000;
 const RENEW_MS = 2 * 60000;
@@ -45,15 +46,18 @@ export function lockedByOther(kind, id){
 const clock = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const lockText = (kind, lock) => `${presenceName(lock.uid, lock.email)} is editing this ${kind} (since ${clock(lock.since)}).`;
 
-// Ask before opening anything for editing: true = go ahead. `takeover` offers an admin to take the lock.
-export function mayEdit(kind, id, { takeover = false } = {}){
+// Ask before opening anything for editing: true = go ahead.
+export function mayEdit(kind, id){
   const lock = lockedByOther(kind, id);
   if(!lock) return true;
-  if(!takeover || !isCurrentUserAdmin()){
-    alert(`${lockText(kind, lock)}\n\nYou can read it. Editing opens when they save or leave, or after 10 minutes without activity.`);
-    return false;
-  }
-  if(!confirm(`${lockText(kind, lock)}\n\nTake it over? Changes they have not saved may be lost.`)) return false;
+  alert(`${lockText(kind, lock)}\n\nYou can read it. Editing opens when they save or leave, or after 10 minutes without activity.`);
+  return false;
+}
+// The same, but an admin is offered to take the lock over (asked in a pop-up, so this one has to be awaited).
+export async function mayTakeOver(kind, id){
+  const lock = lockedByOther(kind, id);
+  if(!lock || !isCurrentUserAdmin()) return mayEdit(kind, id);
+  if(!await askConfirm(`${lockText(kind, lock)}\n\nTake it over? Changes they have not saved may be lost.`, { title: 'Take over editing?', ok: 'Take over', danger: true })) return false;
   takeOver.set(keyOf(kind, id), Date.now() + 2 * 60000);
   return true;
 }
