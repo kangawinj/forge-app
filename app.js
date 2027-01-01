@@ -456,6 +456,13 @@ export function showCloudError(message){
   const el = document.getElementById('cloudErrorBanner');
   if(!el) return;
   el.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'cloud-error-close';
+  close.setAttribute('aria-label', 'Dismiss');
+  close.innerHTML = icon('x', 16);
+  close.addEventListener('click', () => { el.style.display = 'none'; });
+  el.appendChild(close);
   el.style.display = 'block';
 }
 
