@@ -39,7 +39,7 @@ import {
 import { renderEvaluationWizard, openEvalWizard } from './trials-wizard.js';
 import { renderTrialSummaryModal, openTrialSummaryModal, renderTrialsSummaryTable, exportTrialsSummaryToExcel } from './trials-summary.js';
 import { exportTrialToExcel, exportProjectTrialsToExcel } from './trials-excel.js';
-import { trialSheetsHtml, wireTrialSheets } from './trials-sheets.js';
+import { trialSheetsHtml, wireTrialSheets, saveOpenSheet, leaveSheetEdit } from './trials-sheets.js';
 import {
   renderTrialShareModal, renderShareResponsePreviewModal, openTrialShareModal,
   loadSharePendingCounts, trialSharePendingCounts, deleteTrialShareArtifacts
@@ -191,7 +191,8 @@ export function mountTrialsView(){
     exportTrialsSummaryToExcel();
   });
 
-  document.getElementById('btnAddTrial').addEventListener('click', () => {
+  document.getElementById('btnAddTrial').addEventListener('click', async () => {
+    if(!await leaveSheetEdit()) return;   // a changed table in the evaluation now open would be dropped
     const t = blankTrial();
     trials.push(t);
     saveTrialToCloud(t);
@@ -836,17 +837,24 @@ export function renderTrialsList(){
     });
 
     if(isEditing){
+      // a formula being typed in a table redraws it when focus leaves, which would swallow the click: keep the focus
+      block.querySelector('[data-role="save-trial"]')?.addEventListener('mousedown', e => e.preventDefault());
       block.querySelector('[data-role="save-trial"]')?.addEventListener('click', () => {
+        if(!saveOpenSheet(t)) return;   // the table is saved with the evaluation; stay here if it cannot be
         trialEditingId = null;
         logActivityEvent('updated', 'trial', trialLabel(t), diffMainFields(trialEditSnapshotBefore, { label: trialLabel(t) }, TRIAL_DIFF_FIELDS));
         trialEditSnapshotBefore = null;
         renderTrialsList();
       });
     }else{
-      block.querySelector('[data-role="edit-trial"]')?.addEventListener('click', () => {
+      block.querySelector('[data-role="edit-trial"]')?.addEventListener('mousedown', e => e.preventDefault());
+      block.querySelector('[data-role="edit-trial"]')?.addEventListener('click', async () => {
+        if(!await leaveSheetEdit()) return;
+        const now = trials.find(x => x.id === id);   // the list may have been updated while the question was open
+        if(!now) return;
         trialEditingId = id;
         trialExpandedIds.add(id);
-        trialEditSnapshotBefore = { label: trialLabel(t) };
+        trialEditSnapshotBefore = { label: trialLabel(now) };
         renderTrialsList();
       });
     }

@@ -386,9 +386,42 @@ function sheetTableHtml(sheet, edit = false, sel = null, zoom = 1){
 
 // Editing one sheet of an attached file in place: a working copy (`draft`) is changed and only written back on Save.
 let sheetEdit = null;        // { trialId, fileId, sheetIndex, draft, sel }
+// finishes the cell being typed in, so that a formula typed just before pressing a button is worked out and kept
+const finishTyping = () => { if(document.activeElement?.classList?.contains('tsheet-ed')) document.activeElement.blur(); };
+// has the table being edited been changed since editing began?
+const sheetChanged = () => !!sheetEdit && sheetEdit.base !== undefined && JSON.stringify(sheetEdit.draft) !== sheetEdit.base;
+// writes the table being edited back into its evaluation; false = it could not be saved (the person has been told why)
+function commitSheet(t, f){
+  recalc(sheetEdit.draft, fmtNumber);
+  const next = { ...f, sheets: f.sheets.map((s, i) => i === sheetEdit.sheetIndex ? sheetEdit.draft : s) };
+  const size = JSON.stringify(next).length;
+  if(size > MAX_FILE_JSON){ tell(`This table is now too large to keep inside the evaluation (${Math.round(size / 1000)} KB; the limit is ${MAX_FILE_JSON / 1000} KB). Remove some pictures or rows and save again.`); return false; }
+  if(JSON.stringify(t).length - JSON.stringify(f).length + size > MAX_TRIAL_JSON){ tell('This evaluation is already close to the size limit (photos take most of it), so these changes cannot be saved.'); return false; }
+  const before = t.excelFiles;
+  t.excelFiles = before.map(x => x.id === f.id ? next : x);
+  try{ scheduleTrialSave(t); }catch(err){ t.excelFiles = before; tell('Could not save: ' + (err.message || err)); return false; }
+  return true;
+}
+// for the evaluation's own Save button: a changed table is saved with it
+export function saveOpenSheet(t){
+  finishTyping();
+  if(!sheetChanged() || sheetEdit.trialId !== t.id) return true;
+  const f = (t.excelFiles || []).find(x => x.id === sheetEdit.fileId);
+  if(!f){ tell('The table you were editing is no longer in this evaluation, so it could not be saved.'); return true; }
+  if(!commitSheet(t, f)) return false;
+  sheetEdit = null;
+  return true;
+}
+// asks before a changed table is thrown away; true = editing can be left
+export async function leaveSheetEdit(){
+  finishTyping();
+  if(sheetChanged() && !await askConfirm('The table you are editing has changes that are not saved.', { title: 'Leave without saving?', ok: 'Discard changes', cancel: 'Keep editing', danger: true })) return false;
+  sheetEdit = null;
+  return true;
+}
 // closing or reloading the tab would lose a table that has been changed but not saved
 window.addEventListener('beforeunload', e => {
-  if(!sheetEdit || sheetEdit.base === undefined || JSON.stringify(sheetEdit.draft) === sheetEdit.base) return;
+  if(!sheetChanged()) return;
   e.preventDefault();
   e.returnValue = '';
 });
@@ -457,7 +490,7 @@ export function trialSheetsHtml(t, isEditing){
           <button type="button" data-role="sheet-delete" class="tsheet-danger" ${f.sheets.length < 2 ? 'disabled title="A file needs at least one sheet (use Remove to delete the whole file)"' : ''}>${icon('x', 12)} Delete sheet</button>
         </div>` : ''}
         ${ed
-          ? `<div class="tsheet-edit-hint">Editing sheet "${escapeHtml(sheet.name)}": click a cell to select it (drag, or Shift+click, for several; a column letter or row number selects all of it), <b>double-click</b> it &mdash; or press Enter, or just start typing &mdash; to type. Enter confirms (Alt+Enter = new line inside the cell), Esc cancels. Ctrl+Z / Ctrl+Y undo and redo, Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste (also with real Excel), Ctrl+D / Ctrl+R or the small square at the corner of the selection fill. Type a formula starting with = (for example =SUM(B2:B9), =IF(C2>10,"high","low"), =COUNTIF(A2:A20,">5")). Use the bar below to format, merge or split cells, to insert or delete rows and columns, and for sorting and filtering (Data menu). Drag the edge of a column letter or row number to resize. The arrow button in a cell adds a picture. Nothing is kept until you press Save table.</div>`
+          ? `<div class="tsheet-edit-hint">Editing sheet "${escapeHtml(sheet.name)}": click a cell to select it (drag, or Shift+click, for several; a column letter or row number selects all of it), <b>double-click</b> it &mdash; or press Enter, or just start typing &mdash; to type. Enter confirms (Alt+Enter = new line inside the cell), Esc cancels. Ctrl+Z / Ctrl+Y undo and redo, Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste (also with real Excel), Ctrl+D / Ctrl+R or the small square at the corner of the selection fill. Type a formula starting with = (for example =SUM(B2:B9), =IF(C2>10,"high","low"), =COUNTIF(A2:A20,">5")). Use the bar below to format, merge or split cells, to insert or delete rows and columns, and for sorting and filtering (Data menu). Drag the edge of a column letter or row number to resize. The arrow button in a cell adds a picture. Nothing is kept until you press Save table (or Save on the test).</div>`
           : (f.sheets.length > 1 ? `<div class="tsheet-tabs">${f.sheets.map((s, i) => `<button type="button" class="tsheet-tab${i === idx ? ' active' : ''}" data-role="trial-sheet-tab" data-sheet-index="${i}">${escapeHtml(s.name)}</button>`).join('')}</div>` : '')}
         ${ed ? `<div class="tsheet-fmtbar">
           <button type="button" data-fmt="undo" title="Undo (Ctrl+Z)" ${sheetEdit.undo && sheetEdit.undo.length ? '' : 'disabled'}>&#8630; Undo</button>
@@ -1259,15 +1292,11 @@ function wireSheetEditor(card, t, f, rerender){
     sheetEdit = null;
     rerender();
   });
+  // pressing it must not first redraw the table (a formula being typed), which would swallow the click
+  card.querySelector('[data-role="sheet-edit-save"]')?.addEventListener('mousedown', e => e.preventDefault());
   card.querySelector('[data-role="sheet-edit-save"]')?.addEventListener('click', () => {
-    recalc(draft, fmtNumber);
-    const next = { ...f, sheets: f.sheets.map((s, i) => i === sheetEdit.sheetIndex ? draft : s) };
-    const size = JSON.stringify(next).length;
-    if(size > MAX_FILE_JSON){ tell(`This table is now too large to keep inside the evaluation (${Math.round(size / 1000)} KB; the limit is ${MAX_FILE_JSON / 1000} KB). Remove some pictures or rows and save again.`); return; }
-    if(JSON.stringify(t).length - JSON.stringify(f).length + size > MAX_TRIAL_JSON){ tell('This evaluation is already close to the size limit (photos take most of it), so these changes cannot be saved.'); return; }
-    const before = t.excelFiles;
-    t.excelFiles = before.map(x => x.id === f.id ? next : x);
-    try{ scheduleTrialSave(t); }catch(err){ t.excelFiles = before; tell('Could not save: ' + (err.message || err)); return; }
+    finishTyping();
+    if(!commitSheet(t, f)) return;
     sheetEdit = null;
     rerender();
   });
