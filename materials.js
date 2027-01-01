@@ -3,7 +3,7 @@ import {
   DELETE_APPROVER_EMAIL, approverMaterialsCol, logActivityEvent, currentUser, uid,
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
   formatActivityDateTime, mainFeatureView, currentId, recipesLoaded, renderMain,
-  materialsCol, showCloudError, trialStringListHtml, moveToTrash
+  materialsCol, showCloudError, trialStringListHtml, moveToTrash, recipes, relinkRecipeRows
 } from './app.js';
 import {
   onSnapshot, setDoc, updateDoc, doc, deleteDoc
@@ -78,6 +78,7 @@ export function attachMaterialsListener(){
   unsubscribeMaterials = onSnapshot(materialsCol, snapshot => {
     ingredientMaster = snapshot.docs.map(d => d.data());
     materialsLoaded = true;
+    relinkRecipeRows(recipes);
     document.dispatchEvent(new Event('forge:allergen-inputs'));
     if(mainFeatureView === 'materials') renderMaterialTable();
     if(mainFeatureView === 'dataCheck') refreshDataCheck();

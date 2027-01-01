@@ -1056,6 +1056,25 @@ export function findMaterialByLabel(text){
   // library, at which point it picks up the new, unambiguous label.
   return ingredientMaster.find(m => oldMaterialLabel(m) === t) || null;
 }
+// A recipe line belongs to its ingredient by materialId; the name on the line is only that ingredient's label, which
+// goes out of date when the ingredient is renamed. So the id is tried first.
+export function materialForRow(row, text = row.name){
+  const own = row.materialId && ingredientMaster.find(m => m.id === row.materialId);
+  const t = (text || '').trim();
+  if(own && (materialLabel(own) === t || oldMaterialLabel(own) === t)) return own;
+  return findMaterialByLabel(t);
+}
+// Brings the names on linked lines up to the library's current label (in memory; stored with the recipe's next save).
+export function relinkRecipeRows(list){
+  const byId = new Map(ingredientMaster.map(m => [m.id, m]));
+  const walk = items => (items || []).forEach(i => {
+    if(i.kind === 'part') return walk(i.items);
+    const m = i.materialId && byId.get(i.materialId);
+    const name = (i.name || '').trim();
+    if(m && name !== materialLabel(m).trim() && name !== `${m.nameEn} / ${m.nameTh}`.trim()) i.name = materialLabel(m);
+  });
+  (list || []).forEach(r => (r.parts || []).forEach(p => walk(p.items)));
+}
 
 
 

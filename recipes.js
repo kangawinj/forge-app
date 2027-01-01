@@ -28,7 +28,7 @@ import {
   renderMain,
   requestAuthConfirm, DELETE_APPROVER_EMAIL, approverRecipesCol,
   snapshotMainFields, blankProduct, scheduleProjectSave,
-  findMaterialByLabel, materialLabel, formatMoq, resizeImageFile, wireModalOverlayClose, getRequirements, certificateSummaryText,
+  materialForRow, relinkRecipeRows, materialLabel, formatMoq, resizeImageFile, wireModalOverlayClose, getRequirements, certificateSummaryText,
   computePrepareWeight, isValidYieldPct, partPrepareWeight,
   setCompareSeriesPrefilter, moveToTrash
 } from './app.js';
@@ -313,6 +313,7 @@ export function attachRecipesListener(){
     const previousCurrent = recipes.find(r => r.id === currentId);
     const incoming = snapshot.docs.map(d => d.data());
     incoming.forEach(r => { migrateRecipe(r); recomputeFromWeights(r); });
+    relinkRecipeRows(incoming);
     // remember which version of each recipe is on the server (the open one is checked for someone else's edit)
     incoming.forEach(r => { if(!previousCurrent || r.id !== previousCurrent.id) markServerVersion(r.id, r.updatedAt); });
     if(previousCurrent){
@@ -2557,8 +2558,9 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
       }
 
       function syncMaterialLink(){
-        const matched = findMaterialByLabel(nameInput.value);
-        ing.materialId = matched ? matched.id : null;
+        const matched = materialForRow(ing, nameInput.value);
+        // with the library not loaded yet, nothing is known about the line, so its link is left alone
+        if(matched || ingredientMaster.length) ing.materialId = matched ? matched.id : null;
         wtInput.disabled = !matched;
         pctDisplay.disabled = !matched;
         nameInput.classList.remove('ing-linked', 'invalid');
@@ -2587,7 +2589,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
       // The saved name is the library label ("English / Thai (code)"). At rest the row shows "English / Thai" (the code is on
       // the line below); the full label comes back while the field is being edited.
       function showShortName(){
-        const m = findMaterialByLabel(ing.name);
+        const m = materialForRow(ing);
         const en = (m?.nameEn || '').trim(), th = (m?.nameTh || '').trim();
         nameInput.value = [en, th.toLowerCase() === en.toLowerCase() ? '' : th].filter(Boolean).join(' / ') || ing.name || '';
       }
@@ -2626,6 +2628,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
             e.preventDefault();
             const matched = ingredientMaster.find(x => x.id === item.dataset.id);
             if(matched){
+              ing.materialId = matched.id;   // two records can share one label: keep the one that was clicked
               nameInput.value = materialLabel(matched);
               nameInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
