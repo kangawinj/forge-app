@@ -140,7 +140,7 @@ async function handleNewTrialClick(r){
   newTrialInFlight = true;
   const btn = document.getElementById('btnNewTrial');
   const originalLabel = btn ? btn.textContent : '';
-  if(btn){ btn.disabled = true; btn.textContent = 'Creating...'; }
+  if(btn){ btn.disabled = true; btn.textContent = 'Creating…'; }
   try{
     const newTrial = await createNewTrial(r);
     recipes.push(newTrial);

@@ -278,7 +278,7 @@ export function renderProcesses(r){
         row.className = 'step-row';
         row.innerHTML = `
           <div class="step-badge">${idx+1}</div>
-          <div class="step-body"><textarea rows="1" placeholder="Describe step ${idx+1}..."></textarea></div>
+          <div class="step-body"><textarea rows="1" placeholder="Describe step ${idx+1}…"></textarea></div>
           <div class="step-control"><input type="text" class="step-control-input" maxlength="80" placeholder="Control value" title="Control value of this step, e.g. 85°C, 5 min"></div>
           <div class="step-controls">
             <button class="icon-btn" title="Move up">${icon('chevron-up')}</button>

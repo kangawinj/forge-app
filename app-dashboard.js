@@ -525,7 +525,7 @@ export function renderDashboardHome(){
 
   const mergedActivityHtml = d.mergedRecentActivity.length
     ? d.mergedRecentActivity.map(item => `
-        <div class="dash-activity-row action-go-btn" data-item-type="${item.type}" data-item-id="${escapeHtml(item.id)}" style="cursor:pointer;">
+        <div class="dash-activity-row action-go-btn" role="button" tabindex="0" data-item-type="${item.type}" data-item-id="${escapeHtml(item.id)}" style="cursor:pointer;">
           <div class="dash-activity-name">${icon(item.icon, 14)} ${escapeHtml(item.name)}</div>
           <div class="dash-activity-time">${escapeHtml(formatActivityDateTime(item.updatedAt) || '')}</div>
         </div>
@@ -569,13 +569,14 @@ export function renderDashboardHome(){
 
   return `
     <div class="home-dashboard">
+      <h1 class="visually-hidden">Home</h1>
       <div class="hd2-greeting">
         <div class="hd2-hello">Hello, ${escapeHtml(greetingName || 'there')}</div>
         <div class="hd2-sub">Your work overview · ${escapeHtml(todayLabel)}</div>
       </div>
 
       <div class="hd2-searchrow">
-        <input type="text" class="hd2-search" id="hdSearchInput" aria-label="Search recipes, projects and materials" placeholder="Search recipes, projects, materials...">
+        <input type="text" class="hd2-search" id="hdSearchInput" aria-label="Search recipes, projects and materials" placeholder="Search recipes, projects, materials…">
         <div class="hd2-create-wrap">
           <button type="button" class="btn btn-primary" id="hdCreateBtn">+ Create ${icon('chevron-down', 14)}</button>
           <div class="hd2-create-menu" id="hdCreateMenu">
@@ -838,6 +839,8 @@ export function wireDashboardHome(){
       else if(type === 'material') openMaterialFromDashboard(id);
       else if(type === 'recipe') openRecipeFromDashboard(id);
     });
+    // a row that is not a real button still has to answer to Enter and Space
+    if(el.getAttribute('role') === 'button') el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); el.click(); } });
   });
 
   main.querySelectorAll('.hd2-stat-card').forEach(el => {

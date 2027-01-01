@@ -165,7 +165,7 @@ function planSheet(target, sheet, existing){
 function fmt(v){
   if(v === undefined) return '(empty)';
   const s = Array.isArray(v) ? v.join(' | ') : String(v);
-  return s === '' ? '(empty)' : (s.length > 80 ? s.slice(0, 77) + '...' : s);
+  return s === '' ? '(empty)' : (s.length > 80 ? s.slice(0, 77) + '…' : s);
 }
 
 function reportHtml(plans, missingSheets){

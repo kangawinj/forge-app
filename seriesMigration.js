@@ -39,7 +39,7 @@ export function mountSeriesMigrationView(){
         The JSON mapping below needs each recipe's actual Firestore Document ID (not its name or code) —
         search by product name here to find it, then copy it into <code>recipeId</code> below.
       </p>
-      <input type="text" id="seriesMigrationSearch" class="series-migration-input" placeholder="Search recipes by name...">
+      <input type="text" id="seriesMigrationSearch" class="series-migration-input" placeholder="Search recipes by name…">
       <div id="seriesMigrationSearchResults"></div>
     </div>
     <div class="card" id="seriesMigrationFixCard" style="display:none;">
@@ -157,7 +157,7 @@ async function openFixSeriesPanel(seriesId){
   const cardEl = document.getElementById('seriesMigrationFixCard');
   const panelEl = document.getElementById('seriesMigrationFixPanel');
   cardEl.style.display = '';
-  panelEl.innerHTML = '<div class="series-migration-help">Loading current Series data...</div>';
+  panelEl.innerHTML = '<div class="series-migration-help">Loading current Series data…</div>';
   cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   let seriesSnap;
   try{

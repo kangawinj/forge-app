@@ -8616,3 +8616,15 @@ button.project-add{min-height:24px;}
 .ask-foot .ask-danger:hover{background:#96281c;border-color:#96281c;}
 @media (max-width:760px){ .ask-input{font-size:16px;} }
 @media print{ .ask-overlay{display:none;} }
+
+/* People who ask their system for less motion: no fades, slides or flashes. Loading spinners keep turning (they say "still working"). */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{transition-duration:.01ms !important;transition-delay:0s !important;scroll-behavior:auto !important;}
+  .forge-content-transition, tbody.proj-jump-flash > tr:first-child{animation:none !important;}
+}
+
+/* keyboard focus on rows and boxes that are clickable but are not buttons */
+.dash-activity-row:focus-visible, .proj-mu-hscroll:focus-visible, .bdp-scn:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+/* the cell cursor has to show on the frozen name column too */
+#projPage .proj-xl-row > .pl-sticky-name.pl-cell-marked{box-shadow:inset 0 0 0 2px var(--primary);}
+

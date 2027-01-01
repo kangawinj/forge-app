@@ -153,7 +153,7 @@ export function mountSampleSubmissionsView(){
     if(btnAddSubmission.disabled) return;
     btnAddSubmission.disabled = true;
     const originalLabel = btnAddSubmission.innerHTML;
-    btnAddSubmission.textContent = 'Creating...';
+    btnAddSubmission.textContent = 'Creating…';
     try{
       const s = blankSubmission();
       s.docDate = bangkokTodayStr();   // Doc. Date (the Date under Prepared by) starts as today, editable afterwards
@@ -261,7 +261,11 @@ export function renderSubmissionsList(){
     sid: fa.closest('[data-submission-id]')?.dataset.submissionId, sample: fa.closest('[data-sample-id]').dataset.sampleId,
     sel: fa.classList.contains('ssample-product-input') ? '.ssample-product-input' : (fa.dataset.field ? `[data-field="${fa.dataset.field}"]` : (fa.dataset.spec ? `[data-spec="${fa.dataset.spec}"]` : null))
   } : null;
-  container.innerHTML = sorted.map(s => {
+  // suggestion lists shared by every card (an id may appear only once on a page)
+  const datalists = `
+    <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
+    <datalist id="ssubPersonList">${[...new Set((metaLists.salesReps || []).map(contactPersonLabel))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>`;
+  container.innerHTML = datalists + sorted.map(s => {
     const isEditing = s.id === submissionEditingId;
     const isExpanded = split || isEditing || submissionExpandedIds.has(s.id);
     if(!Array.isArray(s.samples)) s.samples = [];
@@ -427,7 +431,7 @@ export function renderSubmissionsList(){
         <tr data-sample-id="${escapeHtml(row.id)}">
           <td class="ssub-ro">${idx + 1}</td>
           <td><input type="text" value="${escapeHtml(sampleIdFor(ms, row))}" readonly></td>
-          <td><textarea class="ssample-product-input ssub-wrap" rows="1" placeholder="Search Product List or type a name..." ${ro} autocomplete="off" title="${escapeHtml(hint)}">${escapeHtml(pickerValue)}</textarea></td>
+          <td><textarea class="ssample-product-input ssub-wrap" rows="1" placeholder="Search Product List or type a name…" ${ro} autocomplete="off" title="${escapeHtml(hint)}">${escapeHtml(pickerValue)}</textarea></td>
           ${spec('sampleCode')}
           <td class="ssub-ro ssub-img-cell">${imgCell}</td>
           ${cookingCell}${spec('composition', null, true)}<td class="ssub-allergen" data-spec="allergens">${allergenCellHtml(sp.allergens, isEditing)}</td>${spec('processedArea', 'destinationDatalist')}${spec('factory', 'customerDatalist')}
@@ -464,7 +468,6 @@ export function renderSubmissionsList(){
             <div class="card-title" style="font-size:13px;margin:0;">${split ? `${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}` : 'Samples included in this submission'}<span class="ssub-full-label"> — ${escapeHtml(submissionLabel(s))}</span></div>
             <button type="button" class="btn btn-sm" data-role="samples-fullscreen" title="Fill the whole app window (Esc to go back)">${samplesFullId === s.id ? ICON_COLLAPSE : ICON_EXPAND}</button>
           </div>
-          <datalist id="ssubCurrencyList">${['THB', 'JPY', 'USD', 'CNY', 'EUR'].map(c => `<option value="${c}"></option>`).join('')}</datalist>
           <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
             <table class="compare-table ssub-sample-grid">
               <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-act"></th>' : ''}</tr></thead>
@@ -483,7 +486,6 @@ export function renderSubmissionsList(){
             ${headerField('Present. Date', 'presentDate', 'date')}
             ${headerField('Project Lead', 'projectLead', null, 'ssubPersonList')}
             ${headerField('Coordinator', 'coordinator', null, 'ssubPersonList')}
-            <datalist id="ssubPersonList">${[...new Set((metaLists.salesReps || []).map(contactPersonLabel))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
             <div style="grid-column:4;">${headerField('Expected Receipt', 'expectedReceipt', 'date')}</div>
             <div style="grid-column:span 2;">${headerField('Samples Delivery Company', 'deliveryCompany', null, 'customerDatalist')}</div>
             <div class="field" style="grid-column:span 2;margin-bottom:0;">
@@ -556,7 +558,7 @@ export function renderSubmissionsList(){
         if(r.status === 'structure') return 'Rows or columns were added to the Excel file, so what is typed in it was not read into Forge. The next Save to Drive keeps that file as it is and saves into a copy.';
         if(r.status !== 'applied') return '';
         scheduleSubmissionSave(s);
-        return (r.changes.length ? `Loaded ${r.changes.length} change${r.changes.length === 1 ? '' : 's'} made in the Excel file: ${r.changes.slice(0, 8).join(', ').replace(/\.+$/, '')}${r.changes.length > 8 ? ', ...' : ''}.` : '')
+        return (r.changes.length ? `Loaded ${r.changes.length} change${r.changes.length === 1 ? '' : 's'} made in the Excel file: ${r.changes.slice(0, 8).join(', ').replace(/\.+$/, '')}${r.changes.length > 8 ? ', …' : ''}.` : '')
           + (r.skipped.length ? `\nNot read: ${r.skipped.join('; ')}.` : '');
       }catch(err){
         console.error('Forge: read the submission Excel file', err);

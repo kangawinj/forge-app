@@ -372,7 +372,7 @@ async function save(){
   }
   btn.disabled = true;
   feedback.style.color = 'var(--text-dim)';
-  feedback.textContent = 'Submitting...';
+  feedback.textContent = 'Submitting…';
   try{
     const responseId = generateResponseId();
     await setDoc(doc(db, 'evaluationResponses', responseId), {

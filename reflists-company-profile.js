@@ -124,7 +124,7 @@ function contactPickerHtml(value, contacts, nameOf){
       <select class="rcp-contact-select" aria-label="Main Contact">
         <option value="">- Select -</option>
         ${contacts.map((c, i) => `<option value="${i}"${i === picked ? ' selected' : ''}>${escapeHtml(contactLabel(c, nameOf))}</option>`).join('')}
-        <option value="other"${other ? ' selected' : ''}>Other...</option>
+        <option value="other"${other ? ' selected' : ''}>Other…</option>
       </select>
       <input type="text" aria-label="Contact name" class="rcp-in rcp-contact-name" data-rcp="mainContact" value="${escapeHtml(value)}" placeholder="Name of the contact person" autocomplete="off"${other ? '' : ' hidden'}>
       ${contacts.length ? '' : '<div class="rcp-contact-empty">No one in Contact Directory has this company yet. Add them there to pick from this list.</div>'}
@@ -239,14 +239,14 @@ export function bindCompanyProfile(container){
 }
 
 /* ---------- Location Type: a dropdown of the usual kinds of location. The text field keeps the value that is saved;
-   it only shows for "Other..." (or a name already saved that is not one of the types) ---------- */
+   it only shows for "Other…" (or a name already saved that is not one of the types) ---------- */
 export const LOCATION_TYPES = ['Head Office', 'Factory', 'Head Office & Factory', 'Sales Office'];
 const locationType = value => LOCATION_TYPES.find(t => t.toLowerCase() === String(value || '').trim().toLowerCase()) || '';
 export const locationIsCustom = value => !!String(value || '').trim() && !locationType(value);
 export const locationTypeSelectHtml = value => {
   const picked = locationType(value) || (locationIsCustom(value) ? 'other' : '');
   const option = (v, label) => `<option value="${v}"${v === picked ? ' selected' : ''}>${label}</option>`;
-  return `<select class="loc-type" aria-label="Location type">${option('', '- Select type -')}${LOCATION_TYPES.map(t => option(t, t)).join('')}${option('other', 'Other...')}</select>`;
+  return `<select class="loc-type" aria-label="Location type">${option('', '- Select type -')}${LOCATION_TYPES.map(t => option(t, t)).join('')}${option('other', 'Other…')}</select>`;
 };
 // bound once on a list that stays put while its rows are redrawn or added
 export function bindLocationTypes(root){

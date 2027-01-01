@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.3.3", date: "2027-01-02", note: "The public project request page (submit.html) is closed for now: it says the form is not open and saves nothing, and the database takes no new requests from outside. Its code is kept for later use." },
   { version: "3.3.4", date: "2027-01-02", note: "The name fields for who does the work and who is PD now show \"e.g. Yano\" as the example, matching the names in Contact Directory." },
   { version: "3.3.5", date: "2027-01-02", note: "Recipe lines now follow the ingredient by its ID, not by the text of its name: after an ingredient is renamed, the line stays linked and shows the new name." },
   { version: "3.3.6", date: "2027-01-02", note: "Faster first load: the long version history is no longer downloaded when the app opens, only when you point at the version line at the bottom." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.5.1", date: "2027-01-02", note: "Closing or reloading the tab now asks first when a memo or a Sample Evaluation table has changes that are not saved. The boxes in Reference Lists, BD Pricing and numbered lists now have names that screen readers can read." },
   { version: "3.5.2", date: "2027-01-02", note: "Leaving a memo with unsaved changes (another page, search, or Cancel) now asks first: Keep editing or Discard changes." },
   { version: "3.5.3", date: "2027-01-02", note: "Sample Evaluation: a table still being edited is no longer dropped. Save on the test now saves the table with it, and Edit on another test or New Test asks first. A formula typed just before pressing Save no longer needs a second click." },
+  { version: "3.5.4", date: "2027-01-02", note: "Keyboard: recent activity rows, BD Pricing proposals and the Projects table can be used with Tab, Enter and the arrow keys, and the cell cursor now shows on the name column. Sample Evaluation opens much lighter: collapsed tests are only drawn when opened. Each page names its browser tab, suggestion lists are no longer repeated on Sample Submissions, and motion is reduced for those who ask for it." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

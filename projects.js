@@ -1046,7 +1046,7 @@ function projectMatchesStatusSearch(p){
   return q.split(/\s+/).every(w => hay.includes(w));   // every word typed must appear somewhere
 }
 function projSearchBoxHtml(){
-  return `<span class="proj-search"><input type="search" id="projStatusSearch" placeholder="Search projects (code, name, customer, owner, factory...)" value="${escapeHtml(projStatusSearch)}" autocomplete="off"></span>`;
+  return `<span class="proj-search"><input type="search" id="projStatusSearch" placeholder="Search projects (code, name, customer, owner, factory…)" value="${escapeHtml(projStatusSearch)}" autocomplete="off"></span>`;
 }
 const projMissingThisMonth = p => !latestMonthlySummaryForMonth(p, bangkokMonthStr());
 function projectMatchesCategoryFilter(p, ignoreMissing){
@@ -2542,7 +2542,7 @@ export function renderProjectsList(){
             </div>
             <button type="button" class="btn" id="btnExportProjectsStatusExcel" title="Download the projects of this tab as an Excel file">${icon('download', 14)} Excel</button>
           </div>
-          <div class="proj-mu-hscroll"><div class="proj-mu-hscroll-inner" style="min-width:${projMuListMinWidth()};">
+          <div class="proj-mu-hscroll" tabindex="0" role="group" aria-label="Projects table. Arrow keys move between cells, Enter edits"><div class="proj-mu-hscroll-inner" style="min-width:${projMuListMinWidth()};">
           <div class="proj-gallery-list-header proj-xl-header" style="grid-template-columns:${escapeHtml(projMuListGridColumns())};">
             ${projXlCols().map(c => `<span class="pl-head${c.sticky ? ' pl-sticky pl-sticky-' + c.sticky : ''}"><span class="pl-head-label">${c.label}</span>${c.key ? `<button type="button" class="pl-filter-btn${projColFilters.has(c.key) || (c.key === 'category' && projCatOrderCustom) ? ' active' : ''}" data-proj-col="${c.key}" title="Filter / order this column">&#9662;</button>` : ''}</span>`).join('')}
             ${projMuMonths(projectsByStatusMonth).map(m => `
@@ -3148,7 +3148,7 @@ export function renderProjectsList(){
                   </div>
                   <div class="field" style="margin-bottom:0;">
                     <label>Project folder (OneDrive)</label>
-                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Paste the link of the project folder in OneDrive (https://...)">
+                    <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Paste the link of the project folder in OneDrive (https://…)">
                     <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">The Folder button opens this link in a new tab, for everyone. Use a link from the browser's address bar or a share link.</div>
                   </div>
                   <div class="field" style="margin-bottom:0;">
@@ -3300,7 +3300,7 @@ export function renderProjectsList(){
               ${isEditing ? `
               <div class="project-add-row" style="margin-top:12px;">
                 <select class="proj-select add-product-select">
-                  <option value="">${availableRecipes.length ? 'Select a recipe to add...' : 'All recipes already added'}</option>
+                  <option value="">${availableRecipes.length ? 'Select a recipe to add…' : 'All recipes already added'}</option>
                   ${availableRecipes.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(recipeDisplayLabel(r))}${fullCode(r) ? ' · ' + escapeHtml(fullCode(r)) : ''}</option>`).join('')}
                 </select>
                 <button class="btn btn-sm" data-role="add-product">+ Add Product</button>
@@ -4432,9 +4432,25 @@ let projMuKeysWired = false;
 function wireProjMuKeys(){
   if(projMuKeysWired) return;
   projMuKeysWired = true;
+  // did the focus arrive with Tab? After a mouse click the arrow keys must keep scrolling the page as before
+  let tabbedIn = false;
+  document.addEventListener('keydown', e => { if(e.key === 'Tab') tabbedIn = true; }, true);
+  document.addEventListener('pointerdown', () => { tabbedIn = false; }, true);
   document.addEventListener('keydown', e => {
-    if(!projCursor || e.ctrlKey || e.metaKey || e.altKey) return;
-    if(e.target.closest?.('input, textarea, select, [contenteditable="true"], .pl-inline') || document.querySelector('.modal-overlay.open, .pcf-pop')) return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.target.closest?.('input, textarea, select, [contenteditable="true"], .pl-inline') || document.querySelector('.modal-overlay.open, .pcf-pop, .ask-overlay')) return;
+    if((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a')) return;   // a focused button keeps its own Enter
+    // reached with Tab: the first arrow (or Enter) puts the cursor on the first project's name
+    if(tabbedIn && e.target.matches?.('.proj-mu-hscroll') && !projCursorCell() && (e.key.startsWith('Arrow') || e.key === 'Enter')){
+      const first = document.querySelector('.proj-xl-row');
+      const start = first && (first.querySelector(':scope > .pl-sticky-name') || first.children[1]);
+      if(!start) return;
+      e.preventDefault();
+      projCursor = projCellId(start);
+      projApplyCursor(); projMarkRow(first, true); projMuRevealCell(start);
+      return;
+    }
+    if(!projCursor) return;
     const keys = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
     const cur = projCursorCell();
     if(!cur) return;
@@ -4742,7 +4758,7 @@ function localOneDriveRoot(){
   try{ return localStorage.getItem(LOCAL_ONEDRIVE_KEY) || ''; }catch(e){ return ''; }
 }
 async function askLocalOneDriveRoot(suggest){
-  const v = await askText(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - ..." folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot() || suggest || '', { title: 'OneDrive folder on this computer', ok: 'Save' });
+  const v = await askText(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - …" folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot() || suggest || '', { title: 'OneDrive folder on this computer', ok: 'Save' });
   if(v === null) return false;
   const root = v.trim().replace(/^"+|"+$/g, '').replace(/[\\/]+$/, '');
   if(!/^[A-Za-z]:\\/.test(root)){ tell('That is not a folder path. It must start with a drive letter, like C:\\'); return false; }

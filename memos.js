@@ -226,7 +226,7 @@ async function markWordEdits(card){
       continue;
     }
     if(info && info.edited){
-      if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', '<div class="memo-word-edited">Updating from the Word file...</div>');
+      if(cell && !cell.querySelector('.memo-word-edited')) cell.insertAdjacentHTML('beforeend', '<div class="memo-word-edited">Updating from the Word file…</div>');
       if(await syncFromWord(m, info.file)) continue;   // the list is drawn again with the new version
     }
     if(wordBehind(m)){   // saved in Forge without its Word file: this computer, having the folder, writes it
@@ -370,7 +370,7 @@ function renderMemoList(){
   card.innerHTML = `
     <div class="memo-toolbar">
       <h1 class="page-title">Memo</h1>
-      <input type="search" class="memo-search" id="memoSearch" aria-label="Search memos" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
+      <input type="search" class="memo-search" id="memoSearch" aria-label="Search memos" placeholder="Search memos (topic, company, participants, detail…)" value="${escapeHtml(memoSearch)}" autocomplete="off">
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
       <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
       <button class="btn btn-primary btn-sm" data-role="memo-new">${icon('plus', 14)} New Memo</button>
@@ -385,7 +385,7 @@ function renderMemoList(){
         <button type="button" class="btn btn-sm" data-role="memo-folder">Change</button>
       </div>
     </div>` : ''}
-    ${!memosLoaded ? '<div class="overview-empty">Loading memos...</div>' : (list.length ? `
+    ${!memosLoaded ? '<div class="overview-empty">Loading memos…</div>' : (list.length ? `
       <div style="overflow-x:auto;">
         <table class="compare-table memo-table">
           <colgroup><col style="width:105px;"><col><col style="width:16%;"><col style="width:90px;"><col style="width:110px;"></colgroup>
@@ -525,7 +525,7 @@ function participantsHtml(){
         <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(personText(c))}"></option>`).join('')}</datalist>
         <ol class="memo-people">${g.people.map((p, pi) => `
           <li data-pi="${pi}">
-            <input type="text" class="memo-pname" list="memoContacts-${gi}" autocomplete="off" placeholder="${contacts.length ? 'Name -- pick from the list or type' : 'Name (e.g. Mr. ...)'}" value="${escapeHtml(personText(p))}">
+            <input type="text" class="memo-pname" list="memoContacts-${gi}" autocomplete="off" placeholder="${contacts.length ? 'Name -- pick from the list or type' : 'Name (e.g. Mr. …)'}" value="${escapeHtml(personText(p))}">
             ${(() => { const c = contactOfPerson(contacts, p); return c && c.position
               ? `<input type="text" class="memo-ppos memo-ppos-linked" value="${escapeHtml(c.position)}" readonly title="Position from the Contact Directory">`
               : `<input type="text" class="memo-ppos" autocomplete="off" placeholder="Position" value="${escapeHtml(p.position)}">`; })()}
@@ -768,7 +768,7 @@ function renderMemoForm(loadingPhotos){
     <div class="field" style="margin-top:6px;">
       <label>Photos (optional) -- two per row at the end of the Word file, or put <b>[Photo 1]</b> on a line of its own in the Detail to place photo 1 there</label>
       <label class="btn btn-sm">+ Add photos<input type="file" accept="image/*" multiple hidden data-role="memo-photo-input"></label>
-      <div class="memo-photos">${loadingPhotos && memos.some(x => x.id === editing.id) ? '<span class="memo-file-meta">Loading photos...</span>' : editingPhotos.map(p => `
+      <div class="memo-photos">${loadingPhotos && memos.some(x => x.id === editing.id) ? '<span class="memo-file-meta">Loading photos…</span>' : editingPhotos.map(p => `
         <div class="memo-photo">
           <span class="memo-photo-no">Photo ${editingPhotos.indexOf(p) + 1}</span>
           <img src="${escapeHtml(p.dataUrl)}" alt="">

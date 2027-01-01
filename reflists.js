@@ -118,7 +118,7 @@ export function mountRefListsView(){
         <button class="btn btn-primary btn-sm" id="btnRefListAdd">${icon('plus', 14)} Add</button>
       </div>
       <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
-        <input type="text" id="refListNewInput" aria-label="New entry" placeholder="Add a new entry...">
+        <input type="text" id="refListNewInput" aria-label="New entry" placeholder="Add a new entry…">
         <span class="reflist-code-preview" id="refListCodePreview" style="display:none;">Code: <b id="refListCodePreviewValue">—</b></span>
         <div class="reflist-new-steps" id="refListNewSteps" style="display:none;"></div>
         <button type="button" class="btn btn-primary btn-sm" id="simpleNewSave">Save</button>
@@ -147,7 +147,7 @@ export function mountRefListsView(){
         </div>
       </div>
       <div class="reflist-search-row" id="refListSearchRow">
-        <input type="search" id="refListSearchInput" aria-label="Search this list" placeholder="Search this list..." autocomplete="off">
+        <input type="search" id="refListSearchInput" aria-label="Search this list" placeholder="Search this list…" autocomplete="off">
       </div>
       <div id="refListItems"></div>
     </div>
@@ -189,12 +189,12 @@ export function mountRefListsView(){
     if(isDestinationsTab) newInput.setAttribute('list', 'worldCountriesDatalist');
     else newInput.removeAttribute('list');
     if(refListActiveTab === 'productTypes') newInput.placeholder = 'e.g. Sauce';
-    else if(refListActiveTab === 'units') newInput.placeholder = 'e.g. kg, pcs, carton...';
+    else if(refListActiveTab === 'units') newInput.placeholder = 'e.g. kg, pcs, carton…';
     else if(refListActiveTab === 'salesReps') newInput.placeholder = 'Full Name';
-    else if(refListActiveTab === 'cookingMethods') newInput.placeholder = 'e.g. Deep Fry, Steam, Microwave...';
+    else if(refListActiveTab === 'cookingMethods') newInput.placeholder = 'e.g. Deep Fry, Steam, Microwave…';
     else if(refListActiveTab === 'storageConditions') newInput.placeholder = 'e.g. Keep frozen at -18°C';
-    else if(refListActiveTab === 'evaluationCriteria') newInput.placeholder = 'e.g. Appearance, Texture, Sweetness...';
-    else newInput.placeholder = isDestinationsTab ? 'Search world countries...' : 'Add a new entry...';
+    else if(refListActiveTab === 'evaluationCriteria') newInput.placeholder = 'e.g. Appearance, Texture, Sweetness…';
+    else newInput.placeholder = isDestinationsTab ? 'Search world countries…' : 'Add a new entry…';
   };
   document.querySelectorAll('.reflist-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.key === refListActiveTab);

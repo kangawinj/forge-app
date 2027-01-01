@@ -271,7 +271,7 @@ export function mountRecipesListView(){
       <div class="recipes-list-toolbar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
         <h1 class="page-title">Recipes</h1>
         <div class="search-box" style="margin:0;flex:1;min-width:200px;">
-          <input type="text" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name...">
+          <input type="text" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name…">
         </div>
         <button class="btn btn-sm" id="btnCompareFromRecipesList">${icon('scale', 14)} Compare Recipes</button>
         <button class="btn btn-primary btn-sm" id="btnNewFromRecipesList">${icon('plus', 14)} New Recipe</button>

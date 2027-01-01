@@ -177,7 +177,7 @@ export async function exportEverythingToExcel(onProgress = () => {}){
     try{ raw[table] = await fetchAll(coll); }
     catch(err){ raw[table] = []; notes.push(`${coll}: not exported (${err.code || err.message})`); }
   }
-  onProgress('Reading reference lists...');
+  onProgress('Reading reference lists…');
   let metaDoc = null;
   try{
     const snap = await getDocs(collection(db, 'metaLists'));
@@ -186,14 +186,14 @@ export async function exportEverythingToExcel(onProgress = () => {}){
 
   const { wb, book } = buildEverything(raw, metaDoc, notes, onProgress);
 
-  onProgress('Packing the file...');
+  onProgress('Packing the file…');
   return packAndDownload(wb, book, notes);
 }
 
 // raw: { Recipes: [{docId, data}], Materials: [...], ... } as read from Firestore; metaDoc: the shared Reference Lists document.
 export function buildEverything(raw, metaDoc, notes = [], onProgress = () => {}){
   const book = new Book();
-  onProgress('Building tables...');
+  onProgress('Building tables…');
   const materialsById = new Map((raw.Materials || []).map(m => [m.data.id || m.docId, m.data]));
 
   for(const { docId, data } of raw.Recipes){
@@ -225,7 +225,7 @@ export function buildEverything(raw, metaDoc, notes = [], onProgress = () => {})
     }
   }
 
-  onProgress('Writing the workbook...');
+  onProgress('Writing the workbook…');
   const wb = new window.ExcelJS.Workbook();
   wb.creator = 'Forge';
   wb.created = new Date();

@@ -210,7 +210,7 @@ async function renameOldProductCodes(){
     return { id: p.id, from: p.code, to };
   });
   const line = x => `${x.from}  ->  ${x.to}`;
-  const shown = plan.length > 6 ? [...plan.slice(0, 3).map(line), '...', ...plan.slice(-3).map(line)] : plan.map(line);
+  const shown = plan.length > 6 ? [...plan.slice(0, 3).map(line), '…', ...plan.slice(-3).map(line)] : plan.map(line);
   if(!await askConfirm(`Change the code of ${plan.length} product(s)?\n\n${shown.join('\n')}\n\nThe old code is kept on each product. Anything already printed or sent still shows the old code.`, { title: 'Change product codes?', ok: 'Change codes' })) return;
   try{
     for(let i = 0; i < plan.length; i += 450){
@@ -397,7 +397,7 @@ export function mountProductsView(){
     <div class="card lib-page" id="libPage">
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Product List</h1>
-        <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory..." style="flex:1;">
+        <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnRenameProductCodes" style="display:none;" title="Change the PD codes to PL26-">Change codes to PL</button>
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
@@ -481,7 +481,7 @@ export function mountProductsView(){
         </div>
         <div class="field">
           <label>15. Description</label>
-          <textarea id="pf-description" rows="2" placeholder="e.g. A classic Thai hot and sour soup with succulent shrimp..."></textarea>
+          <textarea id="pf-description" rows="2" placeholder="e.g. A classic Thai hot and sour soup with succulent shrimp…"></textarea>
         </div>
         <div class="field">
           <label>16. Cooking Instruction</label>

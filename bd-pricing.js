@@ -213,6 +213,7 @@ function renderAll(){
   const sc = activeScenario();
   const recipeOptions = [...recipes].sort((a, b) => recipeDisplayLabel(a).localeCompare(recipeDisplayLabel(b), undefined, { sensitivity: 'base', numeric: true }));
   main.innerHTML = `
+    <h1 class="visually-hidden">BD Pricing</h1>
     <div class="bdp-header">
       <div>
         <div class="section-title-display">BD Pricing Workspace</div>
@@ -542,7 +543,7 @@ function renderScenarioCards(){
     const r = compute(s);
     const active = s.id === ws.activeScenarioId;
     return `
-      <div class="bdp-scn ${active ? 'active' : ''}" data-scn="${escapeHtml(s.id)}">
+      <div class="bdp-scn ${active ? 'active' : ''}" data-scn="${escapeHtml(s.id)}" tabindex="0" role="group" aria-label="${escapeHtml('Proposal ' + s.name + (active ? ', in use' : ', press Enter to use it'))}">
         <label class="bdp-scn-top">
           <span class="bdp-scn-icon">${icon(icons[i] || 'file-text', 18)}</span>
           <input type="text" aria-label="Proposal name" class="bdp-scn-name" data-bd="ws.scenarios.${i}.name" data-type="text-scn" value="${escapeHtml(s.name)}">
@@ -584,6 +585,13 @@ function renderScenarioCards(){
     ws.activeScenarioId = card.dataset.scn;
     saveDraftSoon();
     renderAll();
+  }));
+  host.querySelectorAll('.bdp-scn').forEach(card => card.addEventListener('keydown', e => {
+    if(e.target !== card || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    const id = card.dataset.scn;
+    card.click();
+    document.querySelector(`.bdp-scn[data-scn="${CSS.escape(id)}"]`)?.focus();   // the cards were redrawn
   }));
   host.querySelectorAll('.bdp-scn-name').forEach(inp => inp.addEventListener('input', () => {
     const { obj, key } = resolve(inp.dataset.bd);

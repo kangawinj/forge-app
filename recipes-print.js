@@ -68,7 +68,7 @@ export function renderDescPoints(r){
       <span class="step-badge">${idx+1}</span>
       <div class="desc-point-body">
         <div class="mu-field-with-translate" style="width:auto;">
-          <textarea rows="2" placeholder="e.g. Product characteristics, selling point, target audience..."></textarea>
+          <textarea rows="2" placeholder="e.g. Product characteristics, selling point, target audience…"></textarea>
           <button type="button" class="mu-translate-btn" title="Translate (Thai ⇄ English)">${icon('globe', 14)}</button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export function renderCookingGuideline(r){
       <span class="step-badge">${idx+1}</span>
       <div class="desc-point-body">
         <div class="mu-field-with-translate" style="width:auto;">
-          <textarea rows="1" placeholder="e.g. Deep fry at 170 C for 3 minutes from frozen..."></textarea>
+          <textarea rows="1" placeholder="e.g. Deep fry at 170 C for 3 minutes from frozen…"></textarea>
           <button type="button" class="mu-translate-btn" title="Translate (Thai ⇄ English)">${icon('globe', 14)}</button>
         </div>
       </div>

@@ -215,7 +215,7 @@ export function mountMaterialsView(){
     <div class="card lib-page" id="libPage">
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Ingredient Library</h1>
-        <input type="text" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes..." style="flex:1;">
+        <input type="text" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnMaterialDataCheck">Incomplete data</button>
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
@@ -550,7 +550,7 @@ function subIngredientRowHtml(si){
       <td><input type="text" class="sub-ing-type" value="${escapeHtml(si.type||'')}" placeholder="e.g. Dice"></td>
       <td><input type="text" class="sub-ing-size" value="${escapeHtml(si.size||'')}" placeholder="e.g. 2-3"></td>
       <td><input type="text" class="sub-ing-sizeUnit" list="unitsDatalist" value="${escapeHtml(si.sizeUnit||'')}" placeholder="e.g. g"></td>
-      <td><input type="text" class="sub-ing-cooking" list="cookingMethodDatalist" value="${escapeHtml(si.cooking||'')}" placeholder="e.g. Deep Fry, Steam, Microwave..."></td>
+      <td><input type="text" class="sub-ing-cooking" list="cookingMethodDatalist" value="${escapeHtml(si.cooking||'')}" placeholder="e.g. Deep Fry, Steam, Microwave…"></td>
       <td><input type="number" class="sub-ing-yield" value="${escapeHtml(si.yieldPct||'')}" step="any" min="0" max="100" placeholder="e.g. 92"></td>
       <td>
         <button type="button" class="icon-btn" title="Copy this row" data-role="copy-sub-ingredient">${icon('copy')}</button>

@@ -552,7 +552,7 @@ async function save(existing){
   }
   btn.disabled = true;
   feedback.style.color = 'var(--text-dim)';
-  feedback.textContent = 'Saving...';
+  feedback.textContent = 'Saving…';
   const payload = {
     submissionStatus: 'pending',
     createdAt: existing.createdAt || Date.now(),

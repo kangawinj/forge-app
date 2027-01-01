@@ -1466,8 +1466,12 @@ const FEATURE_VIEW_MOUNTERS = {
   seriesMigration: mountSeriesMigrationView
 };
 
+const VIEW_TITLES = { recipesList: 'Recipes', dataCheck: 'Data check', compare: 'Compare Recipes', materials: 'Ingredients', productList: 'Products', sampleSubmissions: 'Sample Submissions', memos: 'Memo', refLists: 'Reference Lists', projects: 'Projects', trials: 'Sample Evaluation', bdPricing: 'BD Pricing', seriesMigration: 'Series migration' };
 export function renderMain(){
   persistLastView();
+  // the browser tab says which page is open
+  const viewName = VIEW_TITLES[mainFeatureView] || (mainFeatureView === null && getCurrent() ? getCurrent().name || 'Recipe' : '');
+  document.title = viewName ? `${viewName} · Forge` : 'Forge';
   const main = document.getElementById('mainArea');
   // The recipe-navigator sidebar (New Recipe / Compare / search / list) only
   // makes sense while actively viewing/editing one specific recipe — Home,

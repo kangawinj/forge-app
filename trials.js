@@ -49,6 +49,7 @@ import { askConfirm, tell } from './dialogs.js';
 let trials = [];
 let trialExpandedIds = new Set();
 let trialEditingId = null;
+let trialPrintIds = new Set();   // bulk print: these are drawn in full even though they are collapsed
 // "List" (the default card-per-test view, with Edit/Perform Evaluation/
 // Summary Test/Print/Delete) vs "table" (a read-only, scannable overview
 // -- Project / PD / inline Summary Test per row, most-recently-updated
@@ -261,6 +262,8 @@ export function renderTrialsList(){
     const cardsHtml = g.trials.map(safeTrialCard(t => {
     const isEditing = t.id === trialEditingId;
     const isExpanded = isEditing || trialExpandedIds.has(t.id);
+    // a collapsed test is only its header: drawing every body made the page ten times heavier
+    const drawBody = isExpanded || trialPrintIds.has(t.id);
     // Migrated view used only for building this HTML string below — the
     // wiring block further down re-fetches the raw trial from `trials` and
     // guards each field defensively instead, same split used for Projects'
@@ -579,13 +582,13 @@ export function renderTrialsList(){
       ${criteriaPickOptionsHtml ? `
       <div class="project-add-row" style="margin-top:8px;">
         <select class="trial-criteria-pick-select">
-          <option value="">Pick a Criteria (Reference Lists)...</option>
+          <option value="">Pick a Criteria (Reference Lists)…</option>
           ${criteriaPickOptionsHtml}
         </select>
       </div>
       ` : ''}
       <div class="project-add-row" style="margin-top:8px;">
-        <input type="text" class="trial-add-criteria-input" list="evaluationCriteriaDatalist" placeholder="Or type a new name...">
+        <input type="text" class="trial-add-criteria-input" list="evaluationCriteriaDatalist" placeholder="Or type a new name…">
         <button type="button" class="btn btn-sm" data-role="add-trial-criteria">+ Add Criteria</button>
       </div>
     ` : '';
@@ -686,7 +689,7 @@ export function renderTrialsList(){
             ${isExpanded ? `<button class="btn btn-sm btn-danger" data-role="delete-trial">${icon('x')} Delete</button>` : ''}
           </div>
         </div>
-        <div class="part-body">
+        <div class="part-body">${!drawBody ? '' : `
           <div class="trial-part-title">Part 1</div>
           <div class="trial-header-row">
             <div class="field" style="margin-bottom:0;">
@@ -767,13 +770,13 @@ export function renderTrialsList(){
               ${isEditing ? `
                 <div class="project-add-row" style="margin-top:12px;">
                   <select class="trial-add-recipe-select" ${atMax ? 'disabled' : ''}>
-                    <option value="">${atMax ? `Maximum ${TRIAL_MAX_PRODUCTS} products reached` : (availableRecipes.length ? 'Select a product to add...' : 'No more recipes available')}</option>
+                    <option value="">${atMax ? `Maximum ${TRIAL_MAX_PRODUCTS} products reached` : (availableRecipes.length ? 'Select a product to add…' : 'No more recipes available')}</option>
                     ${availableRecipes.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(recipeDisplayLabel(r))}</option>`).join('')}
                   </select>
                   <button class="btn btn-sm" data-role="add-trial-recipe" ${atMax ? 'disabled' : ''}>+ Add</button>
                 </div>
                 <div class="project-add-row" style="margin-top:8px;">
-                  <input type="text" class="trial-add-manual-input" placeholder="Or type a product name manually (e.g. a competitor sample)..." maxlength="120" ${atMax ? 'disabled' : ''}>
+                  <input type="text" class="trial-add-manual-input" placeholder="Or type a product name manually (e.g. a competitor sample)…" maxlength="120" ${atMax ? 'disabled' : ''}>
                   <button class="btn btn-sm" data-role="add-trial-manual" ${atMax ? 'disabled' : ''}>+ Add</button>
                 </div>
               ` : ''}
@@ -812,7 +815,7 @@ export function renderTrialsList(){
               </div>
             </div>
             ${activity.length ? `<div class="reflist-item-meta" style="margin-top:10px;">${activity.join(' &nbsp;|&nbsp; ')}</div>` : ''}
-          </div>
+          </div>`}
         </div>
       </div>
     `;
@@ -1364,9 +1367,10 @@ function printSelectedTrials(ids){
     const exportBtn = document.getElementById('btnExportTrialsSummary');
     if(exportBtn) exportBtn.style.display = 'none';
   }
+  trialPrintIds = idSet;
   renderTrialsList();
   const container = document.getElementById('trialsList');
-  if(!container) return;
+  if(!container){ trialPrintIds = new Set(); return; }
   const order = [...trials]
     .filter(t => idSet.has(t.id))
     .sort((a,b) => (b.testDate || '').localeCompare(a.testDate || '') || (b.updatedAt - a.updatedAt));
@@ -1389,10 +1393,12 @@ function printSelectedTrials(ids){
   const cleanup = () => {
     window.removeEventListener('afterprint', cleanup);
     restoreTitle();
+    trialPrintIds = new Set();
     renderTrialsList();
   };
   window.addEventListener('afterprint', cleanup);
-  window.print();
+  // the pictures of a test drawn just now have to be ready before the page is printed
+  Promise.all([...container.querySelectorAll('.printing-only img')].map(img => img.decode().catch(() => {}))).then(() => window.print());
 }
 
 function attachTrialsListener(){

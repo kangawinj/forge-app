@@ -134,7 +134,7 @@ export function mountDataCheckView(){
     <div class="card dc-page">
       <div class="dc-head">
         <h1 class="page-title">Incomplete data</h1>
-        <input type="search" id="dcSearch" placeholder="Search..." aria-label="Search the list" value="${escapeHtml(query)}">
+        <input type="search" id="dcSearch" placeholder="Search…" aria-label="Search the list" value="${escapeHtml(query)}">
         ${hasModuleAccess('materials') ? '<button type="button" class="btn btn-sm" id="dcLibrary">Ingredient Library</button>' : ''}
       </div>
       <div class="dc-tabs" id="dcTabs"></div>

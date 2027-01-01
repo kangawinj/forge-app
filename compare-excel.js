@@ -494,7 +494,7 @@ export async function exportCompareToExcel(d){
   const pad = n => String(n).padStart(2, '0');
   const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const names = [...new Set(recipes.map(r => (r.name || '').replace(/\s*\([^()]*\)\s*$/, '').trim()).filter(Boolean))].join(' + ');
-  const shortNames = names.length > 90 ? names.slice(0, 87) + '...' : names;
+  const shortNames = names.length > 90 ? names.slice(0, 87) + '…' : names;
   const codes = [...new Set(recipes.map(r => fullCode(r)).filter(Boolean))].join(', ');
   a.download = datedFileName([d.title, shortNames, codes ? `(${codes})` : '', dateStr].filter(Boolean).join(' ').replace(/\s*—\s*/g, ' - ').replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
   document.body.appendChild(a);

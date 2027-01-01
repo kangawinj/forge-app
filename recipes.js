@@ -390,7 +390,7 @@ export function scheduleSave(){
   // to be open 400ms later instead of the one actually edited.
   const r = getCurrent();
   const status = document.getElementById('saveStatus');
-  if(status){ status.textContent = 'Saving...'; status.classList.remove('saved'); }
+  if(status){ status.textContent = 'Saving…'; status.classList.remove('saved'); }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => performSave(r), 400);
   if(r) scheduleVersionCheckpoint(r);
