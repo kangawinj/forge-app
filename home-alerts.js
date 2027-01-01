@@ -9,6 +9,7 @@ import { recipes } from './recipes.js';
 import { recipeDisplayLabel, collectIngredientsWithPrepareWeight, factoryPriceFromShares, overheadPctFromMultiplier } from './recipes-data.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
 import { dataGapCardHtml } from './data-check.js';
+import { inScopeSubmission } from './home-layout.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { submissions, showSubmission } from './sampleSubmissions.js';
 import { askConfirm, tell } from './dialogs.js';
@@ -36,7 +37,7 @@ export function followUpDue(list, today){
 
 export function followUpCardHtml(){
   if(!hasModuleAccess('sampleSubmissions')) return '';
-  const due = followUpDue(submissions, bangkokTodayStr());
+  const due = followUpDue(submissions.filter(inScopeSubmission), bangkokTodayStr());
   if(!due.length) return '';
   const rows = (showAllFollowUps ? due : due.slice(0, SHOWN)).map(({ s, since, days, presented }) => `
     <div class="ha-row">

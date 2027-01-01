@@ -89,6 +89,7 @@ import {
 } from './projects.js';
 import { mountBdPricingView, resetBdPricingState } from './bd-pricing.js';
 import { initRoute, syncRoute, takeLinkedPlace, clearRoute } from './route.js';
+import { setHomePrefs } from './home-layout.js';
 import {
   recipes, currentId, unlockedRecipeId, recipesLoaded, unsubscribeRecipes,
   RECIPE_DIFF_FIELDS, attachRecipesListener,
@@ -1757,14 +1758,16 @@ function attachMyProfileListener(){
   unsubscribeMyProfile = onSnapshot(doc(userProfilesCol, currentUser.uid), snap => {
     const data = snap.data();
     myProfile = { displayName: data?.displayName || '', photoImage: data?.photoImage || '' };
+    const homeChanged = setHomePrefs(data);
     // The Home dashboard's Activities Calendar windows (see
     // homeCalendarPanes/saveCalendarPanes) -- who's watching which window
     // is a per-account layout choice, same document as the rest of this
     // account's own settings. Only overwrite the in-memory default if
     // this account actually has something saved; sanitized defensively
     // in case an older/malformed shape ever ends up in there.
-    if(Array.isArray(data?.calendarPanes) && data.calendarPanes.length){
-      setHomeCalendarPanes(data.calendarPanes);
+    const hasPanes = Array.isArray(data?.calendarPanes) && data.calendarPanes.length > 0;
+    if(hasPanes) setHomeCalendarPanes(data.calendarPanes);
+    if(hasPanes || homeChanged){
       // renderApp() below only touches navbar chrome (avatar/name/module
       // visibility) -- it never re-renders #mainArea, so on its own this
       // update would sit correctly in memory but stay invisible until

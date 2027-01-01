@@ -7,7 +7,7 @@ import {
   escapeHtml, icon, currentUser, uid, mainFeatureView, setMainFeatureView,
   renderMain, renderSidebar, formatActivityDateTime, accountDisplayFromEmail,
   PROJECT_STAGES, countryFlagBadgeHtml, formatDateLong, userProfilesCol,
-  isMyActivity, playContentTransition
+  isMyActivity, playContentTransition, hasModuleAccess
 } from './app.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recipes, openRecipe, closeRecipe } from './recipes.js';
@@ -26,6 +26,10 @@ import { trials, trialExpandedIds, renderTrialsList } from './trials.js';
 // same pattern proven throughout this session's other splits.
 import { computeCalendarEvents, calStepView, renderCalendarCardHtml } from './app-dashboard-calendar.js';
 import { homeAlertsHtml, followUpCardHtml } from './home-alerts.js';
+import {
+  arrangeHome, peekWidget, openHomeCustomize, analyticsOpen, setAnalyticsOpen, allCalendarWindows, setAllCalendarWindows,
+  isMineScope, setScope, setWorkName, scopeSwitchHtml, workNameHtml, inScopeProject, inScopeTask, inScopeRecipe, inScopeTrial
+} from './home-layout.js';
 
 /* ---------- Main render ---------- */
 /* Groups items by keyFn into descending counts, keeping only the top
@@ -154,27 +158,29 @@ function computeDashboardData(){
     .slice(0, 4);
 
   // "Active" means the same as on the Projects page: everything not Completed or Cancelled
-  const activeProjects = projectsInTab('Active');
+  // In My Work the numbers and lists at the top count only this person's work
+  const activeProjects = projectsInTab('Active').filter(inScopeProject);
   const activeProjectsCount = activeProjects.length;
   const inProgressCount = activeProjects.filter(p => p.status === 'In Progress').length;
-  const inReviewProjectsCount = projectsInTab('In Review').length;
-  const updatedThisWeekAll = updatedThisWeek
-    + projects.filter(p => p.updatedAt && (now - p.updatedAt) <= oneWeekMs).length
-    + trials.filter(t => t.updatedAt && (now - t.updatedAt) <= oneWeekMs).length;
+  const inReviewProjectsCount = projectsInTab('In Review').filter(inScopeProject).length;
 
-  const topActiveProjects = [...activeProjects]
-    .sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0))
-    .slice(0, 5);
+  // My Work lists every active project of theirs; Team Overview the five changed last
+  const sortedActive = [...activeProjects].sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
+  const topActiveProjects = !isMineScope() ? sortedActive.slice(0, 5)
+    : myTableOnlyReview ? sortedActive.filter(p => p.status === 'In Review') : sortedActive;
 
   // A single merged feed across all 3 editable record types, newest first —
   // there's no "recently opened" tracking anywhere in Forge, so this is
   // built from real edit timestamps instead of fabricating a view-history
   // feature that doesn't exist.
-  const mergedRecentActivity = [
-    ...recipes.filter(r => r.updatedAt).map(r => ({ type: 'recipe', icon: 'file-text', id: r.id, name: recipeDisplayLabel(r), updatedAt: r.updatedAt })),
-    ...projects.filter(p => p.updatedAt).map(p => ({ type: 'project', icon: 'folder', id: p.id, name: p.name || 'Untitled project', updatedAt: p.updatedAt })),
-    ...trials.filter(t => t.updatedAt).map(t => ({ type: 'trial', icon: 'flask-conical', id: t.id, name: (t.recipeIds||[]).map(id => recipes.find(r=>r.id===id)).filter(Boolean).map(recipeDisplayLabel).join(', ') || 'Untitled test', updatedAt: t.updatedAt }))
-  ].sort((a,b) => b.updatedAt - a.updatedAt).slice(0, 5);
+  const allActivity = [
+    ...recipes.filter(r => r.updatedAt && inScopeRecipe(r)).map(r => ({ type: 'recipe', icon: 'file-text', id: r.id, name: recipeDisplayLabel(r), updatedAt: r.updatedAt })),
+    ...projects.filter(p => p.updatedAt && inScopeProject(p)).map(p => ({ type: 'project', icon: 'folder', id: p.id, name: p.name || 'Untitled project', updatedAt: p.updatedAt })),
+    ...trials.filter(t => t.updatedAt && inScopeTrial(t, recipes)).map(t => ({ type: 'trial', icon: 'flask-conical', id: t.id, name: (t.recipeIds||[]).map(id => recipes.find(r=>r.id===id)).filter(Boolean).map(recipeDisplayLabel).join(', ') || 'Untitled test', updatedAt: t.updatedAt }))
+  ].sort((a,b) => b.updatedAt - a.updatedAt);
+  const weekActivity = allActivity.filter(item => (now - item.updatedAt) <= oneWeekMs);
+  const updatedThisWeekAll = weekActivity.length;
+  const mergedRecentActivity = showWeekActivity ? weekActivity : allActivity.slice(0, 5);
 
   return {
     totalRecipes: recipes.length, totalMaterials: ingredientMaster.length, totalProjects: projects.length,
@@ -238,11 +244,13 @@ const ACTION_GROUPS = [
 const openActionGroups = new Set(['first']);
 const DO_FIRST_SHOWN = 5;
 let showAllDoFirst = false;
+let showWeekActivity = false;    // Recent Activity lists everything changed this week, after a press on that KPI card
+let myTableOnlyReview = false;   // My Work: the projects table shows only those In Review
 function computeActionItems(){
   const items = [];
   projects.forEach(p => {
     // the Unassigned holding pen is not a real project, so it never needs a product
-    if((p.products || []).length || p.isUnassignedBucket) return;
+    if((p.products || []).length || p.isUnassignedBucket || !inScopeProject(p)) return;
     const status = p.status || 'Not Started';
     const urgent = ['critical', 'high'].includes(p.priority);
     const group = ['Cancelled', 'Completed'].includes(status) ? 'closing'
@@ -252,18 +260,19 @@ function computeActionItems(){
     items.push({ group, title: product, subject: [customer, p.responsiblePerson].filter(Boolean).join(' · '), priority: p.priority, itemType: 'project', itemId: p.id });
   });
   trials.forEach(t => {
-    if((t.recipeIds || []).length && trialAvgScoreRatio(t) === null){
+    if((t.recipeIds || []).length && trialAvgScoreRatio(t) === null && inScopeTrial(t, recipes)){
       const label = (t.recipeIds || []).map(id => recipes.find(r => r.id === id)).filter(Boolean).map(recipeDisplayLabel).join(', ') || 'Untitled test';
       items.push({ group: 'tests', title: label, subject: '', itemType: 'trial', itemId: t.id });
     }
   });
   projects.forEach(p => {
-    if(p.status === 'In Progress' && (p.products || []).length && !projectHasUpdateThisMonth(p)){
+    if(p.status === 'In Progress' && (p.products || []).length && !projectHasUpdateThisMonth(p) && inScopeProject(p)){
       const { product, customer } = projectNameParts(p);
       items.push({ group: 'monthly', title: product, subject: [customer, p.responsiblePerson].filter(Boolean).join(' · '), itemType: 'project', itemId: p.id });
     }
   });
-  ingredientMaster.forEach(m => {
+  // a missing price is nobody's own work, so My Work leaves the list out
+  if(!isMineScope()) ingredientMaster.forEach(m => {
     if(m.price === '' || m.price == null){
       items.push({ group: 'prices', title: m.nameEn || 'Untitled material', subject: m.vendorName || '', itemType: 'material', itemId: m.id });
     }
@@ -287,7 +296,7 @@ function computeTaskTracking(){
   projects.forEach(p => {
     (p.monthlyUpdates || []).map(migrateMonthlyUpdate).forEach(mu => {
       if(!mu.date) return;
-      if(!isMyActivity(p, mu)) return;
+      if(!isMyActivity(p, mu) || !inScopeTask(p, mu)) return;
       const { product } = projectNameParts(p);
       const base = { projectId: p.id, projectName: p.isUnassignedBucket ? 'No project yet' : product, projectStatus: p.isUnassignedBucket ? '' : (p.status || 'Not Started'), projectImage: p.image || '', date: mu.date, time: mu.time || '', who: mu.planWho || '', where: mu.planWhere || '' };
       // Uses the entry's own Completed Date (see resolveMuCompletedDate),
@@ -424,12 +433,12 @@ export function renderDashboardHome(){
   taskTracking.readyToClose = taskTracking.readyToClose.filter(taskTrackingMatchesFilter);
 
   const metrics = [
-    { label:'Recipes', value:d.totalRecipes },
-    { label:'Projects', value:d.totalProjects },
-    { label:'Materials', value:d.totalMaterials },
-    { label:'New this month', value:d.newThisMonth },
+    { label:'Recipes', value:d.totalRecipes, go:'recipes', module:'recipes' },
+    { label:'Projects', value:d.totalProjects, go:'projects', module:'projects' },
+    { label:'Materials', value:d.totalMaterials, go:'materials', module:'materials' },
+    { label:'New this month', value:d.newThisMonth, go:'recipes', module:'recipes' },
     { label:'Avg yield', value:d.avgYield != null ? `${d.avgYield.toFixed(1)}<span class="dm-suffix">%</span>` : '-' },
-    { label:'Versions saved', value:d.totalVersions }
+    { label:'Versions saved', value:d.totalVersions, go:'versions', module:'recipes' }
   ];
 
   const trendMax = Math.max(0.0001, ...d.trend.map(t => t.avg || 0));
@@ -452,6 +461,7 @@ export function renderDashboardHome(){
   const todayLabel = new Date().toLocaleDateString('en-US', { day:'numeric', month:'long', year:'numeric' });
 
   const doFirstCount = actionItems.filter(x => x.group === 'first').length;
+  const mine = isMineScope();
   const statCards = [
     { icon:'folder', label:'Active Projects', value:d.activeProjectsCount, note:`${d.inProgressCount} In Progress`, action:'filter-active' },
     { icon:'clipboard-check', label:'Pending Review', value:d.inReviewProjectsCount, action:'filter-in-review' },
@@ -569,7 +579,7 @@ export function renderDashboardHome(){
       </table>
       </div>
     `
-    : '<div class="dash-empty">No active projects right now</div>';
+    : `<div class="dash-empty">${isMineScope() && myTableOnlyReview ? 'No projects of yours are in review' : 'No active projects right now'}</div>`;
 
   const pipelineHtml = d.productsByStage.length
     ? `<div class="pipeline-funnel">${d.productsByStage.map((g,i) => `
@@ -581,85 +591,55 @@ export function renderDashboardHome(){
       `).join('')}</div>`
     : '<div class="dash-empty">No products in the pipeline yet</div>';
 
-  return `
-    <div class="home-dashboard">
-      <h1 class="visually-hidden">Home</h1>
-      <div class="hd2-greeting">
-        <div class="hd2-hello">Hello, ${escapeHtml(greetingName || 'there')}</div>
-        <div class="hd2-sub">Your work overview · ${escapeHtml(todayLabel)}</div>
+  const parts = {};
+  parts.kpi = `<div class="hd2-stats">${statCardsHtml}</div>`;
+  parts.attention = `
+    <div class="dash-card" id="needsAttentionCard">
+      <div class="dash-card-title">Needs Attention</div>
+      ${actionItemsHtml}
+    </div>`;
+  parts.followup = `<div id="homeFollowUp">${followUpCardHtml()}</div>`;
+  parts.recent = `
+    <div class="dash-card" id="recentActivityCard">
+      <div class="home-card-head">
+        <div class="dash-card-title">${showWeekActivity ? `Updated this week (${d.updatedThisWeekAll})` : 'Recent Activity'}</div>
+        ${showWeekActivity ? '<button type="button" class="btn btn-sm" data-home-recent>Show recent only</button>' : ''}
       </div>
-
-      <div class="hd2-searchrow">
-        <input type="text" class="hd2-search" id="hdSearchInput" aria-label="Search recipes, projects and materials" placeholder="Search recipes, projects, materials…">
-        <div class="hd2-create-wrap">
-          <button type="button" class="btn btn-primary" id="hdCreateBtn">+ Create ${icon('chevron-down', 14)}</button>
-          <div class="hd2-create-menu" id="hdCreateMenu">
-            <button type="button" class="navbar-account-menu-item" id="hdCreateRecipeBtn">${icon('file-text')} New Recipe</button>
-            <button type="button" class="navbar-account-menu-item" id="hdCreateProjectBtn">${icon('folder')} New Project</button>
-          </div>
-        </div>
+      <div class="${showWeekActivity ? 'home-week-list' : ''}">${mergedActivityHtml}</div>
+    </div>`;
+  parts.alerts = `<div id="homeAlerts">${homeAlertsHtml()}</div>`;
+  const tableTitle = !mine ? 'Active Projects'
+    : myTableOnlyReview ? `My projects in review (${d.topActiveProjects.length})` : `My active projects (${d.topActiveProjects.length})`;
+  parts.projects = `
+    <div class="dash-card" id="homeProjectsCard" style="margin-bottom:14px;">
+      <div class="home-card-head">
+        <div class="dash-card-title">${tableTitle}</div>
+        ${mine && myTableOnlyReview ? '<button type="button" class="btn btn-sm" data-home-table-all>Show all active</button>' : ''}
       </div>
-
-      <div class="hd2-stats">${statCardsHtml}</div>
-
-      <div class="home-focus">
-        <div class="dash-card" id="needsAttentionCard">
-          <div class="dash-card-title">Needs Attention</div>
-          ${actionItemsHtml}
-        </div>
-        <div id="homeFollowUp">${followUpCardHtml()}</div>
+      ${activeProjectsTableHtml}
+    </div>`;
+  const open = analyticsOpen();
+  parts.analytics = `
+    <div class="home-analytics" id="analyticsSection">
+      <div class="dash-card home-analytics-head">
+        <h2 class="dash-card-title">Analytics</h2>
+        <button type="button" class="btn btn-sm" data-home-analytics aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button>
       </div>
+      ${open ? analyticsHtml() : ''}
+    </div>`;
 
-      <div class="dash-card" id="taskTrackingCard" style="margin-bottom:14px;">
-        <div class="cal-header-bar">
-          <div class="dash-card-title" style="margin-bottom:0;">Task Tracking</div>
-          <div class="cal-nav">
-            <button type="button" class="btn btn-sm btn-primary" id="taskTrackingAddBtn" title="Add a new task/activity, due today">${icon('plus', 12)} Add Task</button>
-            <div class="task-tracking-who-filter-wrap">
-              <button type="button" class="btn btn-sm${taskTrackingWhoFilters.size ? ' active' : ''}" id="taskTrackingWhoTrigger">
-                Who${taskTrackingWhoFilters.size ? ` (${taskTrackingWhoFilters.size})` : ''} ${icon('chevron-down', 12)}
-              </button>
-              <div class="proj-col-filter-menu${taskTrackingWhoMenuOpen ? ' open' : ''}" id="taskTrackingWhoMenu">
-                ${taskTrackingWhoOptions.length ? `
-                <div class="proj-col-filter-values">
-                  ${taskTrackingWhoOptions.map(w => `
-                    <label class="proj-col-filter-item">
-                      <input type="checkbox" class="task-tracking-who-cb" value="${escapeHtml(w)}" ${taskTrackingWhoFilters.has(w) ? 'checked' : ''}>
-                      ${escapeHtml(w)}
-                    </label>
-                  `).join('')}
-                </div>
-                ${taskTrackingWhoFilters.size ? `<button type="button" class="btn btn-sm" id="taskTrackingClearFilters" style="margin-top:6px;width:100%;">Clear filter</button>` : ''}
-                ` : `<div class="dash-empty" style="padding:4px;">No one assigned yet</div>`}
-              </div>
-            </div>
-          </div>
-        </div>
-        ${taskTrackingHtml}
-      </div>
-
-      ${renderCalendarCardHtml(homeCalendarViewDate, computeCalendarEvents())}
-
-      <div class="dash-row home-below">
-        <div class="dash-card" id="recentActivityCard">
-          <div class="dash-card-title">Recent Activity</div>
-          ${mergedActivityHtml}
-        </div>
-        <div id="homeAlerts">${homeAlertsHtml()}</div>
-      </div>
-
-      <div class="dash-card" style="margin-bottom:14px;">
-        <div class="dash-card-title">Active Projects</div>
-        ${activeProjectsTableHtml}
-      </div>
-
+  function analyticsHtml(){ return `
       <div class="dash-metrics">
-        ${metrics.map(m => `
+        ${metrics.map(m => m.go && hasModuleAccess(m.module) ? `
+          <button type="button" class="dash-metric dash-metric-go" data-metric="${m.go}">
+            <div class="dash-metric-label">${escapeHtml(m.label)}</div>
+            <div class="dash-metric-value">${m.value}</div>
+            <span class="dash-metric-arrow">${icon('chevron-right', 14)}</span>
+          </button>` : `
           <div class="dash-metric">
             <div class="dash-metric-label">${escapeHtml(m.label)}</div>
             <div class="dash-metric-value">${m.value}</div>
-          </div>
-        `).join('')}
+          </div>`).join('')}
       </div>
 
       <div class="dash-row">
@@ -689,7 +669,7 @@ export function renderDashboardHome(){
           <div class="dash-card-title">Test acceptance rate, last 6 months${d.avgTrialScorePct != null ? ` <span class="dbl-count">(avg ${d.avgTrialScorePct}%)</span>` : ''}</div>
           ${d.trend.some(t => t.avg != null) ? `<div class="dash-trend">${trendHtml}</div>` : '<div class="dash-empty">No scored test results yet</div>'}
         </div>
-        <div class="dash-card">
+        <div class="dash-card" id="mostIteratedCard">
           <div class="dash-card-title">Most-iterated recipes</div>
           ${mostIteratedHtml}
         </div>
@@ -700,7 +680,64 @@ export function renderDashboardHome(){
           <div class="dash-card-title">Recently added materials</div>
           ${recentMaterialsHtml}
         </div>
+      </div>`; }
+  parts.tasks = `
+      <div class="dash-card" id="taskTrackingCard" style="margin-bottom:14px;">
+        <div class="cal-header-bar">
+          <div class="dash-card-title" style="margin-bottom:0;">Task Tracking</div>
+          <div class="cal-nav">
+            <button type="button" class="btn btn-sm btn-primary" id="taskTrackingAddBtn" title="Add a new task/activity, due today">${icon('plus', 12)} Add Task</button>
+            <div class="task-tracking-who-filter-wrap">
+              <button type="button" class="btn btn-sm${taskTrackingWhoFilters.size ? ' active' : ''}" id="taskTrackingWhoTrigger">
+                Who${taskTrackingWhoFilters.size ? ` (${taskTrackingWhoFilters.size})` : ''} ${icon('chevron-down', 12)}
+              </button>
+              <div class="proj-col-filter-menu${taskTrackingWhoMenuOpen ? ' open' : ''}" id="taskTrackingWhoMenu">
+                ${taskTrackingWhoOptions.length ? `
+                <div class="proj-col-filter-values">
+                  ${taskTrackingWhoOptions.map(w => `
+                    <label class="proj-col-filter-item">
+                      <input type="checkbox" class="task-tracking-who-cb" value="${escapeHtml(w)}" ${taskTrackingWhoFilters.has(w) ? 'checked' : ''}>
+                      ${escapeHtml(w)}
+                    </label>
+                  `).join('')}
+                </div>
+                ${taskTrackingWhoFilters.size ? `<button type="button" class="btn btn-sm" id="taskTrackingClearFilters" style="margin-top:6px;width:100%;">Clear filter</button>` : ''}
+                ` : `<div class="dash-empty" style="padding:4px;">No one assigned yet</div>`}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${taskTrackingHtml}
+      </div>`;
+  parts.calendar = renderCalendarCardHtml(homeCalendarViewDate, computeCalendarEvents());
+
+  return `
+    <div class="home-dashboard">
+      <h1 class="visually-hidden">Home</h1>
+      <div class="hd2-greeting">
+        <div>
+          <div class="hd2-hello">Hello, ${escapeHtml(greetingName || 'there')}</div>
+          <div class="hd2-sub">Your work overview · ${escapeHtml(todayLabel)}</div>
+        </div>
+        <div class="home-head-tools">
+          ${scopeSwitchHtml()}
+          <button type="button" class="btn btn-sm" id="homeCustomizeBtn">Customize</button>
+        </div>
+        ${workNameHtml()}
       </div>
+
+      <div class="hd2-searchrow">
+        <input type="text" class="hd2-search" id="hdSearchInput" aria-label="Search recipes, projects and materials" placeholder="Search recipes, projects, materials…">
+        <div class="hd2-create-wrap">
+          <button type="button" class="btn btn-primary" id="hdCreateBtn">+ Create ${icon('chevron-down', 14)}</button>
+          <div class="hd2-create-menu" id="hdCreateMenu">
+            <button type="button" class="navbar-account-menu-item" id="hdCreateRecipeBtn">${icon('file-text')} New Recipe</button>
+            <button type="button" class="navbar-account-menu-item" id="hdCreateProjectBtn">${icon('folder')} New Project</button>
+          </div>
+        </div>
+      </div>
+
+      ${arrangeHome(parts)}
     </div>
   `;
 }
@@ -725,6 +762,10 @@ export function wireDashboardHome(){
   });
   document.getElementById('calNextPeriod')?.addEventListener('click', () => {
     homeCalendarViewDate = calStepView(homeCalendarViewDate, homeCalendarViewMode, 1);
+    refreshDashboardHome();
+  });
+  document.getElementById('calMorePanes')?.addEventListener('click', () => {
+    setAllCalendarWindows(!allCalendarWindows());
     refreshDashboardHome();
   });
   document.querySelectorAll('[data-cal-view]').forEach(btn => {
@@ -792,6 +833,7 @@ export function wireDashboardHome(){
   });
   document.getElementById('calAddPane')?.addEventListener('click', () => {
     homeCalendarPanes.push({ id: uid(), who: CAL_PANE_ALL });
+    setAllCalendarWindows(true);   // or the new window would be folded away at once
     saveCalendarPanes();
     refreshDashboardHome();
   });
@@ -869,14 +911,56 @@ export function wireDashboardHome(){
     el.addEventListener('click', () => {
       const action = el.dataset.statAction;
       if(action === 'filter-active' || action === 'filter-in-review'){
-        setProjectStatusFilter(action === 'filter-active' ? 'Active' : 'In Review');
-        setMainFeatureView('projects');
+        // the Projects page cannot filter to "PD or Owner is me", so My Work answers with its own table
+        if(isMineScope()){
+          myTableOnlyReview = action === 'filter-in-review';
+          showHomeBox('projects', 'homeProjectsCard');
+        }else openProjectsTab(action === 'filter-active' ? 'Active' : 'In Review');
+      }else if(action === 'scroll-attention'){
+        showHomeBox('attention', 'needsAttentionCard');
+      }else if(action === 'scroll-activity'){
+        showWeekActivity = true;
+        showHomeBox('recent', 'recentActivityCard');
+      }
+    });
+  });
+
+  main.querySelectorAll('[data-home-scope]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setScope(btn.dataset.homeScope);
+      showWeekActivity = false;
+      myTableOnlyReview = false;
+      refreshDashboardHome();
+    });
+  });
+  document.getElementById('homeWorkName')?.addEventListener('change', e => {
+    setWorkName(e.target.value);
+    refreshDashboardHome();
+  });
+  document.getElementById('homeCustomizeBtn')?.addEventListener('click', () => openHomeCustomize(refreshDashboardHome));
+  main.querySelector('[data-home-recent]')?.addEventListener('click', () => {
+    showWeekActivity = false;
+    refreshDashboardHome();
+  });
+  main.querySelector('[data-home-table-all]')?.addEventListener('click', () => {
+    myTableOnlyReview = false;
+    refreshDashboardHome();
+  });
+  main.querySelector('[data-home-analytics]')?.addEventListener('click', () => {
+    setAnalyticsOpen(!analyticsOpen());
+    refreshDashboardHome();
+    document.querySelector('[data-home-analytics]')?.focus({ preventScroll: true });
+  });
+  main.querySelectorAll('[data-metric]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const go = btn.dataset.metric;
+      if(go === 'versions') document.getElementById('mostIteratedCard')?.scrollIntoView({ behavior:'smooth', block:'start' });
+      else if(go === 'projects') openProjectsTab('All');
+      else{
+        setMainFeatureView(go === 'materials' ? 'materials' : 'recipesList');
         renderMain();
         renderSidebar();
-      }else if(action === 'scroll-attention'){
-        document.getElementById('needsAttentionCard')?.scrollIntoView({ behavior:'smooth', block:'start' });
-      }else if(action === 'scroll-activity'){
-        document.getElementById('recentActivityCard')?.scrollIntoView({ behavior:'smooth', block:'start' });
+        window.scrollTo(0, 0);
       }
     });
   });
@@ -917,6 +1001,19 @@ export function wireDashboardHome(){
     renderSidebar();
     document.getElementById('btnAddProject')?.click();
   });
+}
+
+function openProjectsTab(tab){
+  setProjectStatusFilter(tab);
+  setMainFeatureView('projects');
+  renderMain();
+  renderSidebar();
+}
+// draw the page again, with the box even if it is switched off in Customize, and bring it into view
+function showHomeBox(key, id){
+  peekWidget(key);
+  refreshDashboardHome();
+  document.getElementById(id)?.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
 // "Go" targets for dashboard action items / the Active Projects table —

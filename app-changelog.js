@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.6.1", date: "2027-01-02", note: "Tablet: the notification bell is back on the top bar. Phone: Projects, All columns, shows each project as a card with named values; the Undo message is no longer squeezed." },
   { version: "3.6.2", date: "2027-01-02", note: "Phones and tablets: the version bar now sits at the end of the page, so it can no longer hang over the middle of the screen while scrolling." },
   { version: "3.7.0", date: "2027-01-02", note: "Projects table works more like a spreadsheet on a computer: drag (or Shift+click, Shift+arrows) to select a block of cells, Ctrl+C copies it into Excel, and Ctrl+V pastes into the editable columns (password once, with Undo)." },
   { version: "3.8.0", date: "2027-01-02", note: "Products and Ingredients lists work from the keyboard like a spreadsheet: click a cell, move with the arrow keys or Tab, Enter or F2 opens the record to edit, Ctrl+C copies the cell." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.12.0", date: "2027-01-02", note: "Ingredients with no allergen information now say \"Allergen not checked\", apart from \"None\" (checked), with a one-press \"No allergens\" button. The Home calendar opens as Week and remembers the view you last chose on this device. Sample Submissions shows where each one stands (Preparing, Sent, Waiting feedback, Feedback received), worked out from what is already filled in, with a \"Waiting feedback\" filter." },
   { version: "3.13.0", date: "2027-01-02", note: "Home: Needs Attention and Sample follow-up now sit at the top, side by side on a computer; \"Do first\" shows the first five with \"Show all\". The Active Projects card counts the same projects as the Active tab on the Projects page (everything not Completed or Cancelled), with the number In Progress underneath, and opens that tab." },
   { version: "3.14.0", date: "2027-01-02", note: "\"Copy link\" on a project page (next to Print) and on a recipe (in More) copies the address of that page, ready to paste into a chat or an email. The person opening it needs a Forge account." },
+  { version: "3.15.0", date: "2027-01-02", note: "Home: a My Work / Team Overview switch (My Work shows the projects where you are PD or Owner, with their tasks, reminders and numbers); a Customize button to hide boxes and change their order, saved with your account; the calendar shows one window with the rest folded away; statistics and charts sit in an Analytics section that opens on request; the statistics open their lists, and \"Updated This Week\" shows every one of those items." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

@@ -3,6 +3,7 @@
 // out of app-dashboard.js -- see that file's own top-of-file comment for
 // the overall file split.
 import { escapeHtml, icon, isMyActivity } from './app.js';
+import { inScopeTask, allCalendarWindows } from './home-layout.js';
 import { projects, migrateMonthlyUpdate, muPlanSummaryLine, englishOnly, getTaskStatus } from './projects.js';
 // Circular import back to core app-dashboard.js -- safe, same pattern
 // proven throughout this session's splits: every cross-reference below
@@ -23,7 +24,7 @@ export function computeCalendarEvents(){
   projects.forEach(p => {
     (p.monthlyUpdates || []).map(migrateMonthlyUpdate).forEach(mu => {
       if(!mu.date) return;
-      if(!isMyActivity(p, mu)) return;
+      if(!isMyActivity(p, mu) || !inScopeTask(p, mu)) return;
       events.push({
         projectId: p.id,
         projectName: p.name || 'Untitled project',
@@ -216,7 +217,7 @@ function renderCalPaneWhoOptionsHtml(selected, namedWhoOptions, hasUnassignedEve
 // filteredEvents has already been through the shared Who checklist filter
 // above -- a pane just narrows that further to the one person (or
 // Unassigned, or nobody further narrowed at all for All) it's set to.
-function renderCalPaneHtml(pane, viewDate, filteredEvents, mode, todayStr, namedWhoOptions, hasUnassignedEvents, canRemove){
+function renderCalPaneHtml(pane, viewDate, filteredEvents, mode, todayStr, namedWhoOptions, hasUnassignedEvents, canRemove, alone){
   const paneEvents = pane.who === CAL_PANE_ALL
     ? filteredEvents
     : filteredEvents.filter(ev => (ev.who || CAL_WHO_UNASSIGNED) === pane.who);
@@ -234,7 +235,7 @@ function renderCalPaneHtml(pane, viewDate, filteredEvents, mode, todayStr, named
         <select class="cal-pane-who-select" aria-label="Filter calendar by person" data-cal-pane-id="${escapeHtml(pane.id)}">
           ${renderCalPaneWhoOptionsHtml(pane.who, namedWhoOptions, hasUnassignedEvents)}
         </select>
-        <button type="button" class="icon-btn cal-pane-expand-toggle" data-cal-pane-id="${escapeHtml(pane.id)}" title="${pane.expanded ? 'Restore to half width' : 'Expand to full width'}">${pane.expanded ? '⤡' : '⤢'}</button>
+        ${alone ? '' : `<button type="button" class="icon-btn cal-pane-expand-toggle" data-cal-pane-id="${escapeHtml(pane.id)}" title="${pane.expanded ? 'Restore to half width' : 'Expand to full width'}">${pane.expanded ? '⤡' : '⤢'}</button>`}
         ${canRemove ? `<button type="button" class="icon-btn cal-pane-remove" data-cal-pane-id="${escapeHtml(pane.id)}" title="Remove this window">${icon('x', 14)}</button>` : ''}
       </div>
       ${bodyHtml}
@@ -262,8 +263,12 @@ export function renderCalendarCardHtml(viewDate, events){
     ? events.filter(ev => homeCalendarWhoFilters.has(ev.who || CAL_WHO_UNASSIGNED))
     : events;
 
-  const panesHtml = homeCalendarPanes.map(pane =>
-    renderCalPaneHtml(pane, viewDate, filteredEvents, mode, todayStr, namedWhoOptions, hasUnassignedEvents, homeCalendarPanes.length > 1)
+  // Home shows the first window; the others are folded away until asked for
+  const count = homeCalendarPanes.length;
+  const folded = count > 1 && !allCalendarWindows();
+  const shown = folded ? homeCalendarPanes.slice(0, 1) : homeCalendarPanes;
+  const panesHtml = shown.map(pane =>
+    renderCalPaneHtml(pane, viewDate, filteredEvents, mode, todayStr, namedWhoOptions, hasUnassignedEvents, count > 1, shown.length === 1)
   ).join('');
 
   return `
@@ -308,7 +313,8 @@ export function renderCalendarCardHtml(viewDate, events){
           <button type="button" class="icon-btn" id="calNextPeriod" title="Next">›</button>
         </div>
       </div>
-      <div class="cal-panes-grid${homeCalendarPanes.length === 1 ? ' cal-panes-grid-single' : ''}">${panesHtml}</div>
+      <div class="cal-panes-grid${shown.length === 1 ? ' cal-panes-grid-single' : ''}">${panesHtml}</div>
+      ${count > 1 ? `<button type="button" class="btn btn-sm cal-add-pane-btn" id="calMorePanes" aria-expanded="${!folded}">${folded ? `Show ${count - 1} more window${count === 2 ? '' : 's'}` : 'Show 1 window only'}</button>` : ''}
       <button type="button" class="btn btn-sm cal-add-pane-btn" id="calAddPane">${icon('plus', 14)} Add window</button>
     </div>
   `;
