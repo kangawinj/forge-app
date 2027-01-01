@@ -8086,6 +8086,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   .proj-mu-tools{flex-wrap:wrap;}
   .proj-tools-gap{display:none;}
   #projPage #projectsToolbar .proj-search-box{flex:1 1 0 !important;width:auto;min-width:0 !important;}
+  /* the Table view has three buttons beside it, which left the search box too narrow to type in: it takes its own line */
+  #projPage[data-view="table"] #projectsToolbar .proj-search-box{flex:1 1 100% !important;}
   #projPage .proj-mu-tools .btn, #projPage .proj-mu-tools .proj-pick{height:44px;}
   #projPage .proj-mu-tools .proj-pick{flex:1 1 0;width:auto;}
   .proj-mu-tools .proj-mu-progress{flex:1 1 0;justify-content:center;}

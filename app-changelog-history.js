@@ -1159,4 +1159,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.6.0", date: "2027-01-02", note: "Fits eight screen widths: a page menu on tablets, one-row actions and a swipeable list bar on phones, two columns for companies on wide screens; clearer text sizes and colors." },
   { version: "3.6.1", date: "2027-01-02", note: "Tablet: the notification bell is back on the top bar. Phone: Projects, All columns, shows each project as a card with named values; the Undo message is no longer squeezed." },
   { version: "3.6.2", date: "2027-01-02", note: "Phones and tablets: the version bar now sits at the end of the page, so it can no longer hang over the middle of the screen while scrolling." },
+  { version: "3.7.0", date: "2027-01-02", note: "Projects table works more like a spreadsheet on a computer: drag (or Shift+click, Shift+arrows) to select a block of cells, Ctrl+C copies it into Excel, and Ctrl+V pastes into the editable columns (password once, with Undo)." },
 ];

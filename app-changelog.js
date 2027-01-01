@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.7.0", date: "2027-01-02", note: "Projects table works more like a spreadsheet on a computer: drag (or Shift+click, Shift+arrows) to select a block of cells, Ctrl+C copies it into Excel, and Ctrl+V pastes into the editable columns (password once, with Undo)." },
   { version: "3.8.0", date: "2027-01-02", note: "Products and Ingredients lists work from the keyboard like a spreadsheet: click a cell, move with the arrow keys or Tab, Enter or F2 opens the record to edit, Ctrl+C copies the cell." },
   { version: "3.9.0", date: "2027-01-02", note: "Column widths can be dragged on a computer in Projects, Products and Ingredients: pull the right edge of a heading, double-click it to reset. Widths are remembered in this browser." },
   { version: "3.10.0", date: "2027-01-02", note: "Ctrl+Z (Cmd+Z on a Mac) takes back your latest table edits on a computer: cells, pastes, pictures and review ticks in Projects, and drag-filled cells in Sample Submissions, newest first. It does not overwrite a later change, and while typing in a box it still undoes the typing." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.14.0", date: "2027-01-02", note: "\"Copy link\" on a project page (next to Print) and on a recipe (in More) copies the address of that page, ready to paste into a chat or an email. The person opening it needs a Forge account." },
   { version: "3.15.0", date: "2027-01-02", note: "Home: a My Work / Team Overview switch (My Work shows the projects where you are PD or Owner, with their tasks, reminders and numbers); a Customize button to hide boxes and change their order, saved with your account; the calendar shows one window with the rest folded away; statistics and charts sit in an Analytics section that opens on request; the statistics open their lists, and \"Updated This Week\" shows every one of those items." },
   { version: "3.16.0", date: "2027-01-02", note: "Projects: the table now remembers your columns, filters and sorting with your account, and they follow you to another computer; PD, Owner and factory sales rep names no longer break in the middle of a word" },
+  { version: "3.16.1", date: "2027-01-02", note: "Projects on a phone: the search box in the Table view has its own line again, so there is room to type" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
