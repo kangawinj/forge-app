@@ -1,5 +1,5 @@
-// Older CHANGELOG entries. Not loaded when the app opens: app-changelog.js fetches this file when the footer is
-// pointed at. When app-changelog.js has grown long again, move its older entries to the end of this list.
+// Older CHANGELOG entries, kept as a record; the app never loads this file. Newest at the end: app-changelog.js
+// keeps the 10 newest, and what drops out of it is added here.
 export const OLDER_CHANGELOG = [
   { version: "1.0.0", date: "2026-07-13", note: "Renamed the program to Forge and added a version indicator in the footer" },
   { version: "1.0.1", date: "2026-07-13", note: "Renamed the file to Forge.html and translated the subtitle under the program name to English" },
@@ -1127,4 +1127,16 @@ export const OLDER_CHANGELOG = [
   { version: "3.0.1093", date: "2026-12-28", note: "Sample Submissions: a product picked after typing in the Product box now shows in the row." },
   { version: "3.0.1094", date: "2026-12-28", note: "Products: double-click a row to edit it." },
   { version: "3.0.1095", date: "2026-12-28", note: "Products: codes are now PL<year>-<number> (PL26-01), starting again each year; an admin button on the Product List changes the old PD codes." },
+  { version: "3.0.1096", date: "2026-12-28", note: "Recipes: the Cooking Guideline boxes are only as tall as their text." },
+  { version: "3.0.1097", date: "2026-12-28", note: "Products: a recipe line picked under another picked line now goes into Sub 1 / Sub 2." },
+  { version: "3.0.1098", date: "2026-12-28", note: "Products: a line with sub-ingredients shows its full %, and Sum Total counts it once." },
+  { version: "3.0.1099", date: "2026-12-28", note: "Products and Sample Submissions: in Composition, sub-ingredients are indented with a dash under their main ingredient." },
+  { version: "3.0.1100", date: "2026-12-28", note: "Sample Submissions: wider Composition column (table, print form and Excel) and a narrower MOQ column." },
+  { version: "3.0.1101", date: "2026-12-28", note: "A new version no longer reloads the page by itself: a \"New version\" button appears (under the version number) and the user presses it when ready." },
+  { version: "3.0.1102", date: "2026-12-28", note: "Reference Lists: a new Cooking Method takes its steps in the add form, before Save." },
+  { version: "3.0.1103", date: "2026-12-28", note: "A new version now needs one press of New version, not two." },
+  { version: "3.0.1104", date: "2026-12-28", note: "Products on a phone: the list shows code and name only; Edit is inside the product details." },
+  { version: "3.0.1105", date: "2026-12-28", note: "Products on a phone: the photo is back beside the code and name." },
+  { version: "3.0.1106", date: "2026-12-28", note: "Ingredients on a phone: the list shows photo, code and names only, like Products." },
+  { version: "3.0.1107", date: "2026-12-28", note: "Ingredient Library: double-click a row to edit it." },
 ];
