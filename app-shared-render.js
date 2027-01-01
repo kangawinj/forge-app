@@ -303,13 +303,14 @@ export function readOnlyPartBranchRows(part, isNested, parentTotal, grandTotal, 
 // (on narrower screens the panel is hidden and a click opens the same details in a pop-up)
 export const LIST_BESIDE = window.matchMedia('(min-width:1101px)');
 // groups: [[heading, [[label, value, selector of the form's own input]]]] -- an empty value shows "Add", which opens the form there
-export function recordPanelHtml({ code, title, subtitle, photos, groups, extraHtml, record }){
+export function recordPanelHtml({ code, title, subtitle, photos, groups, extraHtml, record, copyLabel = 'Copy as new', actionsHtml = '' }){
   const activity = ['created', 'updated'].filter(k => record[k + 'By']).map(k => `${k === 'created' ? 'Created' : 'Last edited'} by ${escapeHtml(record[k + 'By'])}${record[k + 'At'] ? ' · ' + escapeHtml(formatActivityDateTime(record[k + 'At'])) : ''}`);
   return `
     <div class="rec-actions">
       <span class="rec-code">${escapeHtml(code || '')}</span>
       <button type="button" class="btn btn-primary" data-rec="edit">${icon('pencil', 14)} Edit</button>
-      <button type="button" class="btn" data-rec="copy">${icon('copy', 14)} Copy as new</button>
+      <button type="button" class="btn" data-rec="copy">${icon('copy', 14)} ${copyLabel}</button>
+      ${actionsHtml}
     </div>
     ${photos.some(p => p.src) ? `<div class="rec-photos">${photos.filter(p => p.src).map(p => `<img src="${escapeHtml(p.src)}" alt="${escapeHtml(p.alt)}">`).join('')}</div>` : ''}
     <h2>${escapeHtml(title)}</h2>

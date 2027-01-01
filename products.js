@@ -15,6 +15,7 @@ import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE, recordFi
 import { exportProductsToExcel } from './products-excel.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
 import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote, allergenStatus, allergenCheckHtml, withRecipeAllergens, listedAllergens } from './products-recipe-link.js';
+import { openLabelText } from './products-label.js';
 
 export let productList = [];
 let unsubscribeProducts = null;
@@ -261,9 +262,12 @@ function showProductSide(){
       ['Price', [['EXW, before VAT', baht(p.exwPrice), '#pf-exwPrice'], ['EXW, with VAT 7%', baht(p.exwPriceVat), '#pf-exwPriceVat'], ['Sales price', p.salesPrice, '#pf-salesPrice']]],
       ['Notes', [['Description', p.description, '#pf-description'], ['Cooking', p.cookingInstruction, '#pf-cookingInstruction'], ['Composition', compositionSummaryText(p.composition), '#btnAddCompositionRow'], ['Remarks', p.remarks, '#pf-remarks']]]
     ],
-    extraHtml: recipeLinkPanelHtml(p)
+    extraHtml: recipeLinkPanelHtml(p),
+    copyLabel: 'Copy',
+    actionsHtml: `<button type="button" class="btn btn-label" data-role="label-text">${icon('tag', 14)} Label text</button>`
   }) : '';
   if(p) wireRecordPanel(panel, { edit: () => startEditProduct(p), copy: () => { fillProductForm(p); startCopyProduct(p); } });
+  panel.querySelector('[data-role="label-text"]')?.addEventListener('click', () => openLabelText(() => productList.find(x => x.id === p.id)));
   panel.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => updateFromRecipe(p));
   panel.querySelector('[data-role="recipe-allergens"]')?.addEventListener('click', () => addRecipeAllergens(p));
 }
@@ -711,7 +715,10 @@ export function openProductDetail(p){
       </div>
     </div>
     <div class="material-detail-title">${escapeHtml(p.code || '')} ${escapeHtml(p.name)}</div>
-    ${document.getElementById('productTableBody') ? `<button type="button" class="btn btn-primary btn-sm" data-role="edit-from-detail" style="margin-bottom:12px;">${icon('pencil', 14)} Edit</button>` : ''}
+    <div class="lbl-detail-actions">
+      ${document.getElementById('productTableBody') ? `<button type="button" class="btn btn-primary btn-sm" data-role="edit-from-detail">${icon('pencil', 14)} Edit</button>` : ''}
+      <button type="button" class="btn btn-sm btn-label" data-role="label-text">${icon('tag', 14)} Label text</button>
+    </div>
     <dl class="material-detail-list">${rows}</dl>
     ${notesBlock('Description', p.description)}
     ${notesBlock('Cooking Instruction', p.cookingInstruction)}
@@ -726,6 +733,7 @@ export function openProductDetail(p){
   body.querySelector('[data-role="recipe-update"]')?.addEventListener('click', () => { const after = updateFromRecipe(p); if(after) openProductDetail(after); });
   body.querySelector('[data-role="open-recipe"]')?.addEventListener('click', openRecipeClicked);
   body.querySelector('[data-role="recipe-allergens"]')?.addEventListener('click', () => { const after = addRecipeAllergens(p); if(after) openProductDetail(after); });
+  body.querySelector('[data-role="label-text"]').addEventListener('click', () => openLabelText(() => productList.find(x => x.id === p.id) || p));
   body.querySelector('[data-role="edit-from-detail"]')?.addEventListener('click', () => { closeProductDetail(); startEditProduct(p); });
   document.getElementById('productDetailModalOverlay').classList.add('open');
 }

@@ -125,6 +125,14 @@ export function linkStatus(product){
   return { recipe, rows, changes, gone: fresh.gone, outdated: changes.length > 0 || fresh.gone.length > 0, adjusted: isAdjusted(current, fresh) };
 }
 
+// each line of the recipe by the id a composition row remembers (row.src)
+export function recipeLines(recipe){
+  const out = new Map();
+  const walk = nodes => nodes.forEach(({ item, key, kids }) => { out.set(key, item); walk(kids); });
+  walk(keyedTree(topItems(recipe)));
+  return out;
+}
+
 /* ---- allergens: what the linked recipe contains (as recorded in the Ingredient Library) against what the product lists ---- */
 const NO_ALLERGEN = /^(non|none|no allergens?|-)$/i;
 export const listedAllergens = v => splitAllergens(Array.isArray(v) ? v.join(',') : v);
