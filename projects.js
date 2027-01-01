@@ -12,6 +12,7 @@ import {
 import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
 import { addGrip, colWidth, setColWidth, clampWidth } from './col-resize.js';
+import { rememberUndo } from './undo-keys.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -766,8 +767,10 @@ function openProjImagePopup(p, key){
         scheduleProjectSave(p);
         logActivityEvent('updated', 'project', name, []);
         showProjUndoToast(`${label} of "${name}": ${original.length} → ${staged.length} picture${staged.length === 1 ? '' : 's'}`, () => {
-          p[key] = [...original];
-          scheduleProjectSave(p);
+          const now = projects.find(x => x.id === p.id);
+          if(!now || lockedByOther('project', p.id) || JSON.stringify(now[key] || []) !== JSON.stringify(staged)) return false;
+          now[key] = [...original];
+          scheduleProjectSave(now);
           renderProjectsList();
         });
         renderProjectsList();
@@ -1144,7 +1147,13 @@ function projMarkRow(row, on){
 
 // A bar at the bottom of the screen for 10 seconds, with an Undo button when there is something to undo
 let projUndoTimer = null;
+const projListShown = () => !!document.querySelector('.proj-xl-row')?.getClientRects().length;
 function showProjUndoToast(message, onUndo, ms = 10000){
+  // onUndo() returns false when it cannot put things back
+  const entry = onUndo && rememberUndo(() => {
+    const ok = onUndo() !== false;
+    showProjUndoToast(ok ? `Undone: ${message}` : 'Not undone: it was changed again since', null, 3000);
+  }, projListShown);
   document.getElementById('projUndoToast')?.remove();
   clearTimeout(projUndoTimer);
   const bar = document.createElement('div');
@@ -1153,7 +1162,7 @@ function showProjUndoToast(message, onUndo, ms = 10000){
   bar.innerHTML = `<span class="proj-undo-msg"></span><button type="button" class="proj-undo-btn">Undo</button><button type="button" class="proj-undo-close" title="Dismiss">&times;</button>`;
   bar.querySelector('.proj-undo-msg').textContent = message;
   const close = () => { clearTimeout(projUndoTimer); bar.remove(); };
-  bar.querySelector('.proj-undo-btn').addEventListener('click', () => { close(); onUndo(); });
+  bar.querySelector('.proj-undo-btn').addEventListener('click', () => { close(); entry.run(); });
   bar.querySelector('.proj-undo-close').addEventListener('click', close);
   if(!onUndo) bar.querySelector('.proj-undo-btn').remove();
   document.body.appendChild(bar);
@@ -1225,13 +1234,9 @@ function startProjCellEdit(cell){
       p[field] = v;
       scheduleProjectSave(p);
       logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
-      showProjUndoToast(`${label} of "${p.name || 'Untitled project'}": ${shown(was)} \u2192 ${shown(v)}`, () => {
-        const before2 = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
-        p[field] = oldRaw === undefined ? '' : oldRaw;
-        scheduleProjectSave(p);
-        logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before2, p, PROJECT_DIFF_FIELDS));
-        renderProjectsList();
-      });
+      const change = [{ id: p.id, field, to: v, old: oldRaw === undefined ? '' : oldRaw }];
+      showProjUndoToast(`${label} of "${p.name || 'Untitled project'}": ${shown(was)} \u2192 ${shown(v)}`,
+        () => writeProjFields(change, c => c.old, c => c.to) > 0);
       renderProjectsList();
     };
     // the cell shows its old value until the password is accepted; closing the password window leaves it that way
@@ -2228,9 +2233,11 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
   });
   // the Reviewed tick: marks the whole row green (saved on the project, so everyone sees it); an Undo bar follows
   dashboardContainer.querySelectorAll('.pl-review-cb').forEach(cb => cb.addEventListener('change', () => {
-    const p = projects.find(x => x.id === cb.dataset.projectId);
-    if(!p) return;
+    const id = cb.dataset.projectId;
+    if(!projects.some(x => x.id === id)) return;
     const apply = (on, announce) => {
+      const p = projects.find(x => x.id === id);
+      if(!p) return;
       const before = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
       p.reviewed = on;
       p.reviewedBy = on ? (currentUser?.email || '') : '';
@@ -2238,7 +2245,11 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
       scheduleProjectSave(p);
       logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
       renderProjectsList();
-      if(announce) showProjUndoToast(`"${p.name || 'Untitled project'}" ${on ? 'marked as reviewed' : 'review removed'}`, () => apply(!on, false));
+      if(announce) showProjUndoToast(`"${p.name || 'Untitled project'}" ${on ? 'marked as reviewed' : 'review removed'}`, () => {
+        const now = projects.find(x => x.id === id);
+        if(!now || !!now.reviewed !== on || lockedByOther('project', id)) return false;
+        apply(!on, false);
+      });
     };
     apply(cb.checked, true);
   }));
@@ -2249,17 +2260,22 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
     const was = ticked.map(p => ({ id: p.id, by: p.reviewedBy || '', at: p.reviewedAt || 0 }));
     const set = (old, on) => {
       const p = projects.find(x => x.id === old.id);
-      if(!p || !!p.reviewed === on) return;
+      if(!p || !!p.reviewed === on || lockedByOther('project', p.id)) return false;
       const before = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
       p.reviewed = on;
       p.reviewedBy = on ? old.by : '';
       p.reviewedAt = on ? old.at : 0;
       scheduleProjectSave(p);
       logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
+      return true;
     };
     was.forEach(o => set(o, false));
     renderProjectsList();
-    showProjUndoToast(`${was.length} review tick${was.length === 1 ? '' : 's'} removed`, () => { was.forEach(o => set(o, true)); renderProjectsList(); });
+    showProjUndoToast(`${was.length} review tick${was.length === 1 ? '' : 's'} removed`, () => {
+      const back = was.filter(o => set(o, true)).length;
+      renderProjectsList();
+      return back > 0;
+    });
   });
   dashboardContainer.querySelectorAll('[data-gallery-project-id]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -4479,6 +4495,24 @@ function projPasteValue(field, cfg, raw){
     || (field === 'priority' && options.find(o => PROJECT_PRIORITIES.find(x => x.key === o[0])?.short.toLowerCase() === plain(text)));
   return hit ? hit[0] : undefined;
 }
+// write one value per change and log it; only where the field still holds what `expect` says (so Undo never overwrites a later edit)
+function writeProjFields(list, value, expect){
+  let done = 0;
+  new Set(list.map(c => c.id)).forEach(id => {
+    const p = projects.find(x => x.id === id);
+    if(!p || lockedByOther('project', id)) return;
+    const mine = list.filter(c => c.id === id && (!expect || String(p[c.field] || '') === String(expect(c))));
+    if(!mine.length) return;
+    const before = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
+    mine.forEach(c => { p[c.field] = value(c); });
+    done += mine.length;
+    scheduleProjectSave(p);
+    logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
+  });
+  clearProjRange();   // a new status or priority can move rows, so the old block no longer means anything
+  renderProjectsList();
+  return done;
+}
 // The same rules as editing one cell: password once for the whole paste, then an Undo bar.
 function pasteIntoProjCells(pairs){
   const changes = [], bad = [], locked = new Set();
@@ -4504,27 +4538,9 @@ function pasteIntoProjCells(pairs){
   if(!changes.length){ tell(['Nothing to change.', ...notes].join('\n\n')); return; }
   const count = new Set(changes.map(c => c.id)).size;
   const what = `${changes.length} cell${changes.length > 1 ? 's' : ''} in ${count} project${count > 1 ? 's' : ''}`;
-  // write one value per change and log it; only where the field still holds what `expect` says (so Undo never overwrites a later edit)
-  const write = (list, value, expect) => {
-    let done = 0;
-    new Set(list.map(c => c.id)).forEach(id => {
-      const p = projects.find(x => x.id === id);
-      if(!p || lockedByOther('project', id)) return;
-      const mine = list.filter(c => c.id === id && (!expect || String(p[c.field] || '') === String(expect(c))));
-      if(!mine.length) return;
-      const before = snapshotMainFields(p, PROJECT_DIFF_FIELDS);
-      mine.forEach(c => { p[c.field] = value(c); });
-      done += mine.length;
-      scheduleProjectSave(p);
-      logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(before, p, PROJECT_DIFF_FIELDS));
-    });
-    clearProjRange();   // a new status or priority can move rows, so the old block no longer means anything
-    renderProjectsList();
-    return done;
-  };
   const apply = () => {
-    const done = write(changes, c => c.to);
-    showProjUndoToast(done === changes.length ? `Pasted ${what}` : `Pasted ${done} of ${changes.length} cells`, () => write(changes, c => c.old, c => c.to));
+    const done = writeProjFields(changes, c => c.to);
+    showProjUndoToast(done === changes.length ? `Pasted ${what}` : `Pasted ${done} of ${changes.length} cells`, () => writeProjFields(changes, c => c.old, c => c.to) > 0);
   };
   const lines = changes.slice(0, 8).map(c => c.line);
   if(changes.length > 8) lines.push(`and ${changes.length - 8} more`);

@@ -1152,4 +1152,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.4.0", date: "2027-01-02", note: "Confirm and text-entry questions now appear in Forge's own pop-ups instead of the browser's, with a title and buttons that say what they do (Delete, Save, Keep editing)." },
   { version: "3.5.0", date: "2027-01-02", note: "Notices (something is missing, could not save, done) now use Forge's own pop-up instead of the browser's, with a heading that says what kind of notice it is. Also fixed: a pop-up could be hidden behind a full-screen preview, photo view or search window." },
   { version: "3.5.1", date: "2027-01-02", note: "Closing or reloading the tab now asks first when a memo or a Sample Evaluation table has changes that are not saved. The boxes in Reference Lists, BD Pricing and numbered lists now have names that screen readers can read." },
+  { version: "3.5.2", date: "2027-01-02", note: "Leaving a memo with unsaved changes (another page, search, or Cancel) now asks first: Keep editing or Discard changes." },
 ];

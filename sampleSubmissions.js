@@ -26,6 +26,7 @@ import { wireGridKeys } from './sampleSubmissions-nav.js';
 import { refreshHomeAlerts } from './home-alerts.js';
 import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, headActionsHtml, wireMoreMenu } from './sampleSubmissions-read.js';
 import { askConfirm, tell } from './dialogs.js';
+import { rememberUndo } from './undo-keys.js';
 
 let submissions = [];
 let submissionExpandedIds = new Set();
@@ -878,15 +879,35 @@ export function renderSubmissionsList(){
           rows.forEach(tr => tr.cells[col]?.classList.remove('ssub-fillrange'));
           if(to === from) return;
           const value = read(sampleOfRow(rows[from]), k);
-          let changed = 0;
+          const write = (smp, v) => {
+            if(k.kind === 'field') smp[k.key] = v;
+            else smp.spec = { ...(smp.spec || {}), [k.key]: v };
+          };
+          const before = [];
           for(let i = Math.min(from, to); i <= Math.max(from, to); i++){
             const smp = sampleOfRow(rows[i]);
             if(!smp || i === from) continue;
-            if(k.kind === 'field') smp[k.key] = value;
-            else smp.spec = { ...(smp.spec || {}), [k.key]: value };
-            changed++;
+            before.push({ id: smp.id, old: read(smp, k) });
+            write(smp, value);
           }
-          if(changed){ scheduleSubmissionSave(s); renderSubmissionsList(); }
+          if(!before.length) return;
+          scheduleSubmissionSave(s);
+          document.activeElement?.blur?.();   // out of the box, so that Ctrl+Z means this fill and not the typing
+          renderSubmissionsList();
+          // Ctrl+Z puts the filled cells back, those nobody has changed since
+          rememberUndo(() => {
+            const now = submissions.find(x => x.id === s.id);
+            let back = 0;
+            before.forEach(b => {
+              const smp = now?.samples.find(x => x.id === b.id);
+              if(!smp || JSON.stringify(read(smp, k)) !== JSON.stringify(value)) return;
+              write(smp, b.old);
+              back++;
+            });
+            if(!back){ tell('Not undone: those cells were changed again since.'); return; }
+            scheduleSubmissionSave(now);
+            renderSubmissionsList();
+          }, () => !!document.querySelector(`tr[data-sample-id="${CSS.escape(before[0].id)}"] .ssample-field`)?.getClientRects().length);
         };
         document.addEventListener('mousemove', move);
         document.addEventListener('mouseup', up);
