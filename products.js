@@ -11,7 +11,7 @@ import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './s
 import {
   onSnapshot, setDoc, doc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
+import { recordPanelHtml, wireRecordPanel, wireRecordRows, keepCellFocus, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
 import { exportProductsToExcel } from './products-excel.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
 import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote, allergenStatus, allergenCheckHtml, withRecipeAllergens, listedAllergens } from './products-recipe-link.js';
@@ -320,6 +320,7 @@ export function renderProductTable(){
     return;
   }
 
+  const refocus = keepCellFocus(body, 'data-view-product');
   body.innerHTML = filtered.map(p => `
     <tr data-view-product="${escapeHtml(p.id)}">
       <td>${p.rmImage ? `<img src="${escapeHtml(p.rmImage)}" class="material-thumb" alt="${escapeHtml(p.name)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
@@ -347,7 +348,11 @@ export function renderProductTable(){
     selectedProductId = id;
     if(LIST_BESIDE.matches) showProductSide();
     else openProductDetail(productList.find(x => x.id === id));
+  }, id => {
+    const item = productList.find(x => x.id === id);
+    if(item) startEditProduct(item);
   });
+  refocus();
   // Double-click a row to edit it (on narrow screens the first click already opens the detail pop-up)
   body.querySelectorAll('[data-view-product]').forEach(tr => tr.addEventListener('dblclick', e => {
     const p = productList.find(x => x.id === tr.getAttribute('data-view-product'));

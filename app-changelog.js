@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.5.0", date: "2027-01-02", note: "Notices (something is missing, could not save, done) now use Forge's own pop-up instead of the browser's, with a heading that says what kind of notice it is. Also fixed: a pop-up could be hidden behind a full-screen preview, photo view or search window." },
   { version: "3.5.1", date: "2027-01-02", note: "Closing or reloading the tab now asks first when a memo or a Sample Evaluation table has changes that are not saved. The boxes in Reference Lists, BD Pricing and numbered lists now have names that screen readers can read." },
   { version: "3.5.2", date: "2027-01-02", note: "Leaving a memo with unsaved changes (another page, search, or Cancel) now asks first: Keep editing or Discard changes." },
   { version: "3.5.3", date: "2027-01-02", note: "Sample Evaluation: a table still being edited is no longer dropped. Save on the test now saves the table with it, and Edit on another test or New Test asks first. A formula typed just before pressing Save no longer needs a second click." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.6.1", date: "2027-01-02", note: "Tablet: the notification bell is back on the top bar. Phone: Projects, All columns, shows each project as a card with named values; the Undo message is no longer squeezed." },
   { version: "3.6.2", date: "2027-01-02", note: "Phones and tablets: the version bar now sits at the end of the page, so it can no longer hang over the middle of the screen while scrolling." },
   { version: "3.7.0", date: "2027-01-02", note: "Projects table works more like a spreadsheet on a computer: drag (or Shift+click, Shift+arrows) to select a block of cells, Ctrl+C copies it into Excel, and Ctrl+V pastes into the editable columns (password once, with Undo)." },
+  { version: "3.8.0", date: "2027-01-02", note: "Products and Ingredients lists work from the keyboard like a spreadsheet: click a cell, move with the arrow keys or Tab, Enter or F2 opens the record to edit, Ctrl+C copies the cell." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

@@ -1150,4 +1150,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.3.6", date: "2027-01-02", note: "Faster first load: the long version history is no longer downloaded when the app opens, only when you point at the version line at the bottom." },
   { version: "3.3.7", date: "2027-01-02", note: "The version line at the bottom now shows the 10 latest changes only." },
   { version: "3.4.0", date: "2027-01-02", note: "Confirm and text-entry questions now appear in Forge's own pop-ups instead of the browser's, with a title and buttons that say what they do (Delete, Save, Keep editing)." },
+  { version: "3.5.0", date: "2027-01-02", note: "Notices (something is missing, could not save, done) now use Forge's own pop-up instead of the browser's, with a heading that says what kind of notice it is. Also fixed: a pop-up could be hidden behind a full-screen preview, photo view or search window." },
 ];

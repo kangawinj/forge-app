@@ -8734,3 +8734,7 @@ button.cal-cell-date::after{inset:-5px 0 -3px;}
 .proj-xl-row > .pl-range.pl-cell-marked:not(.pl-editing){background:#fff !important;}
 body.pl-ranging{cursor:cell;user-select:none;-webkit-user-select:none;}
 #authConfirmMessage{white-space:pre-line;overflow-wrap:anywhere;max-height:40vh;overflow:auto;}
+/* Products and Ingredients: the cell the keyboard or a click is on (app-shared-render.js) */
+.material-table td[data-cell]{scroll-margin:100px 0 48px;}
+@media screen and (min-width:701px){ .material-table td[data-cell]:focus{outline:2px solid var(--primary);outline-offset:-2px;} }
+.material-table td.cell-copied{background:#d6e4fb !important;}

@@ -427,19 +427,76 @@ export function filterPanelHtml(toggleId, listId){
         <div class="pfl-list" id="${listId}"></div>
       </aside>`;
 }
-// Rows can be walked with the arrow keys; choose(id) shows that record
-export function wireRecordRows(body, attr, choose){
+// Rows can be walked with the arrow keys; choose(id) shows that record. With edit(id) the cells also work like a spreadsheet:
+// arrows and Tab / Shift+Tab move from cell to cell, Enter / F2 open the record to edit, Esc lets go, Ctrl+C copies the cell.
+export function wireRecordRows(body, attr, choose, edit){
   body.querySelectorAll(`[${attr}]`).forEach(tr => {
     tr.tabIndex = 0;
+    if(edit) [...tr.cells].forEach(td => { if(!td.querySelector('button')){ td.tabIndex = -1; td.dataset.cell = ''; } });
     tr.addEventListener('click', e => { if(!e.target.closest('button')) choose(tr.getAttribute(attr)); });
     tr.addEventListener('keydown', e => {
-      if(e.target !== tr) return;
-      if(e.key === 'Enter'){ e.preventDefault(); choose(tr.getAttribute(attr)); return; }
-      const next = e.key === 'ArrowDown' ? tr.nextElementSibling : e.key === 'ArrowUp' ? tr.previousElementSibling : null;
-      if(!next) return;
-      e.preventDefault();
-      next.focus();
-      if(LIST_BESIDE.matches) choose(next.getAttribute(attr));
+      const td = e.target.closest('td[data-cell]');
+      if((e.target !== tr && e.target !== td) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const cells = row => [...row.querySelectorAll(':scope > td[data-cell]')].filter(c => c.getClientRects().length);
+      const col = td ? cells(tr).indexOf(td) : -1;
+      const show = row => { if(LIST_BESIDE.matches) choose(row.getAttribute(attr)); };
+      const go = (row, i) => {
+        const to = cells(row)[i];
+        if(!to) return;
+        to.focus();
+        to.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if(row !== tr) show(row);
+      };
+      const used = () => { e.preventDefault(); e.stopPropagation(); };
+      if(e.key === 'Enter' || (e.key === 'F2' && edit)){
+        used();
+        // on narrow screens Enter opens the detail pop-up first, as a click does
+        if(edit && (e.key === 'F2' || LIST_BESIDE.matches)){ e.target.blur(); edit(tr.getAttribute(attr)); }
+        else choose(tr.getAttribute(attr));
+        return;
+      }
+      if(e.key === 'Escape' && td){ used(); td.blur(); return; }
+      const up = tr.previousElementSibling, down = tr.nextElementSibling;
+      if(e.key === 'ArrowUp' || e.key === 'ArrowDown'){
+        const next = e.key === 'ArrowUp' ? up : down;
+        if(td || next) used();
+        if(!next) return;
+        if(td) go(next, col);
+        else{ next.focus(); show(next); }
+        return;
+      }
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+        if(!edit) return;
+        used();
+        if(td) go(tr, col + (e.key === 'ArrowLeft' ? -1 : 1));
+        else if(e.key === 'ArrowRight') go(tr, 0);
+        return;
+      }
+      if(!td) return;
+      if(e.key === 'Home' || e.key === 'End'){ used(); go(tr, e.key === 'Home' ? 0 : cells(tr).length - 1); return; }
+      if(e.key !== 'Tab') return;
+      let row = tr, i = col + (e.shiftKey ? -1 : 1);
+      if(i < 0){ row = up; i = row ? cells(row).length - 1 : 0; }
+      else if(i >= cells(tr).length){ row = down; i = 0; }
+      if(row){ used(); go(row, i); }   // at either end of the table Tab leaves it as usual
     });
   });
 }
+// A list that is drawn again (a filter, a change from another device) keeps the cell that had the focus. Call before replacing
+// the rows; run what it returns afterwards.
+export function keepCellFocus(body, attr){
+  const td = document.activeElement?.closest?.('td[data-cell]');
+  if(!td || !body.contains(td)) return () => {};
+  const id = td.parentElement.getAttribute(attr), i = td.cellIndex;
+  return () => body.querySelector(`[${attr}="${CSS.escape(id)}"]`)?.cells[i]?.focus({ preventScroll: true });
+}
+document.addEventListener('copy', e => {
+  const td = document.activeElement?.closest?.('td[data-cell]');
+  if(!td || !window.getSelection().isCollapsed) return;
+  const copy = td.cloneNode(true);
+  copy.querySelectorAll('.prl-badge, .mu-badge').forEach(x => x.remove());   // "Recipe changed", "IDEA": notes, not the value
+  e.clipboardData.setData('text/plain', copy.textContent.trim());
+  e.preventDefault();
+  td.classList.add('cell-copied');
+  setTimeout(() => td.classList.remove('cell-copied'), 600);
+});

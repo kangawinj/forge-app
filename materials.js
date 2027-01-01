@@ -8,7 +8,7 @@ import {
 import {
   onSnapshot, setDoc, updateDoc, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { recordPanelHtml, wireRecordPanel, wireRecordRows, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
+import { recordPanelHtml, wireRecordPanel, wireRecordRows, keepCellFocus, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import { refreshDataCheck } from './data-check.js';
@@ -168,6 +168,7 @@ export function renderMaterialTable(){
     return;
   }
 
+  const refocus = keepCellFocus(body, 'data-view-material');
   body.innerHTML = filtered.map(m => `
     <tr data-view-material="${escapeHtml(m.id)}">
       <td>${m.image ? `<img src="${escapeHtml(m.image)}" class="material-thumb" alt="${escapeHtml(m.nameEn)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
@@ -196,7 +197,11 @@ export function renderMaterialTable(){
     selectedMaterialId = id;
     if(LIST_BESIDE.matches) showMaterialSide();
     else openMaterialDetail(ingredientMaster.find(x => x.id === id));
+  }, id => {
+    const item = ingredientMaster.find(x => x.id === id);
+    if(item) startEditMaterial(item);
   });
+  refocus();
   // Double-click a row to edit it (on narrow screens the first click already opens the detail pop-up)
   body.querySelectorAll('[data-view-material]').forEach(tr => tr.addEventListener('dblclick', e => {
     const m = ingredientMaster.find(x => x.id === tr.getAttribute('data-view-material'));
