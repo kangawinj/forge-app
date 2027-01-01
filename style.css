@@ -6576,7 +6576,7 @@
 
   /* Projects by Status (List): hint + the Undo bar after an in-place edit */
   .proj-edit-hint{margin-left:auto;font-size:11px;color:var(--text-dim);}
-  .proj-undo-toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:1800;display:flex;align-items:center;gap:12px;max-width:min(92vw,640px);
+  .proj-undo-toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:max-content;z-index:1800;display:flex;align-items:center;gap:12px;max-width:min(92vw,640px);
     background:var(--primary-dark);color:#fff;border-radius:var(--radius);padding:10px 14px;font-size:13px;box-shadow:0 8px 24px rgba(12,24,48,.35);}
   .proj-undo-msg{overflow-wrap:anywhere;}
   .proj-undo-btn{background:#fff;color:var(--primary-dark);border:none;border-radius:6px;padding:4px 12px;font-weight:var(--w-bold,700);cursor:pointer;flex-shrink:0;}
@@ -8692,4 +8692,33 @@ button.cal-cell-date::after{inset:-5px 0 -3px;}
 /* fingers: the small icon buttons in tables and lists are at least 40px to tap */
 @media screen and (pointer:coarse){
   .material-table .icon-btn, .reflist-item .icon-btn{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;}
+}
+
+/* Tablets: the bell stays on the top bar (without it, only its count was left floating over Search) */
+@media screen and (min-width:701px) and (max-width:1024px){
+  .top-navbar .navbar-icon-btn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;}
+}
+/* Phone, Projects "All columns": each project is a card of named values, not one bare value per line */
+@media screen and (max-width:700px){
+  #projPage.mu-all[data-view="list"] .proj-xl-row{grid-template-columns:repeat(12,minmax(0,1fr)) !important;column-gap:8px;row-gap:10px;align-items:start;padding:14px 4px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row.pl-reviewed{background:#eef8f0;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row.pl-marked{background:#fff7cf;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row.pl-reviewed > .pl-sticky-no{box-shadow:none;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell:not(.pl-hide-sm){grid-column:span 6;position:static;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;min-width:0;min-height:44px;width:auto;margin:0;padding:0;border:0;background:transparent;text-align:left;font-size:14px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell[data-label]::before{content:attr(data-label);font-size:12px;font-weight:600;font-style:normal;color:var(--text-dim);}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell[data-label]:empty::after{content:'\2013';line-height:28px;color:var(--text-dim);}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell.pl-editing:not(.pl-hide-sm){align-items:stretch;padding:3px;background:#fff;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-name:not(.pl-hide-sm){grid-column:1 / -1;order:-6;flex-direction:row;align-items:center;gap:10px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-name .proj-gallery-list-name{font-size:14px;line-height:1.35;color:var(--primary-dark);}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-no:not(.pl-hide-sm){grid-column:1 / 2;order:-5;align-self:center;justify-content:center;font-size:12px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-code:not(.pl-hide-sm){grid-column:2 / 7;order:-5;align-self:center;justify-content:center;font-size:12px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-review:not(.pl-hide-sm){grid-column:7 / -1;order:-5;align-self:center;justify-self:end;flex-direction:row;align-items:center;gap:8px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell:is([data-edit-field="status"],[data-edit-field="priority"]){order:-4;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell:is([data-edit-field="customerName"],[data-edit-field="destinationCountry"]){order:-3;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-cell[data-edit-field="responsiblePerson"]{order:-2;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-imgcell:not(.pl-hide-sm){grid-column:span 3;order:-1;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:4px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .pl-imgcell::before{flex:0 0 100%;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row .pl-imgadd{opacity:1;width:44px;height:44px;border-radius:8px;border-color:#b8c0cd;font-size:18px;display:flex;align-items:center;justify-content:center;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .proj-mu-cell{grid-column:1 / -1;padding:4px 2px;}
+  #projPage.mu-all[data-view="list"] .proj-xl-row > .proj-mu-cell.mu-latest{border-top:1px solid var(--border);padding-top:10px;}
 }
