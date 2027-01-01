@@ -90,6 +90,7 @@ import {
 import { mountBdPricingView, resetBdPricingState } from './bd-pricing.js';
 import { initRoute, syncRoute, takeLinkedPlace, clearRoute } from './route.js';
 import { setHomePrefs } from './home-layout.js';
+import { setProjectPrefs } from './projects-prefs.js';
 import {
   recipes, currentId, unlockedRecipeId, recipesLoaded, unsubscribeRecipes,
   RECIPE_DIFF_FIELDS, attachRecipesListener,
@@ -1759,6 +1760,7 @@ function attachMyProfileListener(){
     const data = snap.data();
     myProfile = { displayName: data?.displayName || '', photoImage: data?.photoImage || '' };
     const homeChanged = setHomePrefs(data);
+    setProjectPrefs(data);
     // The Home dashboard's Activities Calendar windows (see
     // homeCalendarPanes/saveCalendarPanes) -- who's watching which window
     // is a per-account layout choice, same document as the rest of this

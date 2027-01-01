@@ -12,6 +12,7 @@ import {
 import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
 import { addGrip, colWidth, setColWidth, clampWidth } from './col-resize.js';
+import { bindProjectPrefs, saveProjectPrefs } from './projects-prefs.js';
 import { rememberUndo } from './undo-keys.js';
 import { syncRoute, copyPlaceLink } from './route.js';
 import { datedFileName } from './file-names.js';
@@ -408,7 +409,7 @@ function wireProjectToolbar(main){
     if(kind === 'all') clearProjectFilters();
     else if(kind === 'missing') projMuOnlyMissing = false;
     else if(kind === 'who'){ projectVisibilityWho.clear(); renderProjectWhoFilter(); }
-    else if(kind === 'column') delete projectColumnFilters[key];
+    else if(kind === 'column'){ delete projectColumnFilters[key]; saveProjectPrefs(); }
     else{ projColFilters.delete(key); saveProjColFilters(); }
     renderProjectsList();
   });
@@ -614,6 +615,7 @@ export function mountProjectsView(){
       if(cb.checked) projectHiddenColumns.delete(key);
       else projectHiddenColumns.add(key);
       localStorage.setItem(PROJECT_HIDDEN_COLUMNS_KEY, JSON.stringify(Array.from(projectHiddenColumns)));
+      saveProjectPrefs();
       applyProjectColumnVisibility();
       activeProjScrollbarProxySync?.();
     });
@@ -990,7 +992,8 @@ const PROJ_COL_VALUE_KEYS = { name: 1, reviewed: 1, status: 1, priority: 1, init
 const projColFilters = new Map();
 // ... remembered across reloads on this browser only (localStorage), like the Category order below
 const PROJ_COL_FILTERS_KEY = 'forgeProjColFilters';
-function saveProjColFilters(){
+function saveProjColFilters(){ storeProjColFilters(); saveProjectPrefs(); }
+function storeProjColFilters(){
   try{
     if(projColFilters.size) localStorage.setItem(PROJ_COL_FILTERS_KEY, JSON.stringify(Object.fromEntries([...projColFilters].map(([k, s]) => [k, [...s]]))));
     else localStorage.removeItem(PROJ_COL_FILTERS_KEY);
@@ -1016,7 +1019,8 @@ try{
     projCatOrder = saved; projCatOrderCustom = true;
   }
 }catch(e){ /* storage unavailable -- default order */ }
-function saveProjCatOrder(){
+function saveProjCatOrder(){ storeProjCatOrder(); saveProjectPrefs(); }
+function storeProjCatOrder(){
   try{
     if(projCatOrderCustom) localStorage.setItem(PROJ_CAT_ORDER_KEY, JSON.stringify(projCatOrder));
     else localStorage.removeItem(PROJ_CAT_ORDER_KEY);
@@ -1612,7 +1616,8 @@ const PROJECT_TOGGLE_COLUMNS = [
 ];
 const PROJECT_TABLE_TOTAL_COLUMNS = 14;
 const PROJECT_HIDDEN_COLUMNS_KEY = 'forgeProjectHiddenColumns';
-let projectHiddenColumns = new Set(['factorySalesRep', 'requirements', 'productCount']);   // until someone picks their own
+const projectHiddenColumnDefaults = ['factorySalesRep', 'requirements', 'productCount'];
+let projectHiddenColumns = new Set(projectHiddenColumnDefaults);   // until someone picks their own
 try{
   const saved = JSON.parse(localStorage.getItem(PROJECT_HIDDEN_COLUMNS_KEY) || 'null');
   if(Array.isArray(saved)) projectHiddenColumns = new Set(saved);
@@ -3492,6 +3497,7 @@ export function renderProjectsList(){
         projectSortKey = key;
         projectSortDir = 'asc';
       }
+      saveProjectPrefs();
       renderProjectsList();
     });
   });
@@ -3528,6 +3534,7 @@ export function renderProjectsList(){
     selectAllCb.addEventListener('change', () => {
       if(selectAllCb.checked) delete projectColumnFilters[key];
       else projectColumnFilters[key] = new Set();
+      saveProjectPrefs();
       renderProjectsList();
     });
     menu.querySelectorAll('.filter-value-cb').forEach(cb => {
@@ -3536,11 +3543,13 @@ export function renderProjectsList(){
         if(cb.checked) current.add(cb.value); else current.delete(cb.value);
         if(current.size === allValues.length) delete projectColumnFilters[key];
         else projectColumnFilters[key] = current;
+        saveProjectPrefs();
         renderProjectsList();
       });
     });
     menu.querySelector('[data-clear-filter]')?.addEventListener('click', () => {
       delete projectColumnFilters[key];
+      saveProjectPrefs();
       renderProjectsList();
     });
   });
@@ -5284,6 +5293,40 @@ export {
   monthlyUpdateStatus, getTaskStatus, daysBetween, projectHasUpdateThisMonth, projectProgressPct,
   statusPillHtml, projectNextAction, blankProduct, scheduleProjectSave, certificateSummaryText
 };
+
+// What projects-prefs.js keeps with the account. "Months only" and column widths stay per device: they depend on the screen.
+const PROJ_DEFAULT_HIDDEN = [...projectHiddenColumnDefaults];
+const setsToObject = entries => Object.fromEntries(entries.filter(([, s]) => s.size).map(([k, s]) => [k, [...s]]));
+function readProjectPrefs(){
+  return {
+    cols: [...projectHiddenColumns],
+    table: setsToObject(Object.entries(projectColumnFilters)),
+    sheet: setsToObject([...projColFilters]),
+    sort: [projectSortKey, projectSortDir],
+    catOrder: projCatOrderCustom ? projCatOrder : null
+  };
+}
+function applyProjectPrefs(prefs){
+  const sets = (obj, known) => Object.entries(obj || {})
+    .filter(([k, v]) => k in known && Array.isArray(v) && v.length)
+    .map(([k, v]) => [k, new Set(v.map(String))]);
+  projectHiddenColumns = new Set(Array.isArray(prefs.cols) ? prefs.cols : PROJ_DEFAULT_HIDDEN);
+  projectColumnFilters = Object.fromEntries(sets(prefs.table, PROJECT_FILTER_ACCESSORS));
+  projColFilters.clear();
+  sets(prefs.sheet, PROJ_COL_VALUE_KEYS).forEach(([k, s]) => projColFilters.set(k, s));
+  const [key, dir] = Array.isArray(prefs.sort) ? prefs.sort : [];
+  projectSortKey = key in PROJECT_SORT_ACCESSORS ? key : 'priority';
+  projectSortDir = dir === 'desc' ? 'desc' : 'asc';
+  const order = prefs.catOrder;
+  projCatOrderCustom = Array.isArray(order) && order.length === PROJ_CAT_DEFAULT_ORDER.length && PROJ_CAT_DEFAULT_ORDER.every(k => order.includes(k));
+  projCatOrder = projCatOrderCustom ? [...order] : PROJ_CAT_DEFAULT_ORDER.slice();
+  try{ localStorage.setItem(PROJECT_HIDDEN_COLUMNS_KEY, JSON.stringify([...projectHiddenColumns])); }catch(e){ /* only lasts until reload */ }
+  storeProjColFilters();
+  storeProjCatOrder();
+  document.querySelectorAll('[data-col-key]').forEach(cb => { cb.checked = !projectHiddenColumns.has(cb.dataset.colKey); });
+  if(!projectBeingEdited()) renderProjectsList();   // an open edit form keeps what is being typed
+}
+bindProjectPrefs({ read: readProjectPrefs, apply: applyProjectPrefs, reset: () => applyProjectPrefs({}) });
 
 // For the app-wide search: the projects this person can see, and opening one of them
 export function searchableProjects(){

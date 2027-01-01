@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.6.2", date: "2027-01-02", note: "Phones and tablets: the version bar now sits at the end of the page, so it can no longer hang over the middle of the screen while scrolling." },
   { version: "3.7.0", date: "2027-01-02", note: "Projects table works more like a spreadsheet on a computer: drag (or Shift+click, Shift+arrows) to select a block of cells, Ctrl+C copies it into Excel, and Ctrl+V pastes into the editable columns (password once, with Undo)." },
   { version: "3.8.0", date: "2027-01-02", note: "Products and Ingredients lists work from the keyboard like a spreadsheet: click a cell, move with the arrow keys or Tab, Enter or F2 opens the record to edit, Ctrl+C copies the cell." },
   { version: "3.9.0", date: "2027-01-02", note: "Column widths can be dragged on a computer in Projects, Products and Ingredients: pull the right edge of a heading, double-click it to reset. Widths are remembered in this browser." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.13.0", date: "2027-01-02", note: "Home: Needs Attention and Sample follow-up now sit at the top, side by side on a computer; \"Do first\" shows the first five with \"Show all\". The Active Projects card counts the same projects as the Active tab on the Projects page (everything not Completed or Cancelled), with the number In Progress underneath, and opens that tab." },
   { version: "3.14.0", date: "2027-01-02", note: "\"Copy link\" on a project page (next to Print) and on a recipe (in More) copies the address of that page, ready to paste into a chat or an email. The person opening it needs a Forge account." },
   { version: "3.15.0", date: "2027-01-02", note: "Home: a My Work / Team Overview switch (My Work shows the projects where you are PD or Owner, with their tasks, reminders and numbers); a Customize button to hide boxes and change their order, saved with your account; the calendar shows one window with the rest folded away; statistics and charts sit in an Analytics section that opens on request; the statistics open their lists, and \"Updated This Week\" shows every one of those items." },
+  { version: "3.16.0", date: "2027-01-02", note: "Projects: the table now remembers your columns, filters and sorting with your account, and they follow you to another computer; PD, Owner and factory sales rep names no longer break in the middle of a word" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

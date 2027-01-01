@@ -1158,4 +1158,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.5.5", date: "2027-01-02", note: "Small controls are easier to click and tap: the calendar date, the + for a picture, the column filter, See more, Expand all, the Edit and menu buttons on Sample Submissions and the filter chips now respond over at least 24px. They look the same." },
   { version: "3.6.0", date: "2027-01-02", note: "Fits eight screen widths: a page menu on tablets, one-row actions and a swipeable list bar on phones, two columns for companies on wide screens; clearer text sizes and colors." },
   { version: "3.6.1", date: "2027-01-02", note: "Tablet: the notification bell is back on the top bar. Phone: Projects, All columns, shows each project as a card with named values; the Undo message is no longer squeezed." },
+  { version: "3.6.2", date: "2027-01-02", note: "Phones and tablets: the version bar now sits at the end of the page, so it can no longer hang over the middle of the screen while scrolling." },
 ];

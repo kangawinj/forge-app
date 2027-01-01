@@ -1081,6 +1081,8 @@
      cell just looked broken instead of helping. */
   .proj-overview-table th{white-space:nowrap;}
   .proj-overview-table td{white-space:normal;word-break:break-word;vertical-align:top;}
+  /* a person's name wraps between words, never inside one */
+  .proj-overview-table td:is([data-col="responsiblePerson"], [data-col="ownerSalesRep"], [data-col="factorySalesRep"]){word-break:normal;overflow-wrap:normal;}
   /* Overrides the global table{width:100%} (per request) -- with several
      columns hidden via the Columns menu, a 100%-wide table-layout:auto
      table doesn't just drop the hidden columns' width, it redistributes
@@ -4398,7 +4400,6 @@
     font-size:12px;
     color:var(--text-dim);
     white-space:normal;
-    word-break:break-word;
     padding-top:10px;
   }
   /* One Monthly Update cell -- "selected" (the left column, per request)
