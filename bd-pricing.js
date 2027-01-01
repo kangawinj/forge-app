@@ -117,6 +117,15 @@ function materialInfo(sc){
   return { cost: thb, source: 'recipe', warns };
 }
 
+// Something simply not filled in yet is not a mistake: it is listed quietly, and red is kept for what is wrong.
+const blank = v => v == null || v === '';
+function notFilledYet(msg, sc){
+  if(msg === 'Serving size must be above 0 g') return blank(ws.servingG);
+  if(msg === 'No starting cost yet' || msg === 'Fix the tier before this one first') return true;
+  if(msg === 'Enter a target price (above 0)') return blank(sc.targetPrice);
+  if(msg.includes('needs an exchange rate')) return blank(ws.exchangeRate);
+  return false;
+}
 // Everything that must be fixed before a price can be trusted.
 function globalErrors(sc){
   const errs = [];
@@ -516,8 +525,14 @@ function refresh(opts = {}){
     setText(`bdp-mnote-${i}`, wSet ? (t.ok ? `From the cost share: ${+t.mPct.toFixed(2)}%` : 'Uses the cost share % instead') : '');
     setText(`bdp-w-${i}`, wSet && t.ok ? `After rounding ${+(t.baseShare * 100).toFixed(2)}%` : '');
     const err = document.getElementById(`bdp-err-${i}`);
-    if(err){ err.textContent = t.ok ? '' : t.errors.join(' • '); err.style.display = t.ok ? 'none' : ''; }
-    document.querySelector(`.bdp-tr[data-tier="${i}"]`)?.classList.toggle('bdp-tr-bad', !t.ok);
+    const waiting = !t.ok && res.chain.slice(0, i + 1).every(x => x.ok || x.errors.every(m => notFilledYet(m, sc)));
+    if(err){
+      err.textContent = t.ok ? '' : t.errors.map(m => waiting && m === 'Fix the tier before this one first' ? 'Waiting for the tier above' : m).join(' • ');
+      err.style.display = t.ok ? 'none' : '';
+    }
+    const row = document.querySelector(`.bdp-tr[data-tier="${i}"]`);
+    row?.classList.toggle('bdp-tr-bad', !t.ok && !waiting);
+    row?.classList.toggle('bdp-tr-wait', waiting);
   });
   const dupAcross = duplicateAcrossTiers(sc);
   setText('bdpExtrasWarn', res.errors.some(e => e.includes('is a duplicate')) ? '' : (dupAcross.length ? `"${dupAcross.join('", "')}" appears in more than one tier. Check that it is not counted twice by mistake` : ''));
@@ -608,10 +623,12 @@ function renderSummary(res){
   const [f, c, u] = res.chain;
   let body;
   if(!res.ok){
-    const msgs = [...res.errors, ...res.chain.filter(t => !t.ok).flatMap(t => t.errors.map(e => `${TIER_LABELS[t.key]}: ${e}`))];
+    const failed = res.chain.filter(t => !t.ok);
+    const waiting = [...res.errors, ...failed.flatMap(t => t.errors)].every(m => notFilledYet(m, sc));
+    const msgs = [...res.errors, ...failed.flatMap(t => t.errors.filter(e => !(waiting && e === 'Fix the tier before this one first')).map(e => `${TIER_LABELS[t.key]}: ${e}`))];
     body = `
-      <div class="bdp-sum-error">
-        <div class="bdp-sum-error-title">${icon('alert-triangle', 18)} The price cannot be calculated yet</div>
+      <div class="bdp-sum-error${waiting ? ' bdp-sum-wait' : ''}">
+        <div class="bdp-sum-error-title">${waiting ? 'Fill these in to see the price' : `${icon('alert-triangle', 18)} The price cannot be calculated yet`}</div>
         <ul>${[...new Set(msgs)].map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul>
       </div>`;
   }else{
@@ -752,11 +769,11 @@ function renderDetailModal(){
   const step = stepValue();
   const parts = [];
   parts.push(`<div class="bdp-note">Scenario: <b>${escapeHtml(sc.name)}</b> • Currency ${ws.currency} • ${step > 0 ? `Rounded up to the next ${step}` : 'No rounding'} • Material cost ${res.material.cost != null ? money(res.material.cost) : '—'}</div>`);
-  if(res.errors.length) parts.push(`<div class="bdp-sum-error"><ul>${res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div>`);
+  if(res.errors.length) parts.push(`<div class="bdp-sum-error${res.errors.every(m => notFilledYet(m, sc)) ? ' bdp-sum-wait' : ''}"><ul>${res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div>`);
   res.chain.forEach((t, i) => {
     const name = TIER_LABELS[TIER_KEYS[i]];
     if(!t.ok){
-      parts.push(`<div class="bdp-detail"><h4>${i + 1}. ${name}</h4><div class="bdp-sum-error"><ul>${t.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div></div>`);
+      parts.push(`<div class="bdp-detail"><h4>${i + 1}. ${name}</h4><div class="bdp-sum-error${t.errors.every(m => notFilledYet(m, sc)) ? ' bdp-sum-wait' : ''}"><ul>${t.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div></div>`);
       return;
     }
     const o = t.oPct, m = t.mPct;

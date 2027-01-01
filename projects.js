@@ -13,6 +13,7 @@ import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
 import { addGrip, colWidth, setColWidth, clampWidth } from './col-resize.js';
 import { rememberUndo } from './undo-keys.js';
+import { syncRoute } from './route.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -2427,6 +2428,7 @@ function renderProjectGanttChart(){
 }
 
 export function renderProjectsList(){
+  syncRoute();   // the list or one project's own page
   const container = document.getElementById('projectsList');
   const dashboardContainer = document.getElementById('projectsDashboard');
   if(!container) return;
@@ -4168,6 +4170,7 @@ export function initProjectsModal(){
     setMainFeatureView('projects');
     renderMain();
     renderSidebar();
+    window.scrollTo(0, 0);
   }));
   wireProjectModals();
   document.getElementById('btnCloseProjMuQuickEdit').addEventListener('click', closeProjMuQuickEdit);

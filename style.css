@@ -8748,3 +8748,9 @@ body.pl-ranging{cursor:cell;user-select:none;-webkit-user-select:none;}
 }
 @media screen and (max-width:1100px){ .material-table .col-grip{display:none;} }
 body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
+
+/* BD Pricing: still to be filled in, not wrong */
+.bdp-sum-error.bdp-sum-wait{background:var(--bg);border-color:var(--border);color:var(--text-dim);}
+.bdp-sum-wait .bdp-sum-error-title{color:var(--text);}
+.bdp-tr-wait .bdp-tr-error{color:var(--text-dim);font-weight:400;}
+

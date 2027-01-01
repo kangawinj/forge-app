@@ -88,6 +88,7 @@ import {
   projectWhoMenuOpen, closeProjectWhoMenu, certificateSummaryText
 } from './projects.js';
 import { mountBdPricingView, resetBdPricingState } from './bd-pricing.js';
+import { initRoute, syncRoute, takeLinkedPlace, clearRoute } from './route.js';
 import {
   recipes, currentId, unlockedRecipeId, recipesLoaded, unsubscribeRecipes,
   RECIPE_DIFF_FIELDS, attachRecipesListener,
@@ -570,6 +571,7 @@ function goToAuth(){
     try{ await Promise.race([waitForPendingWrites(db), new Promise(r => setTimeout(r, 3000))]); }catch(e){ /* offline: nothing to wait for */ }
     try{ await signOut(auth); }catch(e){ console.warn('Forge: sign out failed', e); return; }
     try{ await terminate(db); await clearIndexedDbPersistence(db); }catch(e){ console.warn('Forge: could not clear the saved data', e); }
+    clearRoute();
     window.location.reload();
   })();
 }
@@ -920,16 +922,44 @@ function loadLastView(){
 // "recipes spans three mainFeatureView values" reasoning as the live
 // permission-revoked check in onAuthStateChanged below.
 function restoreLastView(){
+  const linked = takeLinkedPlace();   // an address that names a page wins over the page left last time
+  if(linked && showPlace(linked)) return;
   const last = loadLastView();
-  if(!last) return;
-  const view = last.mainFeatureView || null;
-  const isRecipesView = view === 'recipesList' || view === 'compare' || (view === null && !!last.currentId);
-  if(isRecipesView && !hasModuleAccess('recipes')) return;
-  if(view && MODULE_PERMISSIONS.some(m => m.key === view) && !hasModuleAccess(view)) return;
-  if(view === 'bdPricing' && !canAccessBdPricing()) return;
-  mainFeatureView = view;
-  if(last.currentId) openRecipe(last.currentId);
+  if(last) showPlace({ view: last.mainFeatureView || null, recipeId: last.currentId || '', projectId: '' });
 }
+function showPlace({ view, recipeId, projectId }){
+  const isRecipesView = view === 'recipesList' || view === 'compare' || (view === null && !!recipeId);
+  if(isRecipesView && !hasModuleAccess('recipes')) return false;
+  if(view && MODULE_PERMISSIONS.some(m => m.key === view) && !hasModuleAccess(view)) return false;
+  if(view === 'bdPricing' && !canAccessBdPricing()) return false;
+  if(view === 'seriesMigration' && !isCurrentUserAdmin()) return false;
+  if(recipeId && recipesLoaded && !recipes.some(r => r.id === recipeId)) recipeId = '';   // deleted since
+  mainFeatureView = view;
+  if(recipeId) openRecipe(recipeId);
+  else if(view === null) closeRecipe();
+  if(view === 'projects'){
+    projectExpandedIds.clear();
+    if(projectId) projectExpandedIds.add(projectId);
+  }
+  return true;
+}
+// what Back would otherwise leave hanging over the next page
+const POPUPS = '.modal-overlay.open, .proj-imgpop-overlay, .logo-lightbox, .memo-preview-overlay, .ssdoc-overlay, .eval-wizard-overlay, .trial-summary-lightbox, .phone-full-text, .ssub-full';
+initRoute(() => ({ view: mainFeatureView, recipeId: currentId || '', projectId: [...projectExpandedIds].pop() || '' }), (place, stay) => {
+  if([...document.querySelectorAll(POPUPS)].some(e => e.getClientRects().length)){
+    // Back closes the pop-up (those that close on Esc) and the page stays
+    stay();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return;
+  }
+  let went = false;
+  guardNavigation(() => {
+    went = true;
+    document.querySelector('[data-role="cancel-project"]')?.click();   // leaving a project open for editing, with nothing changed
+    if(showPlace(place)){ renderMain(); renderSidebar(); }
+  });
+  if(!went) stay();   // the "unsaved changes" question is up
+});
 let saveTimer = null;
 // One entry per recipe with a pending "haven't clicked Save in a while"
 // checkpoint — keyed by id (not a single global timer) so editing recipe A
@@ -1467,8 +1497,12 @@ const FEATURE_VIEW_MOUNTERS = {
 };
 
 const VIEW_TITLES = { recipesList: 'Recipes', dataCheck: 'Data check', compare: 'Compare Recipes', materials: 'Ingredients', productList: 'Products', sampleSubmissions: 'Sample Submissions', memos: 'Memo', refLists: 'Reference Lists', projects: 'Projects', trials: 'Sample Evaluation', bdPricing: 'BD Pricing', seriesMigration: 'Series migration' };
+let shownPage = null;
 export function renderMain(){
   persistLastView();
+  syncRoute();
+  const page = mainFeatureView || `recipe:${currentId || ''}`;
+  if(page !== shownPage){ shownPage = page; window.scrollTo(0, 0); }
   // the browser tab says which page is open
   const viewName = VIEW_TITLES[mainFeatureView] || (mainFeatureView === null && getCurrent() ? getCurrent().name || 'Recipe' : '');
   document.title = viewName ? `${viewName} · Forge` : 'Forge';
