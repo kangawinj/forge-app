@@ -8738,3 +8738,13 @@ body.pl-ranging{cursor:cell;user-select:none;-webkit-user-select:none;}
 .material-table td[data-cell]{scroll-margin:100px 0 48px;}
 @media screen and (min-width:701px){ .material-table td[data-cell]:focus{outline:2px solid var(--primary);outline-offset:-2px;} }
 .material-table td.cell-copied{background:#d6e4fb !important;}
+/* Column widths dragged by their edge (col-resize.js): Projects, Products, Ingredients */
+.col-grip{display:none;}
+@media screen and (min-width:701px) and (pointer:fine){
+  :where(.proj-xl-header > *, .material-table th){position:relative;}
+  .material-table.cols-set td{overflow:hidden;text-overflow:ellipsis;}
+  .col-grip{display:block;position:absolute;top:0;bottom:0;right:0;z-index:1;width:8px;cursor:col-resize;touch-action:none;}
+  .col-grip:hover, .col-grip:active{background:linear-gradient(to left,var(--primary) 2px,transparent 2px);}
+}
+@media screen and (max-width:1100px){ .material-table .col-grip{display:none;} }
+body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}

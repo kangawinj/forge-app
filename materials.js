@@ -9,6 +9,7 @@ import {
   onSnapshot, setDoc, updateDoc, doc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, keepCellFocus, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
+import { wireTableColumns } from './col-resize.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import { refreshDataCheck } from './data-check.js';
@@ -343,6 +344,7 @@ export function mountMaterialsView(){
     </div>
   `;
 
+  wireTableColumns(document.getElementById('materialTableBody').closest('table'), 'materials');
   document.getElementById('materialSearchInput').addEventListener('input', renderMaterialTable);
   document.getElementById('btnExportMaterialsExcel').addEventListener('click', () => exportMaterialsToExcel(ingredientMaster));
   document.getElementById('btnCancelEditMaterial').addEventListener('click', cancelEditMaterial);

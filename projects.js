@@ -11,6 +11,7 @@ import {
 } from './app.js';
 import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
+import { addGrip, colWidth, setColWidth, clampWidth } from './col-resize.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -2566,6 +2567,7 @@ export function renderProjectsList(){
     renderProjectGanttChart();
     wireProjectsByStatusCardClicks(dashboardContainer);
     wireProjMuScrollbar(dashboardContainer);
+    wireProjColResize();
     const exportBtn = dashboardContainer.querySelector('#btnExportProjectsStatusExcel');
     placeProjListTools();
     // Export Excel: the same rows, in the same order and numbering, as the table on the page
@@ -4296,9 +4298,11 @@ try{
   projMuAllCols = saved === null ? !window.matchMedia('(max-width:700px)').matches : saved !== '1';   // a phone has no room for 18 columns
 }catch(e){ /* storage blocked: every column */ }
 let projMuOnlyMissing = false;   // only the projects with nothing written for this month yet
-const projXlCols = () => projMuAllCols ? PROJ_XL_COLS : PROJ_XL_READ_COLS;
+// with the widths dragged on this computer (col-resize.js); the Excel export keeps its own
+const projXlCols = () => (projMuAllCols ? PROJ_XL_COLS : PROJ_XL_READ_COLS).map(c => ({ ...c, w: colWidth('projects', c.label, c.w) }));
 const projXlFixedPx = () => projXlCols().reduce((s, c) => s + c.w, 0);
-const projMuOldColPx = () => projMuAllCols ? PROJ_MU_OLD_COL_PX : 260;
+const projMuOldKey = () => projMuAllCols ? 'month' : 'monthRead';
+const projMuOldColPx = () => colWidth('projects', projMuOldKey(), projMuAllCols ? PROJ_MU_OLD_COL_PX : 260);
 // the company a short name stands for (from Reference Lists > Company Directory), for the tooltip
 function initiatedByFullName(abbr){
   const a = String(abbr || '').trim().toLowerCase();
@@ -4340,6 +4344,8 @@ function projMuRenderedCount(){
 const PROJ_MU_LATEST_COL_PX = 420;
 const PROJ_MU_OLD_COL_PX = 200;
 function projMuLatestColWidth(){
+  const own = colWidth('projects', 'latest');
+  if(own) return `${own}px`;
   const v = Math.max(1, Math.min(projMuAllCols ? projectsByStatusMonthColumnCount : 3, projMuMonths(projectsByStatusMonth).length));
   return `max(${PROJ_MU_LATEST_COL_PX}px, calc(100cqw - ${projXlFixedPx()}px - ${(v - 1) * projMuOldColPx()}px))`;
 }
@@ -4351,6 +4357,34 @@ function projMuListGridColumns(){
 function projMuListMinWidth(){
   const n = projMuMonths(projectsByStatusMonth).length;
   return n > 0 ? `calc(${projXlFixedPx()}px + ${projMuLatestColWidth()} + ${(n - 1) * projMuOldColPx()}px)` : `${projXlFixedPx()}px`;
+}
+// new widths put straight onto the drawn table (no redraw while dragging)
+function projApplyColWidths(){
+  const head = document.querySelector('.proj-xl-header');
+  if(!head) return;
+  const inner = head.parentElement, template = projMuListGridColumns();
+  inner.style.minWidth = projMuListMinWidth();
+  inner.querySelectorAll('.proj-xl-header, .proj-xl-row').forEach(r => { r.style.gridTemplateColumns = template; });
+  // the frozen name column starts after No. and Project Code, however wide Code is now
+  const cols = projXlCols(), code = cols.find(c => c.sticky === 'code');
+  const left = code && colWidth('projects', code.label) ? `${cols[0].w + code.w}px` : '';
+  inner.querySelectorAll('.pl-sticky-name').forEach(c => { c.style.left = left; });
+}
+function wireProjColResize(){
+  const head = document.querySelector('.proj-xl-header');
+  if(!head) return;
+  const cols = projXlCols();
+  [...head.children].forEach((cell, i) => {
+    const col = cols[i];
+    if(col?.sticky === 'no') return;
+    const key = col ? col.label : i === cols.length ? 'latest' : projMuOldKey();
+    const set = width => { setColWidth('projects', key, width); projApplyColWidths(); };
+    addGrip(cell, {
+      start: () => { const from = cell.offsetWidth; return dx => set(clampWidth(from + dx, col?.sticky === 'name' ? 160 : 60, 900)); },
+      reset: () => set(null)
+    });
+  });
+  projApplyColWidths();
 }
 // Stand-in horizontal scrollbar pinned to the bottom of the screen (the real one sits under the whole project
 // list, out of reach), kept in sync with the list so dragging either moves both; the scroll position survives

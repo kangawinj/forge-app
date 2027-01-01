@@ -12,6 +12,7 @@ import {
   onSnapshot, setDoc, doc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { recordPanelHtml, wireRecordPanel, wireRecordRows, keepCellFocus, LIST_BESIDE, recordFilters, filterPanelHtml } from './app-shared-render.js';
+import { wireTableColumns } from './col-resize.js';
 import { exportProductsToExcel } from './products-excel.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
 import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote, allergenStatus, allergenCheckHtml, withRecipeAllergens, listedAllergens } from './products-recipe-link.js';
@@ -555,6 +556,7 @@ export function mountProductsView(){
     </datalist>
   `;
 
+  wireTableColumns(document.getElementById('productTableBody').closest('table'), 'products');
   document.getElementById('productSearchInput').addEventListener('input', renderProductTable);
   document.getElementById('btnRenameProductCodes').addEventListener('click', renameOldProductCodes);
   document.getElementById('btnExportProductsExcel').addEventListener('click', () => exportProductsToExcel(productList));
