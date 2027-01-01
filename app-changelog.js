@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.3.0", date: "2027-01-01", note: "Products: a \"Label text\" button makes a draft ingredient declaration in Thai and English from the Composition and the Ingredient Library, with allergens, copy buttons and a list of what still needs checking." },
   { version: "3.3.1", date: "2027-01-01", note: "Easier to read: semibold instead of heavy headings, nothing under 11px, headings in normal case, slightly darker grey text, recipe names in the main text colour, and the red warning bar sits at the bottom with a close button instead of covering the menu." },
   { version: "3.3.2", date: "2027-01-01", note: "Easier with a keyboard and screen reader: popups take the focus, keep Tab inside and close with Escape; calendar days can be reached with Tab; search boxes and the customer request form have field names; the smallest buttons are bigger." },
   { version: "3.3.3", date: "2027-01-02", note: "The public project request page (submit.html) is closed for now: it says the form is not open and saves nothing, and the database takes no new requests from outside. Its code is kept for later use." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.3.7", date: "2027-01-02", note: "The version line at the bottom now shows the 10 latest changes only." },
   { version: "3.4.0", date: "2027-01-02", note: "Confirm and text-entry questions now appear in Forge's own pop-ups instead of the browser's, with a title and buttons that say what they do (Delete, Save, Keep editing)." },
   { version: "3.5.0", date: "2027-01-02", note: "Notices (something is missing, could not save, done) now use Forge's own pop-up instead of the browser's, with a heading that says what kind of notice it is. Also fixed: a pop-up could be hidden behind a full-screen preview, photo view or search window." },
+  { version: "3.5.1", date: "2027-01-02", note: "Closing or reloading the tab now asks first when a memo or a Sample Evaluation table has changes that are not saved. The boxes in Reference Lists, BD Pricing and numbered lists now have names that screen readers can read." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

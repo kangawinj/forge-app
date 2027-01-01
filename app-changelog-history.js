@@ -1141,4 +1141,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.0.1107", date: "2026-12-28", note: "Ingredient Library: double-click a row to edit it." },
   { version: "3.1.0", date: "2026-12-28", note: "Ingredient Library: a Filters panel like the Products page (vendor, manufacturer, brand, allergen, used by, missing info)." },
   { version: "3.2.0", date: "2026-12-28", note: "Products linked to a recipe take its allergens from the Ingredient Library, and warn when one is not listed or cannot be checked." },
+  { version: "3.3.0", date: "2027-01-01", note: "Products: a \"Label text\" button makes a draft ingredient declaration in Thai and English from the Composition and the Ingredient Library, with allergens, copy buttons and a list of what still needs checking." },
 ];

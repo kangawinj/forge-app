@@ -298,15 +298,15 @@ function renderAll(){
               <div class="bdp-tr" data-tier="${i}">
                 <div class="bdp-tier-name" data-label="Tier"><span class="bdp-num bdp-num-sm">${TIER_ICONS[key]}</span> ${TIER_LABELS[key]}</div>
                 <div data-label="Starting cost">${i === 0
-                  ? fieldNum('material', 'id="bdpMaterialInput" min="0"')
+                  ? fieldNum('material', `id="bdpMaterialInput" aria-label="Material cost, ${TIER_LABELS[key]} tier" min="0"`)
                   : `<div class="bdp-out" id="bdp-base-${i}">—</div>`}
                   <div class="bdp-share" title="${i === 0 ? 'Material cost' : 'Product cost (price of the tier before)'} as a % of this tier's selling price. When filled in, price = cost ÷ this %, and target profit is whatever is left (blank = not used)">
-                    ${fieldNum(`sc.tiers.${i}.w`, `value="${escapeHtml(val(sc.tiers[i].w))}" min="0" max="99.99" placeholder="% cost"`)}<em>%</em>
+                    ${fieldNum(`sc.tiers.${i}.w`, `aria-label="Cost as % of selling price, ${TIER_LABELS[key]} tier" value="${escapeHtml(val(sc.tiers[i].w))}" min="0" max="99.99" placeholder="% cost"`)}<em>%</em>
                   </div>
                   <small class="bdp-hint" id="bdp-w-${i}"></small></div>
                 <div data-label="Extra costs (฿ / Serving)"><div class="bdp-out" id="bdp-fixed-${i}">—</div></div>
-                <div data-label="Expenses (% of selling price)">${fieldNum(`sc.tiers.${i}.o`, `value="${escapeHtml(val(sc.tiers[i].o))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-oextra-${i}"></small></div>
-                <div data-label="Target profit (% of selling price)">${fieldNum(`sc.tiers.${i}.m`, `value="${escapeHtml(val(sc.tiers[i].m))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-mnote-${i}"></small></div>
+                <div data-label="Expenses (% of selling price)">${fieldNum(`sc.tiers.${i}.o`, `aria-label="Expenses %, ${TIER_LABELS[key]} tier" value="${escapeHtml(val(sc.tiers[i].o))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-oextra-${i}"></small></div>
+                <div data-label="Target profit (% of selling price)">${fieldNum(`sc.tiers.${i}.m`, `aria-label="Target profit %, ${TIER_LABELS[key]} tier" value="${escapeHtml(val(sc.tiers[i].m))}" min="0" max="99"`)}<small class="bdp-hint" id="bdp-mnote-${i}"></small></div>
                 <div data-label="Selling price"><div class="bdp-out bdp-out-price" id="bdp-price-${i}">—</div><small class="bdp-hint" id="bdp-raw-${i}"></small></div>
                 <div data-label="Actual expenses (฿ / Serving)"><div class="bdp-out" id="bdp-exp-${i}">—</div></div>
                 <div data-label="Actual profit"><div class="bdp-out" id="bdp-profit-${i}">—</div><small class="bdp-hint" id="bdp-margin-${i}"></small></div>
@@ -362,15 +362,15 @@ function renderExtras(){
     </div>
     ${sc.extras.length ? sc.extras.map((e, i) => `
       <div class="bdp-extra-row" data-extra="${i}">
-        <input type="text" data-bd="sc.extras.${i}.name" data-type="text-refresh-soft" value="${escapeHtml(e.name)}" placeholder="Name, e.g. packaging, transport, selling cost">
+        <input type="text" aria-label="Cost name" data-bd="sc.extras.${i}.name" data-type="text-refresh-soft" value="${escapeHtml(e.name)}" placeholder="Name, e.g. packaging, transport, selling cost">
         <select data-bd="sc.extras.${i}.tier" data-type="text-refresh" title="This cost is counted in one tier only">
           ${TIER_KEYS.map(k => `<option value="${k}" ${e.tier === k ? 'selected' : ''}>${TIER_LABELS[k]} tier</option>`).join('')}
         </select>
-        <select data-bd="sc.extras.${i}.unit" data-type="text-refresh">
+        <select aria-label="Unit of this cost" data-bd="sc.extras.${i}.unit" data-type="text-refresh">
           <option value="amount" ${e.unit === 'amount' ? 'selected' : ''}>${ws.currency === 'THB' ? '฿' : escapeHtml(ws.currency)} / Serving</option>
           <option value="percent" ${e.unit === 'percent' ? 'selected' : ''}>% of selling price</option>
         </select>
-        ${fieldNum(`sc.extras.${i}.value`, `value="${escapeHtml(val(e.value))}" min="0" placeholder="0"`)}
+        ${fieldNum(`sc.extras.${i}.value`, `aria-label="Amount of this cost" value="${escapeHtml(val(e.value))}" min="0" placeholder="0"`)}
         <button type="button" class="icon-btn" data-act="remove-extra" data-i="${i}" title="Remove this cost">${icon('x', 14)}</button>
       </div>`).join('') : '<div class="bdp-empty">No extra costs yet, e.g. packaging, transport, selling cost (each is counted in one tier only)</div>'}
     <div class="bdp-warn" id="bdpExtrasWarn"></div>`;
@@ -545,7 +545,7 @@ function renderScenarioCards(){
       <div class="bdp-scn ${active ? 'active' : ''}" data-scn="${escapeHtml(s.id)}">
         <label class="bdp-scn-top">
           <span class="bdp-scn-icon">${icon(icons[i] || 'file-text', 18)}</span>
-          <input type="text" class="bdp-scn-name" data-bd="ws.scenarios.${i}.name" data-type="text-scn" value="${escapeHtml(s.name)}">
+          <input type="text" aria-label="Proposal name" class="bdp-scn-name" data-bd="ws.scenarios.${i}.name" data-type="text-scn" value="${escapeHtml(s.name)}">
           <input type="radio" name="bdpScenario" value="${escapeHtml(s.id)}" ${active ? 'checked' : ''} title="Edit this scenario">
         </label>
         <div class="bdp-scn-metrics">

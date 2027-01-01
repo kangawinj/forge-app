@@ -91,7 +91,7 @@ export function mountRefListsView(){
             <div class="field"><label for="rcfName">Company name <span class="rcf-req">*</span></label><input type="text" id="rcfName" placeholder="Full company name" autocomplete="off"></div>
             <div class="field"><label for="rcfAbbr">Abbreviation</label><input type="text" id="rcfAbbr" maxlength="20" placeholder="e.g. UHQ" autocomplete="off"></div>
             <div class="field"><label for="rcfCountry">Country</label>
-              <div class="rcf-country"><input type="text" id="rcfCountry" list="destinationDatalist" placeholder="Pick from Destination Countries" autocomplete="off"><span class="rcf-flag" id="rcfFlag"></span></div>
+              <div class="rcf-country"><input type="text" id="rcfCountry" aria-label="Country" list="destinationDatalist" placeholder="Pick from Destination Countries" autocomplete="off"><span class="rcf-flag" id="rcfFlag"></span></div>
             </div>
           </div>
         </div>
@@ -110,15 +110,15 @@ export function mountRefListsView(){
         </div>
       </div>
       <div class="reflist-add-row" id="refListAddRow">
-        <input type="text" id="refListNewCountryInput" list="destinationDatalist" placeholder="Country (optional)" style="display:none;max-width:180px;">
-        <input type="text" id="refListNewAbbrInput" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" style="display:none;max-width:170px;">
-        <input type="file" id="refListNewImageInput" accept="image/*" style="display:none;max-width:160px;">
+        <input type="text" id="refListNewCountryInput" aria-label="Country" list="destinationDatalist" placeholder="Country (optional)" style="display:none;max-width:180px;">
+        <input type="text" id="refListNewAbbrInput" aria-label="Abbreviation" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" style="display:none;max-width:170px;">
+        <input type="file" id="refListNewImageInput" aria-label="Picture" accept="image/*" style="display:none;max-width:160px;">
         <img id="refListNewImagePreview" src="" alt="" style="display:none;width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--border);">
         <button type="button" class="btn btn-sm" id="refListNewImageRemove" style="display:none;">Remove</button>
         <button class="btn btn-primary btn-sm" id="btnRefListAdd">${icon('plus', 14)} Add</button>
       </div>
       <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
-        <input type="text" id="refListNewInput" placeholder="Add a new entry...">
+        <input type="text" id="refListNewInput" aria-label="New entry" placeholder="Add a new entry...">
         <span class="reflist-code-preview" id="refListCodePreview" style="display:none;">Code: <b id="refListCodePreviewValue">—</b></span>
         <div class="reflist-new-steps" id="refListNewSteps" style="display:none;"></div>
         <button type="button" class="btn btn-primary btn-sm" id="simpleNewSave">Save</button>
@@ -131,16 +131,16 @@ export function mountRefListsView(){
           <button type="button" class="btn btn-sm" id="contactNewPhotoRemove" style="display:none;">Remove photo</button>
         </div>
         <select id="contactNewPrefix" title="Title"><option value="">Title (Mr./Ms.)</option>${CONTACT_PREFIXES.map(p => `<option value="${p}">${p}</option>`).join('')}</select>
-        <input type="text" id="contactNewFirstName" placeholder="First name">
-        <input type="text" id="contactNewLastName" placeholder="Last name">
-        <input type="text" id="contactNewNickname" placeholder="Nickname (e.g. BAZZ)">
-        <input type="text" id="contactNewType" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)">
-        <input type="text" id="contactNewCompany" list="customerDatalist" placeholder="Company / Organization">
-        <input type="text" id="contactNewCountry" list="destinationDatalist" placeholder="Country / Location">
-        <input type="text" id="contactNewJobTitle" placeholder="Job Title / Position">
-        <input type="text" id="contactNewDepartment" placeholder="Department">
-        <input type="email" id="contactNewEmail" placeholder="Email">
-        <input type="tel" id="contactNewPhone" placeholder="Phone Number">
+        <input type="text" id="contactNewFirstName" aria-label="First name" placeholder="First name">
+        <input type="text" id="contactNewLastName" aria-label="Last name" placeholder="Last name">
+        <input type="text" id="contactNewNickname" aria-label="Nickname" placeholder="Nickname (e.g. BAZZ)">
+        <input type="text" id="contactNewType" aria-label="Contact type" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)">
+        <input type="text" id="contactNewCompany" aria-label="Company or organization" list="customerDatalist" placeholder="Company / Organization">
+        <input type="text" id="contactNewCountry" aria-label="Country or location" list="destinationDatalist" placeholder="Country / Location">
+        <input type="text" id="contactNewJobTitle" aria-label="Job title or position" placeholder="Job Title / Position">
+        <input type="text" id="contactNewDepartment" aria-label="Department" placeholder="Department">
+        <input type="email" id="contactNewEmail" aria-label="Email" placeholder="Email">
+        <input type="tel" id="contactNewPhone" aria-label="Phone number" placeholder="Phone Number">
         <div class="contact-add-actions">
           <button type="button" class="btn btn-primary btn-sm" id="contactNewSave">Save</button>
           <button type="button" class="btn btn-sm" id="contactNewCancel">Cancel</button>
@@ -344,7 +344,7 @@ export function mountRefListsView(){
   const rcfLocRow = (name = '', addr = '') => {
     const row = document.createElement('div');
     row.className = 'rcf-loc-row';
-    row.innerHTML = `<div class="loc-kind">${locationTypeSelectHtml(name)}<input type="text" class="rcf-loc-name" placeholder="e.g. Kitchen, Factory 2" autocomplete="off"${locationIsCustom(name) ? '' : ' hidden'}></div><textarea class="rcf-loc-addr" rows="2" placeholder="Address of this location (optional)"></textarea><button type="button" class="icon-btn" title="Remove">${icon('x')}</button>`;
+    row.innerHTML = `<div class="loc-kind">${locationTypeSelectHtml(name)}<input type="text" class="rcf-loc-name" aria-label="Location name" placeholder="e.g. Kitchen, Factory 2" autocomplete="off"${locationIsCustom(name) ? '' : ' hidden'}></div><textarea class="rcf-loc-addr" aria-label="Location address" rows="2" placeholder="Address of this location (optional)"></textarea><button type="button" class="icon-btn" title="Remove">${icon('x')}</button>`;
     row.querySelector('.rcf-loc-name').value = name;
     row.querySelector('.rcf-loc-addr').value = addr;
     row.querySelector('.icon-btn').addEventListener('click', () => row.remove());
@@ -651,16 +651,16 @@ export function renderRefListItems(){
       </div>
       <div class="reflist-contact-grid">
         <select class="reflist-contact-prefix-input" title="Title"><option value="">Title (Mr./Ms.)</option>${[...CONTACT_PREFIXES, ...(item.prefix && !CONTACT_PREFIXES.includes(item.prefix) ? [item.prefix] : [])].map(p => `<option value="${escapeHtml(p)}"${item.prefix === p ? ' selected' : ''}>${escapeHtml(p)}</option>`).join('')}</select>
-        <input type="text" class="reflist-contact-firstname-input" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
-        <input type="text" class="reflist-contact-lastname-input" placeholder="Last name" value="${escapeHtml(item.lastName || '')}">
-        <input type="text" class="reflist-contact-nickname-input" placeholder="Nickname (e.g. BAZZ)" value="${escapeHtml(item.nickname || '')}">
-        <input type="text" class="reflist-contact-type-input" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)" value="${escapeHtml(item.contactType || '')}">
-        <input type="text" class="reflist-contact-company-input" list="customerDatalist" placeholder="Company / Organization" value="${escapeHtml(item.company || '')}">
-        <input type="text" class="reflist-contact-country-input" list="destinationDatalist" placeholder="Country / Location" value="${escapeHtml(item.country || '')}">
-        <input type="text" class="reflist-contact-jobtitle-input" placeholder="Job Title / Position" value="${escapeHtml(item.jobTitle || '')}">
-        <input type="text" class="reflist-contact-department-input" placeholder="Department" value="${escapeHtml(item.department || '')}">
-        <input type="email" class="reflist-contact-email-input" placeholder="Email" value="${escapeHtml(item.email || '')}">
-        <input type="tel" class="reflist-contact-phone-input" placeholder="Phone Number" value="${escapeHtml(item.phone || '')}">
+        <input type="text" class="reflist-contact-firstname-input" aria-label="First name" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
+        <input type="text" class="reflist-contact-lastname-input" aria-label="Last name" placeholder="Last name" value="${escapeHtml(item.lastName || '')}">
+        <input type="text" class="reflist-contact-nickname-input" aria-label="Nickname" placeholder="Nickname (e.g. BAZZ)" value="${escapeHtml(item.nickname || '')}">
+        <input type="text" class="reflist-contact-type-input" aria-label="Contact type" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)" value="${escapeHtml(item.contactType || '')}">
+        <input type="text" class="reflist-contact-company-input" aria-label="Company or organization" list="customerDatalist" placeholder="Company / Organization" value="${escapeHtml(item.company || '')}">
+        <input type="text" class="reflist-contact-country-input" aria-label="Country or location" list="destinationDatalist" placeholder="Country / Location" value="${escapeHtml(item.country || '')}">
+        <input type="text" class="reflist-contact-jobtitle-input" aria-label="Job title or position" placeholder="Job Title / Position" value="${escapeHtml(item.jobTitle || '')}">
+        <input type="text" class="reflist-contact-department-input" aria-label="Department" placeholder="Department" value="${escapeHtml(item.department || '')}">
+        <input type="email" class="reflist-contact-email-input" aria-label="Email" placeholder="Email" value="${escapeHtml(item.email || '')}">
+        <input type="tel" class="reflist-contact-phone-input" aria-label="Phone number" placeholder="Phone Number" value="${escapeHtml(item.phone || '')}">
       </div>
     ` : '';
     // Steps (Cooking Method only). While editing, an ordered add/remove-
@@ -691,7 +691,7 @@ export function renderRefListItems(){
             <div class="reflist-locations-edit">
               <label class="reflist-locations-label">Note (optional)</label>
               <div class="reflist-cooking-note-row">
-                <input type="text" class="reflist-cooking-note-input" value="${escapeHtml(refListEditingNote)}" placeholder="e.g. Do not reheat more than once">
+                <input type="text" class="reflist-cooking-note-input" aria-label="Note" value="${escapeHtml(refListEditingNote)}" placeholder="e.g. Do not reheat more than once">
                 <button type="button" class="icon-btn" data-role="remove-cooking-note" title="Remove note">${icon('x')}</button>
               </div>
             </div>
@@ -738,9 +738,9 @@ export function renderRefListItems(){
             ${companyLogoImg ? `<button type="button" class="btn btn-sm reflist-company-logo-remove">Remove</button>` : ''}
           </div>
           <div class="rce-fields">
-            <div class="field rce-name"><label>Company name</label><input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}" placeholder="Full company name"></div>
-            <div class="field"><label>Abbreviation</label><input type="text" class="reflist-item-abbr-input" placeholder="e.g. UHQ" maxlength="20" value="${escapeHtml(item.abbr || '')}" title="Short name of the company -- offered in Projects as the Initiated by choices"></div>
-            <div class="field"><label>Country</label><input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Pick from Destination Countries" value="${escapeHtml(item.country || '')}"></div>
+            <div class="field rce-name"><label>Company name</label><input type="text" aria-label="Company name" class="reflist-item-name-input" value="${escapeHtml(item.name)}" placeholder="Full company name"></div>
+            <div class="field"><label>Abbreviation</label><input type="text" aria-label="Abbreviation" class="reflist-item-abbr-input" placeholder="e.g. UHQ" maxlength="20" value="${escapeHtml(item.abbr || '')}" title="Short name of the company -- offered in Projects as the Initiated by choices"></div>
+            <div class="field"><label>Country</label><input type="text" aria-label="Country" class="reflist-item-country-input" list="destinationDatalist" placeholder="Pick from Destination Countries" value="${escapeHtml(item.country || '')}"></div>
             <div class="field rce-type"><label>Type</label>${companyTypesEditHtml(item)}</div>
           </div>
         </div>
@@ -750,8 +750,8 @@ export function renderRefListItems(){
             <div class="reflist-location-edit-row">
               <span class="trial-string-list-num">${idx + 1}.</span>
               <div class="reflist-location-fields">
-                <div class="loc-kind">${locationTypeSelectHtml(name)}<input type="text" class="reflist-location-input" value="${escapeHtml(name)}" placeholder="e.g. Kitchen, Factory 2"${locationIsCustom(name) ? '' : ' hidden'}></div>
-                <textarea class="reflist-location-address-input" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
+                <div class="loc-kind">${locationTypeSelectHtml(name)}<input type="text" class="reflist-location-input" aria-label="Location name" value="${escapeHtml(name)}" placeholder="e.g. Kitchen, Factory 2"${locationIsCustom(name) ? '' : ' hidden'}></div>
+                <textarea class="reflist-location-address-input" aria-label="Location address" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
               </div>
               <button type="button" class="icon-btn" data-role="remove-company-location" data-idx="${idx}" title="Remove">${icon('x')}</button>
             </div>`).join('')}
@@ -767,10 +767,10 @@ export function renderRefListItems(){
         ${companyEditHtml}
         ${companyEditHtml ? '' : `
         ${isCustomers && isEditing ? '<div class="rcp-name-row">' : ''}
-        <input type="text" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly tabindex="-1"'}${isContacts ? ' style="display:none;"' : ''}>
-        ${isCustomers && isEditing ? `<input type="text" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
+        <input type="text" aria-label="Name" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly tabindex="-1"'}${isContacts ? ' style="display:none;"' : ''}>
+        ${isCustomers && isEditing ? `<input type="text" aria-label="Abbreviation" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
         ${isCustomers && isEditing ? '</div>' : ''}
-        ${isCustomers ? `<input type="text" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly tabindex="-1"'}>` : ''}
+        ${isCustomers ? `<input type="text" aria-label="Country of ${escapeHtml(item.name)}" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly tabindex="-1"'}>` : ''}
         ${isCustomers && isEditing ? `
           <div class="reflist-locations-edit">
             <label class="reflist-locations-label">Locations (optional)</label>
@@ -778,8 +778,8 @@ export function renderRefListItems(){
               <div class="reflist-location-edit-row">
                 <span class="trial-string-list-num">${idx + 1}.</span>
                 <div class="reflist-location-fields">
-                  <input type="text" class="reflist-location-input" value="${escapeHtml(name)}" placeholder="e.g. Office, Kitchen, Factory 1">
-                  <textarea class="reflist-location-address-input" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
+                  <input type="text" class="reflist-location-input" aria-label="Location name" value="${escapeHtml(name)}" placeholder="e.g. Office, Kitchen, Factory 1">
+                  <textarea class="reflist-location-address-input" aria-label="Location address" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
                 </div>
                 <button type="button" class="icon-btn" data-role="remove-company-location" data-idx="${idx}" title="Remove">${icon('x')}</button>
               </div>`).join('')}

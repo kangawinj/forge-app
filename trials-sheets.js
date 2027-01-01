@@ -386,6 +386,12 @@ function sheetTableHtml(sheet, edit = false, sel = null, zoom = 1){
 
 // Editing one sheet of an attached file in place: a working copy (`draft`) is changed and only written back on Save.
 let sheetEdit = null;        // { trialId, fileId, sheetIndex, draft, sel }
+// closing or reloading the tab would lose a table that has been changed but not saved
+window.addEventListener('beforeunload', e => {
+  if(!sheetEdit || sheetEdit.base === undefined || JSON.stringify(sheetEdit.draft) === sheetEdit.base) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 let sheetFull = null;           // fileId of the table shown over the whole app window (the Expand button)
 const ICON_EXPAND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand';
 const ICON_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg> Collapse';
@@ -415,6 +421,7 @@ export function trialSheetsHtml(t, isEditing){
     const ed = !!(sheetEdit && sheetEdit.trialId === t.id && sheetEdit.fileId === f.id && isEditing);
     const idx = ed ? sheetEdit.sheetIndex : Math.min(activeSheet.get(f.id) || 0, f.sheets.length - 1);
     if(ed) recalc(sheetEdit.draft, fmtNumber);   // formulas are worked out afresh every time the table is drawn
+    if(ed && sheetEdit.base === undefined) sheetEdit.base = JSON.stringify(sheetEdit.draft);   // as it was when editing began
     const sheet = ed ? sheetEdit.draft : f.sheets[idx];
     const otherEditing = !!(sheetEdit && sheetEdit.trialId === t.id && !ed);
     return `

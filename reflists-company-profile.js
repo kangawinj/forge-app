@@ -90,7 +90,7 @@ function certPickerHtml(list){
         <summary><span class="rcp-cert-picked">${escapeHtml(list.join(', ') || '- Select -')}</span></summary>
         <div class="rcp-cert-menu">
           <div class="rcp-cert-opts">${COMMON_CERTIFICATIONS.map(k => `<label class="rcp-cert-opt"><input type="checkbox" class="rcp-cert-cb" value="${escapeHtml(k)}" ${list.some(c => sameText(k, c)) ? 'checked' : ''}> ${escapeHtml(k)}</label>`).join('')}</div>
-          <input type="text" class="rcp-cert-other" value="${escapeHtml(list.filter(c => !known(c)).join(', '))}" placeholder="Other (separate with commas)">
+          <input type="text" aria-label="Other certifications" class="rcp-cert-other" value="${escapeHtml(list.filter(c => !known(c)).join(', '))}" placeholder="Other (separate with commas)">
         </div>
       </details>
       <input type="hidden" class="rcp-in" data-rcp="certifications" value="${escapeHtml(list.join(', '))}">
@@ -126,7 +126,7 @@ function contactPickerHtml(value, contacts, nameOf){
         ${contacts.map((c, i) => `<option value="${i}"${i === picked ? ' selected' : ''}>${escapeHtml(contactLabel(c, nameOf))}</option>`).join('')}
         <option value="other"${other ? ' selected' : ''}>Other...</option>
       </select>
-      <input type="text" class="rcp-in rcp-contact-name" data-rcp="mainContact" value="${escapeHtml(value)}" placeholder="Name of the contact person" autocomplete="off"${other ? '' : ' hidden'}>
+      <input type="text" aria-label="Contact name" class="rcp-in rcp-contact-name" data-rcp="mainContact" value="${escapeHtml(value)}" placeholder="Name of the contact person" autocomplete="off"${other ? '' : ' hidden'}>
       ${contacts.length ? '' : '<div class="rcp-contact-empty">No one in Contact Directory has this company yet. Add them there to pick from this list.</div>'}
       ${contacts.map(info).join('')}
     </div>`;
@@ -171,8 +171,8 @@ export function companyFactoryEditHtml(item, contacts, nameOf){
   const text = ([key, label, ph, kind]) => `
     <div class="field rcp-f-${key}"><label>${label}</label>
       ${kind === 'input'
-        ? `<input type="text" class="rcp-in" data-rcp="${key}" value="${escapeHtml(f[key])}" placeholder="${escapeHtml(ph)}">`
-        : `<textarea class="rcp-in" data-rcp="${key}" rows="2" placeholder="${escapeHtml(ph)}">${escapeHtml(f[key])}</textarea>`}
+        ? `<input type="text" aria-label="${escapeHtml(label)}" class="rcp-in" data-rcp="${key}" value="${escapeHtml(f[key])}" placeholder="${escapeHtml(ph)}">`
+        : `<textarea aria-label="${escapeHtml(label)}" class="rcp-in" data-rcp="${key}" rows="2" placeholder="${escapeHtml(ph)}">${escapeHtml(f[key])}</textarea>`}
     </div>`;
   const field = key => FACTORY_TEXT_FIELDS.find(x => x[0] === key);
   return `

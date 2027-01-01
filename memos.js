@@ -26,6 +26,7 @@ let editing = null;          // the memo being written / edited (a copy), or nul
 let editingPhotos = [];      // [{ id, dataUrl, caption, isNew }]
 let removedPhotoIds = [];
 let memoSearch = '';
+let memoBase = '';           // the form's contents as it was opened, to tell whether anything has been changed
 let editingBaseUpdatedAt = 0;   // when the memo being edited was last saved by anyone, as it was when the form was opened
 let folderPanelOpen = false;   // the "Folder settings" panel on the list
 const AUTHOR_KEY = 'forgeMemoAuthor';
@@ -624,9 +625,10 @@ async function openMemoForm(m){
   });   // a box ready to pick the first person
   editingPhotos = [];
   removedPhotoIds = [];
+  memoBase = memoText(editing);
   renderMemoForm(true);
   if(m){
-    try{ editingPhotos = (await loadPhotos(m.id)).map(p => ({ ...p, isNew: false })); }
+    try{ editingPhotos = (await loadPhotos(m.id)).map(p => ({ ...p, isNew: false, savedCaption: p.caption || '' })); }
     catch(e){ console.error('Forge: memo photos', e); }
     renderMemoForm(false);
     const info = await wordCheck;
@@ -714,6 +716,16 @@ function readForm(){
   card.querySelectorAll('[data-memo-field]').forEach(el => { editing[el.dataset.memoField] = el.value; });
   card.querySelectorAll('.memo-photo-caption').forEach(el => { const p = editingPhotos.find(x => x.id === el.dataset.photoId); if(p) p.caption = el.value.trim(); });
 }
+
+const memoText = m => JSON.stringify([m.topic, m.date, m.author, m.companyName, m.companyAddress, m.detail, cleanGroups(m.participantGroups)]);
+// closing or reloading the tab would lose what is in an open, changed form
+window.addEventListener('beforeunload', e => {
+  if(!editing || !document.querySelector('#memoCard [data-role="memo-save"]')) return;
+  readForm();
+  if(memoText(editing) === memoBase && !removedPhotoIds.length && !editingPhotos.some(p => p.isNew || (p.caption || '') !== (p.savedCaption || ''))) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 
 function renderMemoForm(loadingPhotos){
   const card = document.getElementById('memoCard');

@@ -843,7 +843,7 @@ export function trialStringListHtml(items, isEditing, inputClass, addRole, place
   const rows = list.map((val, idx) => `
     <div class="trial-string-list-row" data-idx="${idx}">
       <span class="trial-string-list-num">${idx + 1}.</span>
-      <input type="text" class="${inputClass}" value="${escapeHtml(val)}" placeholder="${escapeHtml(placeholder)}" ${datalistId ? `list="${datalistId}"` : ''} ${isEditing ? '' : 'readonly'}>
+      <input type="text" aria-label="Item ${idx + 1}" class="${inputClass}" value="${escapeHtml(val)}" placeholder="${escapeHtml(placeholder)}" ${datalistId ? `list="${datalistId}"` : ''} ${isEditing ? '' : 'readonly'}>
       ${isEditing ? `<button type="button" class="icon-btn" data-role="remove-${addRole}" data-idx="${idx}" title="Remove">${icon('x')}</button>` : ''}
     </div>
   `).join('');
