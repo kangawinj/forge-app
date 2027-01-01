@@ -20,7 +20,7 @@ import {
   fullCode, playContentTransition
 } from './app.js';
 import { setDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { askConfirm, askText } from './dialogs.js';
+import { askConfirm, askText, tell } from './dialogs.js';
 
 // The most recent dry-run report — Apply only ever acts on this, never on
 // a freshly re-parsed textarea, so what gets written always matches
@@ -132,7 +132,7 @@ function renderSearchResults(){
         // Clipboard API can be blocked (permissions, non-HTTPS, etc.) --
         // the ID is already shown as selectable text right next to the
         // button, so this is a graceful degrade, not a dead end.
-        alert('Could not copy automatically — select the ID text next to this button and copy it manually.');
+        tell('Could not copy automatically — select the ID text next to this button and copy it manually.');
       }
     });
   });
@@ -205,7 +205,7 @@ async function saveFixSeries(seriesId, existingSeries, affectedTrials){
     productType: document.getElementById('fixProductType').value.trim()
   };
   if(!updated.seriesKey){
-    alert('seriesKey can\'t be empty.');
+    tell('seriesKey can\'t be empty.');
     return;
   }
   if(!await askConfirm(`Apply this correction to the Series and all ${affectedTrials.length} affected Trial(s)? This writes to the database immediately (no dry run for this action).`, { title: 'Apply this correction?', ok: 'Apply', danger: true })) return;
@@ -219,7 +219,7 @@ async function saveFixSeries(seriesId, existingSeries, affectedTrials){
     setDoc(doc(recipesCol, r.id), r);
   });
 
-  alert(`Fixed. ${affectedTrials.length} Trial(s) now show ${updated.seriesKey} in their Recipe Code.`);
+  tell(`Fixed. ${affectedTrials.length} Trial(s) now show ${updated.seriesKey} in their Recipe Code.`);
   document.getElementById('seriesMigrationFixPanel').innerHTML = '';
   document.getElementById('seriesMigrationFixCard').style.display = 'none';
   renderSearchResults();
@@ -234,7 +234,7 @@ function addSelectedToMapping(){
   const resultsEl = document.getElementById('seriesMigrationSearchResults');
   const checked = [...resultsEl.querySelectorAll('.series-migration-select-cb:checked')];
   if(checked.length === 0){
-    alert('Check at least one recipe in the results above first.');
+    tell('Check at least one recipe in the results above first.');
     return;
   }
   const picks = [];
@@ -251,7 +251,7 @@ function addSelectedToMapping(){
     picks.push({ recipeId: id, trialNo });
   });
   if(badTrialNoNames.length){
-    alert(`Enter a valid Trial No. (a positive number) for: ${badTrialNoNames.join(', ')}`);
+    tell(`Enter a valid Trial No. (a positive number) for: ${badTrialNoNames.join(', ')}`);
     return;
   }
 
@@ -260,7 +260,7 @@ function addSelectedToMapping(){
   let current;
   if(raw){
     try{ current = JSON.parse(raw); }
-    catch(err){ alert('The mapping box already has text in it that isn\'t valid JSON — fix or clear it first, then add selected recipes again.'); return; }
+    catch(err){ tell('The mapping box already has text in it that isn\'t valid JSON — fix or clear it first, then add selected recipes again.'); return; }
   } else {
     current = { seriesKey: '', countryCode: '', year: '', productTypeCode: '', recipeSeq: '', productType: '', recordIds: [] };
   }
@@ -278,7 +278,7 @@ function addSelectedToMapping(){
 
   const needsSeriesKey = !current.seriesKey;
   const fillInReminder = needsSeriesKey ? ' Fill in seriesKey/countryCode/year/productTypeCode/recipeSeq at the top before Preview — the box below has jumped there for you.' : '';
-  alert(`Added ${addedCount} recipe(s) to the mapping${skippedCount ? ` (${skippedCount} already in the list, skipped)` : ''}.${fillInReminder}`);
+  tell(`Added ${addedCount} recipe(s) to the mapping${skippedCount ? ` (${skippedCount} already in the list, skipped)` : ''}.${fillInReminder}`);
 
   if(needsSeriesKey) focusSeriesKeyField();
 }
@@ -306,7 +306,7 @@ function parseInput(){
   try{
     return JSON.parse(raw);
   } catch(err){
-    alert('Invalid JSON: ' + err.message);
+    tell('Invalid JSON: ' + err.message);
     return null;
   }
 }
@@ -397,17 +397,17 @@ async function applyMigration(){
   // never just silently do nothing — every reason it can't proceed yet is
   // explained here instead.
   if(!dryRunReport){
-    alert('Click "Preview (Dry Run)" first — Apply only ever acts on a mapping you\'ve already previewed.');
+    tell('Click "Preview (Dry Run)" first — Apply only ever acts on a mapping you\'ve already previewed.');
     return;
   }
   if(dryRunReport.errors.length){
-    alert('Fix the errors shown in the Preview report first, then click "Preview (Dry Run)" again before Apply.');
+    tell('Fix the errors shown in the Preview report first, then click "Preview (Dry Run)" again before Apply.');
     return;
   }
   const { input, rows } = dryRunReport;
   const okRows = rows.filter(r => r.status === 'ok');
   if(okRows.length === 0){
-    alert('Nothing to apply — every recipe in this mapping is already in a Series (see the report above).');
+    tell('Nothing to apply — every recipe in this mapping is already in a Series (see the report above).');
     return;
   }
 
@@ -442,6 +442,6 @@ async function applyMigration(){
     setDoc(doc(recipesCol, r.id), r); // r.id is never touched -- existing Test Results references stay valid
   });
 
-  alert(`Migrated ${okRows.length} recipe(s) into Series "${input.seriesKey}".`);
+  tell(`Migrated ${okRows.length} recipe(s) into Series "${input.seriesKey}".`);
   mountSeriesMigrationView();
 }

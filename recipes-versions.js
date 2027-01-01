@@ -16,7 +16,7 @@ import {
 // own comment on this same pattern (all cross-calls below happen inside
 // event handlers, never at module-evaluation time).
 import { performSave } from './recipes.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 export let versionsModalRecipe = null;
 
@@ -124,7 +124,7 @@ export function renderVersionsList(r){
 // which one the user reached it from.
 export async function restoreVersion(r, v){
   const snapshot = await loadVersionSnapshot(r, v);
-  if(!snapshot){ alert('That version could not be loaded.'); return; }
+  if(!snapshot){ tell('That version could not be loaded.'); return; }
   if(!await askConfirm(`Restore version "${v.label || 'Untitled version'}"? This overwrites the recipe's current name, description, ingredients, process steps/components, and yield (trial photos are not affected).`, { title: 'Restore this version?', ok: 'Restore', danger: true })) return;
   Object.assign(r, JSON.parse(JSON.stringify(snapshot)));
   migrateRecipe(r);
@@ -141,7 +141,7 @@ export let versionPreviewContext = null;
 // fed from the version's frozen snapshot instead of the live recipe.
 export async function openVersionPreview(r, v){
   const snap = await loadVersionSnapshot(r, v);
-  if(!snap){ alert('That version could not be loaded.'); return; }
+  if(!snap){ tell('That version could not be loaded.'); return; }
   versionPreviewContext = { recipe: r, version: v };
   const totalWt = allIngredientsInRecipe(snap).reduce((s,i)=>s+(parseFloat(i.weight)||0),0);
 

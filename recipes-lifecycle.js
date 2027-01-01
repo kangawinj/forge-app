@@ -23,7 +23,7 @@ import {
 import {
   recipes, getCurrent, openRecipe, setUnlockedRecipeId, removeRecipe, closeRecipe
 } from './recipes.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 /* ---------- Recipe actions ---------- */
 
@@ -159,10 +159,10 @@ async function handleNewTrialClick(r){
     logActivityEvent('created', 'recipe', newTrial.name || 'Untitled recipe');
     renderSidebar();
     renderMain();
-    alert(`Created Trial T${trialNoDisplay(newTrial.trialNo)} in ${newTrial.seriesKey}.`);
+    tell(`Created Trial T${trialNoDisplay(newTrial.trialNo)} in ${newTrial.seriesKey}.`);
   } catch(err){
     console.error('Forge: New Trial failed', err);
-    alert('Could not create the new Trial. Please try again.' + (err && err.message === 'SERIES_NOT_FOUND' ? ' (This recipe\'s Series record is missing.)' : '')
+    tell('Could not create the new Trial. Please try again.' + (err && err.message === 'SERIES_NOT_FOUND' ? ' (This recipe\'s Series record is missing.)' : '')
       + '\n\nReason: ' + [err && err.code, err && err.message].filter(Boolean).join(' - ').slice(0, 300));
   } finally {
     newTrialInFlight = false;

@@ -12,6 +12,7 @@ import {
 // Circular import back to core trials.js -- safe, only read inside the export functions.
 import { trials } from './trials.js';
 import { addAttachedSheets } from './trials-sheets.js';
+import { tell } from './dialogs.js';
 
 const argb = hex => 'FF' + hex.replace('#', '').toUpperCase();
 const C = {
@@ -356,7 +357,7 @@ function newWorkbook(){
 }
 function excelReady(){
   if(window.ExcelJS) return true;
-  alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+  tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
   return false;
 }
 async function downloadWorkbook(wb, fileName){
@@ -392,7 +393,7 @@ export async function exportProjectTrialsToExcel(projectId){
   const project = projects.find(p => p.id === projectId);
   const list = trials.filter(t => t.linkedProjectId === projectId)
     .sort((a, b) => (a.testDate ? 0 : 1) - (b.testDate ? 0 : 1) || (b.testDate || '').localeCompare(a.testDate || '') || ((b.updatedAt || 0) - (a.updatedAt || 0)));
-  if(!list.length){ alert('This project has no tests yet.'); return; }
+  if(!list.length){ tell('This project has no tests yet.'); return; }
   const wb = newWorkbook();
   const used = new Set();
   for(const t of list){

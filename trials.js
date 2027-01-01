@@ -44,7 +44,7 @@ import {
   renderTrialShareModal, renderShareResponsePreviewModal, openTrialShareModal,
   loadSharePendingCounts, trialSharePendingCounts, deleteTrialShareArtifacts
 } from './trials-share.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 let trials = [];
 let trialExpandedIds = new Set();
@@ -889,7 +889,7 @@ export function renderTrialsList(){
     });
 
     block.querySelector('[data-role="delete-trial"]')?.addEventListener('click', async () => {
-      if(!canDeleteRecord(t)){ alert(deleteNotAllowedMessage('test result', t)); return; }
+      if(!canDeleteRecord(t)){ tell(deleteNotAllowedMessage('test result', t)); return; }
       if(!await askConfirm('Delete this test result? This cannot be undone.', { title: 'Delete test result?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',

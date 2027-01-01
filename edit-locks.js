@@ -7,7 +7,7 @@ import {
 } from './app.js';
 import { unlockedRecipeId, currentId, setUnlockedRecipeId } from './recipes.js';
 import { projectBeingEdited } from './projects.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 export const LOCK_MS = 10 * 60000;
 const RENEW_MS = 2 * 60000;
@@ -50,7 +50,7 @@ export const lockText = (kind, lock) => `${presenceName(lock.uid, lock.email)} i
 export function mayEdit(kind, id){
   const lock = lockedByOther(kind, id);
   if(!lock) return true;
-  alert(`${lockText(kind, lock)}\n\nYou can read it. Editing opens when they save or leave, or after 10 minutes without activity.`);
+  tell(`${lockText(kind, lock)}\n\nYou can read it. Editing opens when they save or leave, or after 10 minutes without activity.`);
   return false;
 }
 // The same, but an admin is offered to take the lock over (asked in a pop-up, so this one has to be awaited).
@@ -76,7 +76,7 @@ function lost(kind, id, other){
   if(kind === 'recipe'){ setUnlockedRecipeId(null); renderMain(); }
   else if(warned.has(key)) return;
   warned.add(key);
-  alert(`${lockText(kind, other)}\n\nYour editing of it has stopped, and further changes to it will not be saved.`);
+  tell(`${lockText(kind, other)}\n\nYour editing of it has stopped, and further changes to it will not be saved.`);
 }
 
 // Brings the stored locks in line with what is being edited. Writes only when something changes.

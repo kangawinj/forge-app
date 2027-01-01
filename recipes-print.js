@@ -12,6 +12,7 @@ import {
 // Circular import back to core recipes.js -- safe, see trials-wizard.js's
 // own comment on this same pattern.
 import { scheduleSave, linkedProjectInfoHtml } from './recipes.js';
+import { tell } from './dialogs.js';
 
 // Same free, keyless machine translation used elsewhere in this app (see
 // trials.js's own copy of this same trio) -- recipes.js and projects.js
@@ -49,7 +50,7 @@ export function wireRecipeTranslateButton(wrapEl){
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
     }catch(err){
       console.error('Forge: translation failed', err);
-      alert('Translation failed — the free translation service may be temporarily unavailable. Please try again in a moment.');
+      tell('Translation failed — the free translation service may be temporarily unavailable. Please try again in a moment.');
     }finally{
       btn.classList.remove('loading');
     }

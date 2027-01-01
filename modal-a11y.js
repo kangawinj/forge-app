@@ -7,7 +7,7 @@ const opener = new WeakMap();
 let lastOutside = null;
 let titleCount = 0;
 
-document.addEventListener('focusin', e => { if(!e.target.closest?.('.modal-overlay')) lastOutside = e.target; });
+document.addEventListener('focusin', e => { if(!e.target.closest?.('.modal-overlay, .ask-overlay')) lastOutside = e.target; });
 // something typed in a popup is not thrown away by a stray Escape
 const markDirty = e => { const ov = e.target.closest?.('.modal-overlay'); if(ov) ov.dataset.dirty = '1'; };
 document.addEventListener('input', markDirty);

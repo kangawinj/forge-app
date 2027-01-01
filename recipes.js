@@ -65,7 +65,7 @@ import { migrateTrial } from './trials-data.js';
 import { overviewHeaderRowHtml, renderOverview, costingMarginVisible, toggleOverviewSort, toggleCostingMarginVisible } from './recipes-overview.js';
 import { renderProcesses } from './recipes-processes.js';
 import { confirmAndCreateNewTrial, startTrialSeriesForRecipe, duplicateAsNewRecipe, deleteCurrent, fixTrialNumber } from './recipes-lifecycle.js';
-import { askConfirm, askText } from './dialogs.js';
+import { askConfirm, askText, tell } from './dialogs.js';
 // recipes-excel.js imports costingMarginVisible straight from this file --
 // a bare import above doesn't automatically re-export it, so this keeps
 // that working.
@@ -288,7 +288,7 @@ export function bindComboField(r, fieldKey, inputId, deleteBtnId, metaKey){
     const v = input.value.trim();
     const exists = v === '' || metaLists[metaKey].some(item => metaItemName(item) === v);
     if(!exists){
-      alert(`"${v}" is not in the list yet. Please add it via Reference Lists first, then pick it here.`);
+      tell(`"${v}" is not in the list yet. Please add it via Reference Lists first, then pick it here.`);
       input.value = lastValidValue;
       r[fieldKey] = lastValidValue;
       scheduleSave();
@@ -1174,8 +1174,8 @@ export function renderRecipeEditor(r){
   document.getElementById('btnScale').addEventListener('click', () => {
     const target = parseFloat(document.getElementById('f-scaleTo').value) || 0;
     const currentTotal = allIngredientsInRecipe(r).reduce((s,i)=>s+(parseFloat(i.weight)||0),0);
-    if(target <= 0){ alert('Please enter a target weight greater than 0'); return; }
-    if(currentTotal <= 0){ alert('Please enter at least one ingredient weight before scaling the recipe'); return; }
+    if(target <= 0){ tell('Please enter a target weight greater than 0'); return; }
+    if(currentTotal <= 0){ tell('Please enter at least one ingredient weight before scaling the recipe'); return; }
     const factor = target / currentTotal;
     r.parts.forEach(part => scaleIngredientsInPart(part, factor));
     recomputeFromWeights(r);
@@ -1231,7 +1231,7 @@ export function renderRecipeEditor(r){
         copiedAt: Date.now()
       }));
     } catch(err) {
-      alert('Could not copy the formula.');
+      tell('Could not copy the formula.');
       return;
     }
     updatePasteFormulaBtnState();
@@ -1455,13 +1455,13 @@ export function renderRecipeEditor(r){
     if(input === null) return;
     const newNo = parseInt(input.trim(), 10);
     if(!Number.isInteger(newNo) || newNo <= 0){
-      alert('Enter a whole number greater than 0.');
+      tell('Enter a whole number greater than 0.');
       return;
     }
     if(newNo === currentNo) return;
     const collision = recipes.find(x => x.seriesId === r.seriesId && x.id !== r.id && x.trialNo === newNo);
     if(collision){
-      alert(`T${trialNoDisplay(newNo)} is already used by "${collision.name || 'Untitled recipe'}" in this Series.`);
+      tell(`T${trialNoDisplay(newNo)} is already used by "${collision.name || 'Untitled recipe'}" in this Series.`);
       return;
     }
     if(!await askConfirm(`Change this Trial's number from T${trialNoDisplay(currentNo)} to T${trialNoDisplay(newNo)}? This changes its Recipe Code everywhere it's shown.`, { title: 'Change Trial number?', ok: 'Change' })) return;
@@ -1472,7 +1472,7 @@ export function renderRecipeEditor(r){
       renderSidebar();
     }).catch(err => {
       console.error('Forge: Fix Trial No. failed', err);
-      alert('Could not update the Trial number. Please try again.' + (err && err.message === 'SERIES_NOT_FOUND' ? ' (This recipe\'s Series record is missing.)' : ''));
+      tell('Could not update the Trial number. Please try again.' + (err && err.message === 'SERIES_NOT_FOUND' ? ' (This recipe\'s Series record is missing.)' : ''));
     });
   });
   if(r.seriesId) renderTrialHistoryTrack(r);
@@ -1519,7 +1519,7 @@ export function renderRecipeEditor(r){
       await exportRecipeToExcel(r);
     } catch(error) {
       console.error('Recipe Excel export failed', error);
-      alert('Could not export the complete Excel preview. Please try again.\n' + error.message);
+      tell('Could not export the complete Excel preview. Please try again.\n' + error.message);
     } finally {
       button.disabled = false;
       button.removeAttribute('aria-busy');
@@ -2777,7 +2777,7 @@ function renderPartNode(r, part, container, siblingsArray, isNested, getAncestor
 
   addIngBtn.addEventListener('click', () => {
     if(hasUnresolvedIngredient(part)){
-      alert('This part has an ingredient that is not yet in the library. Please select from the library or add it first before adding the next row.');
+      tell('This part has an ingredient that is not yet in the library. Please select from the library or add it first before adding the next row.');
       return;
     }
     part.items.push(blankIngredient());

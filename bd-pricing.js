@@ -13,7 +13,7 @@ import {
 import { doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { computeRecipeOverviewData } from './recipes-excel.js';
 import { TIER_KEYS, TIER_LABELS, isNum, calcChain, calcReverse } from './bd-pricing-calc.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 const DRAFT_KEY = 'forge_bdWorkspaceDraft';
 const CHANNELS = ['Restaurant', 'Retail / Supermarket', 'Food Service', 'Export', 'Online', 'Other'];
@@ -802,7 +802,7 @@ function renderSavedModal(){
   document.querySelectorAll('#bdModalBody [data-act="delete-saved"]').forEach(btn => btn.addEventListener('click', async () => {
     const p = proposals.find(x => x.id === btn.dataset.id);
     if(!p || !await askConfirm(`Delete the proposal "${p.name || 'Unnamed'}"? This cannot be undone`, { title: 'Delete proposal?', ok: 'Delete', danger: true })) return;
-    deleteDoc(doc(bdProposalsCol, p.id)).catch(err => alert('Could not delete: ' + err.message));
+    deleteDoc(doc(bdProposalsCol, p.id)).catch(err => tell('Could not delete: ' + err.message));
     if(currentProposalId === p.id) currentProposalId = null;
   }));
 }
@@ -811,7 +811,7 @@ function renderSavedModal(){
 async function saveProposal(){
   const btn = document.getElementById('bdpSaveBtn');
   const name = [ws.customer, ws.project].map(s => (s || '').trim()).filter(Boolean).join(' – ');
-  if(!name){ alert('Enter a customer or project name before saving. It becomes the name of the proposal'); return; }
+  if(!name){ tell('Enter a customer or project name before saving. It becomes the name of the proposal'); return; }
   const existing = proposals.find(p => p.id === currentProposalId);
   const id = existing ? existing.id : uid();
   const now = Date.now();
@@ -828,7 +828,7 @@ async function saveProposal(){
     saveDraftSoon();
     btn.innerHTML = `${icon('check', 16)} Saved`;
   }catch(err){
-    alert('Could not save: ' + err.message + '\n(check that this account has BD Pricing access)');
+    tell('Could not save: ' + err.message + '\n(check that this account has BD Pricing access)');
     btn.innerHTML = `${icon('save', 16)} Save proposal`;
     btn.disabled = false;
     return;

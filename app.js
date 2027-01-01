@@ -113,6 +113,7 @@ import {
 import {
   mountRecipesListView, renderRecipeCards, renderSidebarRecipeCards, renderRecipesListGrid
 } from './recipes-list.js';
+import { tell } from './dialogs.js';
 // metaLists/metaItemName are imported above for app.js's own use (Recipes'
 // bindComboField etc.) — re-exported as-is so projects.js can import them
 // from app.js too, keeping every split module's imports pointed at
@@ -1506,7 +1507,7 @@ document.getElementById('importExcelFile').addEventListener('change', async e =>
   e.target.value = '';
   if(!file) return;
   try{ await importFromExcelFile(file); }
-  catch(err){ console.error('Forge: Excel import failed', err); alert('The import failed: ' + (err.message || err)); }
+  catch(err){ console.error('Forge: Excel import failed', err); tell('The import failed: ' + (err.message || err)); }
 });
 document.getElementById('btnExportAllExcel').addEventListener('click', async e => {
   const btn = e.currentTarget;
@@ -1514,10 +1515,10 @@ document.getElementById('btnExportAllExcel').addEventListener('click', async e =
   btn.disabled = true;
   try{
     const res = await exportEverythingToExcel(msg => { btn.textContent = msg; });
-    if(res) alert(`Export finished: ${res.sheets} sheets, ${res.rows} rows, ${res.images} photos/files.` + (res.notes.length ? '\n\n' + res.notes.join('\n') : ''));
+    if(res) tell(`Export finished: ${res.sheets} sheets, ${res.rows} rows, ${res.images} photos/files.` + (res.notes.length ? '\n\n' + res.notes.join('\n') : ''));
   }catch(err){
     console.error('Forge: full Excel export failed', err);
-    alert('The export failed: ' + (err.message || err));
+    tell('The export failed: ' + (err.message || err));
   }finally{
     btn.disabled = false;
     btn.innerHTML = html;

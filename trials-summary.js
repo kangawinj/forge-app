@@ -15,6 +15,7 @@ import {
 // own comment on this same pattern.
 import { trials, setPrintDocumentTitle } from './trials.js';
 import { exportTrialSummaryToExcel } from './trials-excel.js';
+import { tell } from './dialogs.js';
 
 // Holds the trial id while the Summary Test modal is open, null when
 // closed.
@@ -293,7 +294,7 @@ function buildTrialsSummarySheet(wb, groups){
 }
 export async function exportTrialsSummaryToExcel(){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const sorted = [...trials].sort((a,b) => (b.testDate || '').localeCompare(a.testDate || '') || (b.updatedAt - a.updatedAt));

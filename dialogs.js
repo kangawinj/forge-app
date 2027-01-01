@@ -1,6 +1,7 @@
-// The app's own confirm and text-entry pop-ups, in place of the browser's confirm() and prompt().
-// Both return a promise. Unlike the browser's boxes they do not stop the page: live updates keep arriving while a
-// pop-up is open, so a caller that holds a record should look it up again after waiting.
+// The app's own pop-ups, in place of the browser's alert(), confirm() and prompt().
+// All return a promise. Unlike the browser's boxes they do not stop the page: live updates keep arriving while a
+// pop-up is open, so a caller that holds a record should look it up again after waiting. tell() need not be awaited,
+// unless what follows has to happen after the person has read it.
 let open = null;                 // the pop-up on screen
 const waiting = [];
 
@@ -13,9 +14,29 @@ export function askText(message, value = '', { title = 'Enter a value', ok = 'Sa
   return ask({ title, message, ok, cancel: 'Cancel', value: String(value ?? '') });
 }
 
-function ask(options){
+// a notice with one button; the promise resolves when it is closed
+export function tell(message, { title } = {}){
+  const text = String(message);
+  const same = [open?.q, ...waiting].find(q => q?.closed && q.message === text);   // the same notice is not stacked twice
+  if(same) return same.closed;
+  const q = { title: title || noticeTitle(text), message: text, ok: 'OK', cancel: null };
+  q.closed = ask(q).then(() => {});
+  return q.closed;
+}
+// a heading that says what kind of notice it is, read from its wording
+function noticeTitle(text){
+  if(/^(done\b|fixed\.|created trial|migrated|(im|ex)port (successful|finished)|added \d+ recipe)/i.test(text)) return 'Done';
+  const verb = text.match(/(?:could not|failed to) (?!be\b)(\w+)/i);
+  if(verb) return `Could not ${verb[1].toLowerCase()}`;
+  if(/\b(failed|cannot|can't|could not)\b/i.test(text)) return 'That did not work';
+  if(/^(please|enter|select|choose|pick|type|add|fill)\b|\b(at least|up to|required|first|already|must)\b/i.test(text)) return 'Check and try again';
+  return 'Notice';
+}
+
+function ask(q){
   return new Promise(resolve => {
-    waiting.push({ ...options, resolve });
+    q.resolve = resolve;
+    waiting.push(q);
     if(!open) next();
   });
 }
@@ -23,7 +44,7 @@ function ask(options){
 function next(){
   const q = waiting.shift();
   if(!q) return;
-  const back = document.activeElement;
+  let back = document.activeElement;
   const typed = q.value !== undefined;
   const el = document.createElement('div');
   el.className = 'ask-overlay';
@@ -35,7 +56,7 @@ function next(){
         ${typed ? '<input type="text" class="ask-input" aria-labelledby="askTitle" autocomplete="off" spellcheck="false">' : ''}
       </div>
       <div class="ask-foot">
-        <button type="button" class="btn" data-ask="no"></button>
+        ${q.cancel === null ? '' : '<button type="button" class="btn" data-ask="no"></button>'}
         <button type="button" class="btn ${q.danger ? 'ask-danger' : 'btn-primary'}" data-ask="yes"></button>
       </div>
     </div>`;
@@ -44,12 +65,13 @@ function next(){
   const no = el.querySelector('.ask-foot [data-ask="no"]');
   const yes = el.querySelector('[data-ask="yes"]');
   const field = el.querySelector('.ask-input');
-  no.textContent = q.cancel;
+  if(no) no.textContent = q.cancel;
   yes.textContent = q.ok;
   if(field) field.value = q.value;
   document.body.appendChild(el);
 
   open = {
+    q,
     el,
     finish(ok){
       const answer = ok ? (field ? field.value : true) : null;
@@ -63,8 +85,10 @@ function next(){
   // after the key or click that opened it has finished, so that it cannot press a button here
   setTimeout(() => {
     if(!el.isConnected) return;
+    // code after a tell() may have moved the cursor to the field to correct: that is where it goes back to
+    if(!el.contains(document.activeElement)) back = document.activeElement;
     if(field){ field.focus(); field.select(); }
-    else (q.danger ? no : yes).focus();       // Enter on a pop-up that removes something cancels it
+    else (q.danger && no ? no : yes).focus();       // Enter on a pop-up that removes something cancels it
   }, 0);
 }
 

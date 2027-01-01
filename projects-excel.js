@@ -9,6 +9,7 @@ import { datedFileName } from './file-names.js';
 import { recipes, recipeDisplayLabel, fullCode, formatActivityDateTime } from './app.js';
 import { getRequirements, certificateSummaryText } from './projects-requirements.js';
 import { PROJECT_STATUS_LABELS, muPlanSummaryLine, migrateMonthlyUpdate } from './projects-data.js';
+import { tell } from './dialogs.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -89,7 +90,7 @@ function latestUpdateText(monthlyUpdates){
 
 export async function exportProjectsToExcel(projects){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const wb = new window.ExcelJS.Workbook();
@@ -185,7 +186,7 @@ function prepareStatusPhoto(dataUrl, box){
 
 export async function exportProjectsStatusTableToExcel(model){
   if(!window.ExcelJS){
-    alert('Excel export is not available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export is not available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const wb = new window.ExcelJS.Workbook();

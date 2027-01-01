@@ -18,7 +18,7 @@ import {
   blankCookingCondition, getCookingConditions, certificateChecklistHtml, getCertificate,
   wireCertificateChecklist, readCertificateChecklist
 } from './projects-requirements.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 let shareLinkOpen = false;
 const SHARE_LINK_URL = `${location.origin}/submit.html`;
@@ -130,7 +130,7 @@ async function refreshPendingSubmissions(){
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   }catch(err){
     pendingSubmissionsList = [];
-    alert('Could not load pending submissions: ' + (err.message || err));
+    tell('Could not load pending submissions: ' + (err.message || err));
   }
   renderPendingSubmissionsPanel();
 }
@@ -150,7 +150,7 @@ async function refreshSubmissionHistory(){
       .slice(0, 100);
   }catch(err){
     submissionHistory = [];
-    alert('Could not load submission history: ' + (err.message || err));
+    tell('Could not load submission history: ' + (err.message || err));
   }
   renderPendingSubmissionsPanel();
 }
@@ -432,7 +432,7 @@ async function rejectSubmission(){
     pendingSubmissionsList = (pendingSubmissionsList || []).filter(s => s.id !== sub.id);
     renderPendingSubmissionsPanel();
   }catch(err){
-    alert('Could not reject: ' + (err.message || err));
+    tell('Could not reject: ' + (err.message || err));
     btn.disabled = false;
   }
 }
@@ -453,7 +453,7 @@ async function deleteSubmission(){
         pendingSubmissionsList = (pendingSubmissionsList || []).filter(s => s.id !== sub.id);
         renderPendingSubmissionsPanel();
       }catch(err){
-        alert('Could not delete: ' + (err.message || err));
+        tell('Could not delete: ' + (err.message || err));
         if(btn) btn.disabled = false;
       }
     }
@@ -598,7 +598,7 @@ async function saveSubmissionReview(){
     reviewingSubmission = null;
     await refreshPendingSubmissions();
   }catch(err){
-    alert('Could not save: ' + (err.message || err));
+    tell('Could not save: ' + (err.message || err));
     btn.disabled = false;
   }
 }

@@ -8,6 +8,7 @@
 // included.
 import { datedFileName } from './file-names.js';
 import { metaItemName, formatActivityDateTime } from './app.js';
+import { tell } from './dialogs.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -92,7 +93,7 @@ const SHEETS = [
 
 export async function exportRefListsToExcel(metaLists){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const wb = new window.ExcelJS.Workbook();

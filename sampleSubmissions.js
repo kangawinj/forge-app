@@ -25,7 +25,7 @@ import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleS
 import { wireGridKeys } from './sampleSubmissions-nav.js';
 import { refreshHomeAlerts } from './home-alerts.js';
 import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, headActionsHtml, wireMoreMenu } from './sampleSubmissions-read.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 let submissions = [];
 let submissionExpandedIds = new Set();
@@ -131,16 +131,16 @@ export function mountSampleSubmissionsView(){
     btn.disabled = true;
     try{
       const plan = await planRenumber(submissions);
-      if(!plan.length){ alert('Nothing to renumber.'); return; }
+      if(!plan.length){ tell('Nothing to renumber.'); return; }
       const list = plan.map(p => `${p.oldNo}  ->  ${p.newNo}${p.s.customer ? '   (' + p.s.customer + ')' : ''}`).join('\n');
       if(!await askConfirm(`Renumber these ${plan.length} submission(s)?\n\n${list}\n\nThe old number is kept on the submission as "previous Form No.", but anything already printed or sent with the old number will no longer match.`, { title: 'Renumber submissions?', ok: 'Renumber' })) return;
       await applyRenumber(plan);
       logActivityEvent('updated', 'sample submission', `Renumbered ${plan.length} Form No.(s) to SS-YYMM-00`);
       renderSubmissionsList();
-      alert(`Done: ${plan.length} Form No.(s) renumbered.`);
+      tell(`Done: ${plan.length} Form No.(s) renumbered.`);
     }catch(e){
       console.error('Forge: renumber failed', e);
-      alert('Could not renumber: ' + e.message);
+      tell('Could not renumber: ' + e.message);
     }finally{
       btn.disabled = false;
     }
@@ -602,7 +602,7 @@ export function renderSubmissionsList(){
           logActivityEvent('updated', 'sample submission', submissionLabel(s), diffMainFields(submissionEditSnapshotBefore, s, SUBMISSION_DIFF_FIELDS));
           submissionEditSnapshotBefore = null;
           renderSubmissionsList();
-          if(note) alert(note);
+          if(note) tell(note);
         } finally {
           btn.disabled = false;
         }
@@ -616,7 +616,7 @@ export function renderSubmissionsList(){
         submissionExpandedIds.add(id);
         submissionEditSnapshotBefore = { ...s };
         renderSubmissionsList();
-        if(note) alert(note);
+        if(note) tell(note);
       };
       block.querySelector('[data-role="edit-submission"]').addEventListener('click', startEdit);
       // clicking a field or a table cell while not editing offers to start editing (selecting text to copy it does not)
@@ -650,7 +650,7 @@ export function renderSubmissionsList(){
         window.scrollTo(0, 0);
       }catch(err){
         console.error('Forge: duplicate submission', err);
-        alert('Could not duplicate the submission: ' + (err.message || err));
+        tell('Could not duplicate the submission: ' + (err.message || err));
       }finally{
         btn.disabled = false;
       }
@@ -662,7 +662,7 @@ export function renderSubmissionsList(){
       const btn = e.currentTarget, label = btn.innerHTML;
       btn.disabled = true;
       try{ await exportSubmissionToExcel(migrateSubmission(s)); }
-      catch(err){ console.error('Forge: submission Excel failed', err); alert('Could not make the Excel file: ' + (err.message || err)); }
+      catch(err){ console.error('Forge: submission Excel failed', err); tell('Could not make the Excel file: ' + (err.message || err)); }
       finally{ btn.disabled = false; btn.innerHTML = label; }
     });
 
@@ -676,7 +676,7 @@ export function renderSubmissionsList(){
     });
 
     block.querySelector('[data-role="delete-submission"]')?.addEventListener('click', async () => {   // only there while editing
-      if(!canDeleteRecord(s)){ alert(deleteNotAllowedMessage('sample submission', s)); return; }
+      if(!canDeleteRecord(s)){ tell(deleteNotAllowedMessage('sample submission', s)); return; }
       if(!await askConfirm(`Delete "${submissionLabel(s)}"? This cannot be undone.`, { title: 'Delete submission?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',
@@ -765,12 +765,12 @@ export function renderSubmissionsList(){
         const photo = await resizeImageFile(file, 360);
         // the whole submission is one record and the database caps a record at 1 MB
         const size = new TextEncoder().encode(JSON.stringify(s)).length - (sample.photo || '').length + photo.length;
-        if(size > 950000){ alert('This submission has no room for more photos. Remove one first, or put the rest in another submission.'); return; }
+        if(size > 950000){ tell('This submission has no room for more photos. Remove one first, or put the rest in another submission.'); return; }
         sample.photo = photo;
         scheduleSubmissionSave(s);
         renderSubmissionsList();
       }catch(err){
-        alert(err.message || 'Could not read that image file');
+        tell(err.message || 'Could not read that image file');
       }
     }));
     block.querySelectorAll('[data-role="remove-photo"]').forEach(btn => btn.addEventListener('click', async () => {

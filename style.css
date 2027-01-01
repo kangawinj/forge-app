@@ -8600,8 +8600,8 @@ button.project-add{min-height:24px;}
 
 /* The app's own confirm and text-entry pop-ups (dialogs.js), in place of the browser's boxes. Above every other layer,
    because a question can be asked from inside any modal. */
-.ask-overlay{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,24,48,.55);}
-body:has(.ask-overlay){overflow-y:hidden;}
+.ask-overlay{position:fixed;inset:0;z-index:300000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,24,48,.55);}
+@media screen{ body:has(.ask-overlay){overflow-y:hidden;} }   /* screen only: locked scrolling would cut a printout short */
 .ask{width:100%;max-width:400px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:var(--panel);border-radius:var(--radius);box-shadow:0 10px 40px rgba(0,0,0,.25);}
 .ask-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 20px;border-bottom:1px solid var(--border);}
 .ask-head h2{margin:0;font-size:15px;font-weight:600;color:var(--primary-dark);}

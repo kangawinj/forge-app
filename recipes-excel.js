@@ -33,6 +33,7 @@ import { renderPrintView } from './recipes-print.js';
 // own comment on this same pattern. costingMarginVisible is only ever read
 // here, never written.
 import { costingMarginVisible } from './recipes.js';
+import { tell } from './dialogs.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -842,7 +843,7 @@ function stripNonFiniteNumbers(wb){
 
 export async function exportRecipeToExcel(r){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   r = structuredClone(r);

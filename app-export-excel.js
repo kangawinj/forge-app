@@ -11,6 +11,7 @@ import { datedFileName } from './file-names.js';
 import { db } from './app.js';
 import { APP_VERSION } from './app-changelog.js';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { tell } from './dialogs.js';
 
 const CELL_LIMIT = 32000;           // Excel allows 32,767 characters in a cell
 const EPOCH_MIN = 1e11, EPOCH_MAX = 4e12;
@@ -161,7 +162,7 @@ function orderedCols(cols){
 }
 
 export async function exportEverythingToExcel(onProgress = () => {}){
-  if(!window.ExcelJS){ alert('Excel export is not available right now (ExcelJS failed to load) -- check your connection and try again.'); return; }
+  if(!window.ExcelJS){ tell('Excel export is not available right now (ExcelJS failed to load) -- check your connection and try again.'); return; }
   const notes = [];
 
   const sources = [
@@ -295,7 +296,7 @@ async function packAndDownload(wb, book, notes){
   }else{
     blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     fileName = `${folder}.xlsx`;
-    alert('The photos could not be packed (the ZIP library did not load), so only the Excel file is downloaded.');
+    await tell('The photos could not be packed (the ZIP library did not load), so only the Excel file is downloaded.');
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

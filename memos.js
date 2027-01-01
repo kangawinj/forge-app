@@ -14,7 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { paperZoom } from './paper-zoom.js';
 import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, paginateMemoPreview, readMemoDocx } from './memos-docx.js';
-import { askConfirm, askText } from './dialogs.js';
+import { askConfirm, askText, tell } from './dialogs.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
@@ -250,7 +250,7 @@ async function memoSyncNotice(){
     : 'Choose the Memo folder on this computer (the one OneDrive syncs), so Forge keeps the memos up to date with changes made in Word.'}
     <button type="button" class="btn btn-sm" data-role="memo-sync-allow">${dir ? 'Allow' : 'Choose folder'}</button></div>`;
   n.querySelector('[data-role="memo-sync-allow"]').addEventListener('click', async () => {
-    try{ await memoDirReady(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
+    try{ await memoDirReady(); }catch(e){ if(e.name !== 'AbortError') tell(e.message); }
     renderMemoList();
   });
 }
@@ -318,14 +318,14 @@ async function askWebFolder(){
     + '2. Copy the address from the address bar and paste it here\n\n(Leave it empty to remove the link)', now || '', { title: 'Memo folder link', ok: 'Save' });
   if(link === null) return null;
   const v = link.trim();
-  if(v && !parseWebFolder(v)){ alert('That link cannot be used -- please copy the address from the browser\'s address bar while the Memo folder is open (not a "Copy link" / share link).'); return null; }
+  if(v && !parseWebFolder(v)){ tell('That link cannot be used -- please copy the address from the browser\'s address bar while the Memo folder is open (not a "Copy link" / share link).'); return null; }
   try{
     await setDoc(doc(appSettingsCol, 'memoFolder'), { url: v, updatedBy: currentUser?.email || '', updatedAt: Date.now() });
     sharedWebFolder = v;
     try{ localStorage.removeItem(WEB_FOLDER_KEY); }catch(e){ /* storage blocked */ }
   }catch(e){   // only the admin sets it for everyone: keep it on this computer
     try{ v ? localStorage.setItem(WEB_FOLDER_KEY, v) : localStorage.removeItem(WEB_FOLDER_KEY); }catch(e2){ /* storage blocked */ }
-    alert('Saved on this computer only (the admin can set the link for everyone).');
+    tell('Saved on this computer only (the admin can set the link for everyone).');
   }
   return v;
 }
@@ -335,7 +335,7 @@ async function openWebFolder(){
   window.open(webFolderUrl(f), '_blank', 'noopener');
 }
 async function openInWord(m){
-  if(!m.fileName){ alert('This memo has no Word file yet -- click Edit, then Save, to make it.'); return; }
+  if(!m.fileName){ tell('This memo has no Word file yet -- click Edit, then Save, to make it.'); return; }
   let f = parseWebFolder(await memoWebFolder());
   if(!f){ const v = await askWebFolder(); f = v && parseWebFolder(v); if(!f) return; }
   window.location.href = wordAppUrl(f, m.fileName);   // Word opens the file from OneDrive for editing
@@ -424,7 +424,7 @@ function renderMemoList(){
       const f = parseWebFolder(await memoWebFolder());
       if(!f || (name && f.path.split('/').pop() !== name)) await askWebFolder();
       renderMemoList();
-    }catch(e){ if(e.name !== 'AbortError') alert(e.message); }
+    }catch(e){ if(e.name !== 'AbortError') tell(e.message); }
   });
   const search = card.querySelector('#memoSearch');
   let timer = null;
@@ -445,7 +445,7 @@ function renderMemoList(){
       const btn = e.currentTarget;
       btn.disabled = true;
       try{ showMemoPreview(m, await loadPhotos(m.id), 'Preview of the saved memo'); }
-      catch(err){ alert('Could not show the preview: ' + (err.message || err)); }
+      catch(err){ tell('Could not show the preview: ' + (err.message || err)); }
       finally{ btn.disabled = false; }
     });
   });
@@ -634,7 +634,7 @@ async function openMemoForm(m){
       && await askConfirm(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(info.file.lastModified)}, after Forge last saved it.\n\nBring those changes into this form?\n(Topic, date, company, participants, detail and photos. Nothing is saved until you click Save.)`, { title: 'Bring in the Word changes?', ok: 'Bring in' })){
       if(editing && editing.id === m.id) await bringInWordFile(info.file);
     }else if(!info && sharedWordEdit(m) && editing && editing.id === m.id){
-      alert(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(sharedWordEdit(m))}, after Forge last saved it.\n\n`
+      tell(`The Word file "${m.fileName}" was changed in Word on ${fmtTime(sharedWordEdit(m))}, after Forge last saved it.\n\n`
         + (canPickFolder()
           ? 'To bring those changes in, click Load from Word (top right) and choose the Memo folder that OneDrive syncs on this computer (where OneDrive keeps it). Forge remembers it after that.'
           : 'To bring those changes in, open Forge in Chrome or Edge on a computer that has the Memo folder (OneDrive).'));
@@ -668,20 +668,20 @@ async function bringInWordFile(file){
     }
     wordLoadedAt = file.lastModified;
     renderMemoForm(false);
-    alert(`The Word file is in the form${added || removed ? ` (photos: ${added} added from Word${removed ? `, ${removed} no longer in the file taken off` : ''})` : ''}.\n\nCheck it, then click Save. A picture inside the text shows in the Detail as [Photo 1], [Photo 2]... where it was.`);
+    tell(`The Word file is in the form${added || removed ? ` (photos: ${added} added from Word${removed ? `, ${removed} no longer in the file taken off` : ''})` : ''}.\n\nCheck it, then click Save. A picture inside the text shows in the Detail as [Photo 1], [Photo 2]... where it was.`);
   }catch(e){
     console.error('Forge: reading the memo Word file', e);
-    alert('Could not read the Word file: ' + (e.message || e));
+    tell('Could not read the Word file: ' + (e.message || e));
   }
 }
 async function loadFromWordClick(){
   readForm();
   // no Memo folder chosen on this computer yet: ask for it now (still part of the click)
   if(canPickFolder() && !(await loadMemoDir())){
-    try{ await pickMemoDir(); }catch(e){ if(e.name !== 'AbortError') alert(e.message); return; }
+    try{ await pickMemoDir(); }catch(e){ if(e.name !== 'AbortError') tell(e.message); return; }
   }
   const info = await wordFileInfo(editing, true);
-  if(!info){ alert(`Forge could not open "${editing.fileName}" in the Memo folder${canPickFolder() ? '' : ' (this needs Chrome or Edge)'}.`); return; }
+  if(!info){ tell(`Forge could not open "${editing.fileName}" in the Memo folder${canPickFolder() ? '' : ' (this needs Chrome or Edge)'}.`); return; }
   if(!await askConfirm(`Bring "${editing.fileName}" (saved ${fmtTime(info.file.lastModified)}) into this form?\n\nWhat is in the form now is replaced by the Word file: topic, date, company, participants, detail and photos. Nothing is saved until you click Save.`, { title: 'Replace the form with the Word file?', ok: 'Replace', danger: true })) return;
   await bringInWordFile(info.file);
 }
@@ -785,7 +785,7 @@ function renderMemoForm(loadingPhotos){
     readForm();
     for(const file of [...e.target.files]){
       try{ editingPhotos.push({ id: uid(), dataUrl: await resizeImageFile(file, 1280), caption: '', isNew: true }); }
-      catch(err){ alert(err.message || 'Could not read that image file'); }
+      catch(err){ tell(err.message || 'Could not read that image file'); }
     }
     renderMemoForm(false);
   });
@@ -814,7 +814,7 @@ function renderMemoForm(loadingPhotos){
 async function saveMemo(withFile, btn){
   readForm();
   const m = editing;
-  if(!m.topic.trim()){ alert('Please fill in the Topic first'); return; }
+  if(!m.topic.trim()){ tell('Please fill in the Topic first'); return; }
   // somebody else saved this memo (in Forge, or by bringing in their Word edits) while the form was open: do not silently replace it
   const live = memos.find(x => x.id === m.id);
   if(live && editingBaseUpdatedAt && (live.updatedAt || 0) > editingBaseUpdatedAt
@@ -857,10 +857,10 @@ Save anyway? What is in this form will replace their changes.
     const fileBehind = !dir;
     editing = null;
     renderMemoList();
-    if(fileBehind) alert('The memo is saved in Forge.\n\nIts Word file is updated automatically by a computer that has the Memo folder (this one does not -- Folder settings > Change).');
+    if(fileBehind) tell('The memo is saved in Forge.\n\nIts Word file is updated automatically by a computer that has the Memo folder (this one does not -- Folder settings > Change).');
   }catch(err){
     console.error('Forge: save memo', err);
-    alert('Could not save: ' + (err.message || err));
+    tell('Could not save: ' + (err.message || err));
     btn.disabled = false;
   }
 }
@@ -891,7 +891,7 @@ async function saveWordFile(m, photos, btn, dirReady){
       await w.close();
       // the topic / date / name changed: the file under the old name is left as it was unless the person removes it
       if(m.fileName && m.fileName !== name && await fileExists(dir, m.fileName) && await askConfirm(`The file name changed.\nRemove the old file "${m.fileName}" from the ${dir.name} folder?`, { title: 'Remove the old file?', ok: 'Remove', danger: true, cancel: 'Keep it' })){
-        try{ await dir.removeEntry(m.fileName); }catch(e){ alert('Could not remove the old file: ' + e.message); }
+        try{ await dir.removeEntry(m.fileName); }catch(e){ tell('Could not remove the old file: ' + e.message); }
       }
     }else{
       downloadBlob(blob, name);
@@ -903,7 +903,7 @@ async function saveWordFile(m, photos, btn, dirReady){
     if(!editing) renderMemoList();
   }catch(err){
     console.error('Forge: memo Word file', err);
-    alert('Could not create the Word file: ' + (err.message || err));
+    tell('Could not create the Word file: ' + (err.message || err));
   }finally{
     if(btn) btn.disabled = false;
   }
@@ -911,7 +911,7 @@ async function saveWordFile(m, photos, btn, dirReady){
 
 async function deleteMemo(m, onDone){
   if(!m) return;
-  if(!canDeleteRecord(m)){ alert(deleteNotAllowedMessage('memo', m)); return; }
+  if(!canDeleteRecord(m)){ tell(deleteNotAllowedMessage('memo', m)); return; }
   if(!await askConfirm(`Delete the memo "${m.topic || 'Untitled memo'}" from Forge?\n\nThe Word file in the Memo folder is not touched.`, { title: 'Delete memo?', ok: 'Delete', danger: true })) return;
   requestAuthConfirm('Confirm Identity to Delete', 'Enter your password to delete this memo.', async () => {
     try{
@@ -920,7 +920,7 @@ async function deleteMemo(m, onDone){
       logActivityEvent('deleted', 'memo', m.topic || 'Untitled memo');
       if(onDone) onDone();
     }catch(err){
-      alert('Could not delete: ' + (err.message || err));
+      tell('Could not delete: ' + (err.message || err));
     }
   });
 }
@@ -931,5 +931,5 @@ export async function showMemo(id){
   const m = memos.find(x => x.id === id);
   if(!m) return;
   try{ showMemoPreview(m, await loadPhotos(m.id), 'Preview of the saved memo'); }
-  catch(err){ alert('Could not show the preview: ' + (err.message || err)); }
+  catch(err){ tell('Could not show the preview: ' + (err.message || err)); }
 }

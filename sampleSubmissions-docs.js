@@ -5,6 +5,7 @@
 import { escapeHtml, compositionSummaryText } from './app.js';
 import { paperZoom } from './paper-zoom.js';
 import { linkedProduct, sampleProductName, sampleIdFor, toNum, overallAvg, computeQuantitySummary, computeFollowUpSummary, sampleSpec, formatMoney } from './sampleSubmissions-data.js';
+import { tell } from './dialogs.js';
 
 const LAST_SHIPPER_KEY = 'forgeLastShipper';
 // the shipper (who sends the samples) is nearly always the same, so a new submission starts with the one used last time
@@ -172,7 +173,7 @@ function submissionFormHtml(s){
 }
 
 export function openShipDoc(s, kind){
-  if(kind !== 'form' && !(s.samples || []).length){ alert('Add at least one sample to this submission first.'); return; }
+  if(kind !== 'form' && !(s.samples || []).length){ tell('Add at least one sample to this submission first.'); return; }
   document.getElementById('ssdocOverlay')?.remove();
   const overlay = document.createElement('div');
   overlay.id = 'ssdocOverlay';

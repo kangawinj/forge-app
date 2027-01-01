@@ -13,6 +13,7 @@
 import { splitStepLanguages } from './step-text.js';
 import { datedFileName } from './file-names.js';
 import { fullCode, recipeDisplayLabel, allIngredientsInRecipe, formatWeight } from './app.js';
+import { tell } from './dialogs.js';
 
 const C = {
   header: 'FF16294A', headerText: 'FFFFFFFF', group: 'FFE8ECF5', groupText: 'FF0C1830',
@@ -461,12 +462,12 @@ function assembleOneSheet(wb, tmp, d, recipes){
 
 export async function exportCompareToExcel(d){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const recipes = pickedRecipes(d);
   if(recipes.length < 2){
-    alert('Select at least 2 recipes to compare before exporting.');
+    tell('Select at least 2 recipes to compare before exporting.');
     return;
   }
   // the sections are built one by one in a scratch workbook, then laid out together on one worksheet

@@ -21,6 +21,7 @@ import {
 import {
   setDoc, doc, deleteDoc, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { tell } from './dialogs.js';
 
 // Called right before each entity's own deleteDoc, with the exact
 // in-memory object about to be deleted (already proven Firestore-safe --
@@ -113,7 +114,7 @@ function renderTrashList(items){
         renderTrashList(trashItemsCache);
       }catch(err){
         console.error('Forge: restore from Trash failed', err);
-        alert('Could not restore this item: ' + err.message);
+        tell('Could not restore this item: ' + err.message);
         btn.disabled = false;
         btn.textContent = 'Restore';
       }

@@ -8,7 +8,7 @@ import { datedFileName } from './file-names.js';
 import { doc, getDoc, setDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { partIngredients, partSubParts, seriesKeyDisplay } from './recipes-data.js';
 import { exportCompareToExcel } from './compare-excel.js';
-import { askConfirm, askText } from './dialogs.js';
+import { askConfirm, askText, tell } from './dialogs.js';
 
 let compareShowCodes = true;
 let compareShowWeights = false;
@@ -150,7 +150,7 @@ export function mountCompareView(){
     window.print();
   });
   document.getElementById('btnExportCompareExcel').addEventListener('click', async () => {
-    if(!compareExportSnapshot){ alert('Select at least 2 recipes to compare before exporting.'); return; }
+    if(!compareExportSnapshot){ tell('Select at least 2 recipes to compare before exporting.'); return; }
     await exportCompareToExcel(compareExportSnapshot);
   });
   document.getElementById('btnCompareShowAll')?.addEventListener('click', () => {
@@ -290,12 +290,12 @@ export function mountCompareView(){
     updateSavedButtons();
     const set = savedSets.find(s => s.id === savedSel.value);
     if(!set) return;
-    if(!applySavedSet(set.data)) alert('The recipes in this saved comparison no longer exist.');
+    if(!applySavedSet(set.data)) tell('The recipes in this saved comparison no longer exist.');
   });
   document.getElementById('btnSaveComparison')?.addEventListener('click', async e => {
     const btn = e.currentTarget;
     const picked = [...document.querySelectorAll('.compare-select')].map(sel => sel.value).filter(Boolean);
-    if(picked.length < 2){ alert('Pick at least 2 recipes before saving a comparison.'); return; }
+    if(picked.length < 2){ tell('Pick at least 2 recipes before saving a comparison.'); return; }
     const cur = savedSets.find(s => s.id === savedSel.value);
     const pad = n => String(n).padStart(2, '0');
     const now = new Date();
@@ -336,7 +336,7 @@ export function mountCompareView(){
       await deleteDoc(doc(compareSetsCol, cur.id));
       await refreshSavedSets('');
     } catch(err){
-      alert('Could not delete the saved comparison.');
+      tell('Could not delete the saved comparison.');
     }
   });
   document.getElementById('btnSaveCompareSet')?.addEventListener('click', async e => {

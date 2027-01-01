@@ -12,7 +12,7 @@ import {
   COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
   readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeSelectHtml, locationIsCustom, bindLocationTypes
 } from './reflists-company-profile.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
@@ -253,25 +253,25 @@ export function mountRefListsView(){
     let extra = {};
     if(refListActiveTab === 'cookingMethods'){
       const name = input.value.trim();
-      if(!name){ alert('Please enter the cooking method name.'); input.focus(); return; }
-      if(metaLists.cookingMethods.some(m => metaItemName(m) === name)){ alert(`"${name}" is already in the Cooking Method list.`); input.focus(); return; }
+      if(!name){ tell('Please enter the cooking method name.'); input.focus(); return; }
+      if(metaLists.cookingMethods.some(m => metaItemName(m) === name)){ tell(`"${name}" is already in the Cooking Method list.`); input.focus(); return; }
       extra = { steps: newStepValues().map(v => v.trim()).filter(Boolean) };
     }else if(refListActiveTab === 'customers'){
       const country = countryInput.value.trim();
       if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
-        alert(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
+        tell(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
         return;
       }
       const abbr = document.getElementById('refListNewAbbrInput').value.trim();
       if(abbr && metaLists.customers.some(c => (c.abbr || '').toLowerCase() === abbr.toLowerCase())){
-        alert(`The abbreviation "${abbr}" is already used by another company.`);
+        tell(`The abbreviation "${abbr}" is already used by another company.`);
         return;
       }
       extra = { country, image: refListNewCustomerImage, abbr };
     }else if(refListActiveTab === 'productTypes'){
       const code = productTypeCode(input.value);
       if(metaLists.productTypes.some(item => (item.code || '') === code)){
-        alert(`The first 3 letters of "${input.value.trim()}" give the code "${code}", which is already used by another product type. Please use a different name.`);
+        tell(`The first 3 letters of "${input.value.trim()}" give the code "${code}", which is already used by another product type. Please use a different name.`);
         return;
       }
       extra = { code };
@@ -280,8 +280,8 @@ export function mountRefListsView(){
       const nick = document.getElementById('contactNewNickname').value.trim();
       const full = [document.getElementById('contactNewFirstName').value.trim(), document.getElementById('contactNewLastName').value.trim()].filter(Boolean).join(' ');
       input.value = nick || full;
-      if(!input.value){ alert('Please fill in at least the Nickname or the First name.'); return; }
-      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ alert(`"${input.value}" is already in the Contact Directory -- use a different Nickname.`); return; }
+      if(!input.value){ tell('Please fill in at least the Nickname or the First name.'); return; }
+      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ tell(`"${input.value}" is already in the Contact Directory -- use a different Nickname.`); return; }
       extra = {
         prefix: document.getElementById('contactNewPrefix').value,
         firstName: document.getElementById('contactNewFirstName').value.trim(),
@@ -299,7 +299,7 @@ export function mountRefListsView(){
     const newId = addMetaListValue(refListActiveTab, input.value, extra);
     if(newId && refListActiveTab === 'salesReps' && refListNewContactPhoto){
       setDoc(doc(db, 'contactPhotos', newId), { image: refListNewContactPhoto, updatedAt: new Date().toISOString(), updatedBy: currentUser?.email || '' })
-        .catch(err => alert('The contact was added, but its photo could not be saved: ' + (err.message || err)));
+        .catch(err => tell('The contact was added, but its photo could not be saved: ' + (err.message || err)));
     }
     setNewContactPhoto('');
     input.value = '';
@@ -374,7 +374,7 @@ export function mountRefListsView(){
     const file = e.target.files[0];
     if(!file) return;
     try{ rcfSetLogo(await resizeImageFile(file, 200)); }
-    catch(err){ alert(err.message || 'Could not read that image file'); }
+    catch(err){ tell(err.message || 'Could not read that image file'); }
   });
   document.getElementById('rcfLogoRemove').addEventListener('click', () => rcfSetLogo(''));
   document.getElementById('rcfCountry').addEventListener('input', e => {
@@ -392,23 +392,23 @@ export function mountRefListsView(){
   document.getElementById('rcfClear').addEventListener('click', () => { rcfReset(); setCompanyAddOpen(false); });
   document.getElementById('rcfSubmit').addEventListener('click', () => {
     const name = document.getElementById('rcfName').value.trim();
-    if(!name){ alert('Please enter the company name.'); document.getElementById('rcfName').focus(); return; }
-    if(metaLists.customers.some(c => metaItemName(c) === name)){ alert(`"${name}" is already in the Company Directory.`); return; }
+    if(!name){ tell('Please enter the company name.'); document.getElementById('rcfName').focus(); return; }
+    if(metaLists.customers.some(c => metaItemName(c) === name)){ tell(`"${name}" is already in the Company Directory.`); return; }
     const country = document.getElementById('rcfCountry').value.trim();
     if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
-      alert(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
+      tell(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
       return;
     }
     const abbr = document.getElementById('rcfAbbr').value.trim();
     if(abbr && metaLists.customers.some(c => (c.abbr || '').toLowerCase() === abbr.toLowerCase())){
-      alert(`The abbreviation "${abbr}" is already used by another company.`);
+      tell(`The abbreviation "${abbr}" is already used by another company.`);
       return;
     }
     const pairs = [...document.querySelectorAll('#rcfLocList .rcf-loc-row')]
       .map(r => ({ name: r.querySelector('.rcf-loc-name').value.trim(), addr: r.querySelector('.rcf-loc-addr').value.trim() }))
       .filter(p => p.name || p.addr);
     if(pairs.some(p => !p.name)){
-      alert('Pick a Location Type for every location that has an address.');
+      tell('Pick a Location Type for every location that has an address.');
       return;
     }
     addMetaListValue('customers', name, { country, image: rcfLogo, abbr, locations: pairs.map(p => p.name), locationAddresses: pairs.map(p => p.addr), types: [...document.querySelectorAll('.rcf-type-cb:checked')].map(cb => cb.value) });
@@ -426,7 +426,7 @@ export function mountRefListsView(){
       document.getElementById('refListNewImagePreview').style.display = '';
       document.getElementById('refListNewImageRemove').style.display = '';
     }catch(err){
-      alert(err.message || 'Could not read that image file');
+      tell(err.message || 'Could not read that image file');
     }
   });
   document.getElementById('refListNewImageRemove').addEventListener('click', () => {
@@ -466,7 +466,7 @@ export function mountRefListsView(){
     const file = e.target.files[0];
     if(!file) return;
     try{ setNewContactPhoto(await squarePhotoFile(file, 160)); }
-    catch(err){ alert(err.message || 'Could not read that image file'); }
+    catch(err){ tell(err.message || 'Could not read that image file'); }
     e.target.value = '';
   });
   document.getElementById('contactNewPhotoRemove').addEventListener('click', () => setNewContactPhoto(''));
@@ -851,7 +851,7 @@ export function renderRefListItems(){
         refListEditingCustomerImage = await resizeImageFile(file, 200);
         renderRefListItems();
       }catch(err){
-        alert(err.message || 'Could not read that image file');
+        tell(err.message || 'Could not read that image file');
       }
     });
   });
@@ -879,13 +879,13 @@ export function renderRefListItems(){
       try{
         const image = await squarePhotoFile(file, 160);
         await setDoc(doc(db, 'contactPhotos', id), { image, updatedAt: new Date().toISOString(), updatedBy: currentUser?.email || '' });
-      }catch(err){ alert(err.message || 'Could not save that photo'); }
+      }catch(err){ tell(err.message || 'Could not save that photo'); }
       inp.value = '';
     }));
     container.querySelectorAll('.contact-photo-remove').forEach(btn => btn.addEventListener('click', async () => {
       const id = btn.closest('.reflist-item').dataset.id;
       if(!contactPhotos.get(id) || !await askConfirm('Remove this contact\'s photo?', { title: 'Remove photo?', ok: 'Remove', danger: true })) return;
-      try{ await deleteDoc(doc(db, 'contactPhotos', id)); }catch(err){ alert(err.message || 'Could not remove the photo'); }
+      try{ await deleteDoc(doc(db, 'contactPhotos', id)); }catch(err){ tell(err.message || 'Could not remove the photo'); }
     }));
   }
 
@@ -930,7 +930,7 @@ export function renderRefListItems(){
     const newCountry = isCustomers ? row.querySelector('.reflist-item-country-input').value.trim() : undefined;
     const newAbbr = isCustomers ? row.querySelector('.reflist-item-abbr-input').value.trim() : undefined;
     if(isCustomers && newAbbr && metaLists.customers.some(c => c.id !== id && (c.abbr || '').toLowerCase() === newAbbr.toLowerCase())){
-      alert(`The abbreviation "${newAbbr}" is already used by another company.`);
+      tell(`The abbreviation "${newAbbr}" is already used by another company.`);
       return; // stay in edit mode so it can be fixed
     }
     // Read straight from the row's own DOM rather than trusting
@@ -967,18 +967,18 @@ export function renderRefListItems(){
       ? [...row.querySelectorAll('.reflist-criteria-sub-input')].map(el => el.value.trim()).filter(Boolean)
       : undefined;
     if(isCustomers && newCountry && !metaLists.destinationCountries.some(x => metaItemName(x) === newCountry)){
-      alert(`"${newCountry}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
+      tell(`"${newCountry}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
       return; // stay in edit mode so the country can be fixed
     }
     if(isCustomers && [...row.querySelectorAll('.reflist-location-edit-row')].some(r =>
       r.querySelector('.reflist-location-address-input').value.trim() && !r.querySelector('.reflist-location-input').value.trim())){
-      alert('Pick a Location Type for every location that has an address.');
+      tell('Pick a Location Type for every location that has an address.');
       return; // stay in edit mode -- saving would drop that address
     }
     const profile = isCustomers ? readCompanyProfile(row) : null;
     const newCode = isProductTypes ? productTypeCode(newVal) : undefined;
     if(isProductTypes && metaLists.productTypes.some(x => x.id !== id && (x.code || '') === newCode)){
-      alert(`The first 3 letters of "${newVal}" give the code "${newCode}", which is already used by another product type. Please use a different name.`);
+      tell(`The first 3 letters of "${newVal}" give the code "${newCode}", which is already used by another product type. Please use a different name.`);
       return; // stay in edit mode so the name can be fixed
     }
     const extra = isCustomers ? { country: newCountry, abbr: newAbbr, image: refListEditingCustomerImage, locations: newLocations, locationAddresses: newLocationAddrs, ...companyProfileExtra(item, profile) } : (isProductTypes ? { code: newCode } : (isContacts ? newContact : (isCookingMethods ? { steps: newSteps, note: newNote } : (isEvaluationCriteria ? { subs: newSubs } : {}))));
@@ -994,7 +994,7 @@ export function renderRefListItems(){
       refListEditingId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false; renderRefListItems(); return;
     }
     if(!renameMetaListItem(refListActiveTab, id, newVal, extra)){
-      alert(`"${newVal}" is already in this list.`);
+      tell(`"${newVal}" is already in this list.`);
       return; // stay in edit mode so the name can be fixed
     }
     refListEditingId = null;

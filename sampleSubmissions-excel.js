@@ -8,6 +8,7 @@
 // submission the way Comment/Improvement text summaries do elsewhere.
 import { datedFileName } from './file-names.js';
 import { sampleProductName, sampleIdFor, linkedProduct, sampleSpec, moneyNumber, fullPersonName } from './sampleSubmissions-data.js';
+import { tell } from './dialogs.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -122,7 +123,7 @@ function personDateText(name, date){
 
 export async function exportSampleSubmissionsToExcel(submissions){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const wb = new window.ExcelJS.Workbook();
@@ -427,7 +428,7 @@ export async function buildSubmissionExcel(s){
 export async function exportSubmissionToExcel(s){
   const built = await buildSubmissionExcel(s);
   if(!built){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const url = URL.createObjectURL(built.blob);

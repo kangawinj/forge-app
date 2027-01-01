@@ -9,6 +9,7 @@ import {
 import {
   setDoc, doc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { tell } from './dialogs.js';
 
 export const TRIAL_MAX_PRODUCTS = 6;
 
@@ -391,7 +392,7 @@ export function wireTrialTranslateButton(wrapEl){
       textarea.dispatchEvent(new Event('change', { bubbles: true }));
     }catch(err){
       console.error('Forge: translation failed', err);
-      alert('Translation failed — the free translation service may be temporarily unavailable. Please try again in a moment.');
+      tell('Translation failed — the free translation service may be temporarily unavailable. Please try again in a moment.');
     }finally{
       btn.classList.remove('loading');
     }

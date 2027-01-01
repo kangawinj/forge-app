@@ -13,6 +13,7 @@
 import { datedFileName } from './file-names.js';
 import { db, uid, currentUser, escapeHtml, isCurrentUserAdmin, logActivityEvent } from './app.js';
 import { collection, doc, getDocs, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { tell } from './dialogs.js';
 
 const TARGETS = [
   { sheet: 'Materials', coll: 'ingredientMaster', entity: 'material', nameOf: d => d.nameEn || d.nameTh || '', needs: d => !!(d.nameEn || d.nameTh) },
@@ -264,14 +265,14 @@ function showReview(plans, missingSheets){
 }
 
 export async function importFromExcelFile(file){
-  if(!isCurrentUserAdmin()){ alert('Importing from Excel is limited to the admin account.'); return; }
-  if(!window.ExcelJS){ alert('Excel is not available right now (ExcelJS failed to load) -- check your connection and try again.'); return; }
+  if(!isCurrentUserAdmin()){ tell('Importing from Excel is limited to the admin account.'); return; }
+  if(!window.ExcelJS){ tell('Excel is not available right now (ExcelJS failed to load) -- check your connection and try again.'); return; }
   let wb;
   try{
     wb = new window.ExcelJS.Workbook();
     await wb.xlsx.load(await file.arrayBuffer());
   }catch(err){
-    alert('That file could not be read as an Excel workbook (.xlsx): ' + (err.message || err));
+    tell('That file could not be read as an Excel workbook (.xlsx): ' + (err.message || err));
     return;
   }
   const plans = [], missing = [];
@@ -284,9 +285,9 @@ export async function importFromExcelFile(file){
     const existing = snap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
     plans.push(planSheet(target, sheet, existing));
   }
-  if(!plans.length){ alert('None of the sheets Forge can import (Materials, Products, Projects) were found in this file. Use the workbook from Export All (Excel + photos).'); return; }
+  if(!plans.length){ tell('None of the sheets Forge can import (Materials, Products, Projects) were found in this file. Use the workbook from Export All (Excel + photos).'); return; }
   const go = await showReview(plans, missing);
   if(!go) return;
   const res = await applyPlans(plans);
-  alert(`Import finished: ${res.updated} record(s) updated, ${res.created} created. The file with the previous values was downloaded (forge-excel-import-undo-...json) -- keep it until you have checked the result.`);
+  tell(`Import finished: ${res.updated} record(s) updated, ${res.created} created. The file with the previous values was downloaded (forge-excel-import-undo-...json) -- keep it until you have checked the result.`);
 }

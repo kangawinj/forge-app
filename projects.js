@@ -48,7 +48,7 @@ export { initMuAttachmentPreviewModal };
 // Circular import back from the Product Log + MU Edit modal split out
 // below -- safe, same pattern proven throughout this session's splits.
 import { openProductLogModal, openMuEditModal, renderProductLog, wireProjectModals } from './projects-mu-modal.js';
-import { askConfirm, askText } from './dialogs.js';
+import { askConfirm, askText, tell } from './dialogs.js';
 
 // Guesses which way to translate an Activities Updates field: Thai
 // detected anywhere in it (same Thai Unicode block test as the password
@@ -96,7 +96,7 @@ export function wireMuTranslateButton(wrapEl){
       textarea.value = `${translated}\n(${original})`;
     }catch(err){
       console.error('Forge: translation failed', err);
-      alert('Translation failed — the free translation service may be temporarily unavailable. Please try again in a moment.');
+      tell('Translation failed — the free translation service may be temporarily unavailable. Please try again in a moment.');
     }finally{
       btn.classList.remove('loading');
     }
@@ -275,7 +275,7 @@ async function importSubmission(){
     });
     logActivityEvent('imported', 'submission', data.name || 'Untitled submission');
   }catch(err){
-    alert('Could not lock this submission as imported: ' + (err.message || err));
+    tell('Could not lock this submission as imported: ' + (err.message || err));
     btn.disabled = false;
     return;
   }
@@ -566,16 +566,16 @@ export function mountProjectsView(){
     btn.disabled = true;
     try{
       const plan = await planProjectCodes(projects);
-      if(!plan.length){ alert('Every project already has a Project Code.'); return; }
+      if(!plan.length){ tell('Every project already has a Project Code.'); return; }
       const list = plan.map(x => `${x.code}   ${x.p.requestDate || '(no request date)'}   ${x.p.name || 'Untitled project'}`).join('\n');
       if(!await askConfirm(`Give these ${plan.length} project(s) a Project Code?\n\n${list}\n\nA code never changes once given.`, { title: 'Assign Project Codes?', ok: 'Assign' })) return;
       const n = await applyProjectCodes(plan);
       logActivityEvent('updated', 'project', `Gave ${n} project(s) a Project Code (PJ-YYMM-NN)`);
       renderProjectsList();
-      alert(`Done: ${n} project(s) now have a Project Code.`);
+      tell(`Done: ${n} project(s) now have a Project Code.`);
     }catch(e){
       console.error('Forge: project codes', e);
-      alert('Could not give the Project Codes: ' + (e.message || e));
+      tell('Could not give the Project Codes: ' + (e.message || e));
     }finally{
       btn.disabled = false;
     }
@@ -699,10 +699,10 @@ function wireExtraImages(scope, state){
       const files = [...e.target.files];
       input.value = '';
       const room = PROJ_EXTRA_MAX - state[key].length;
-      if(files.length > room) alert(room > 0 ? `Only ${room} more picture${room === 1 ? '' : 's'} fit (up to ${PROJ_EXTRA_MAX}); the rest are skipped.` : `Up to ${PROJ_EXTRA_MAX} pictures -- remove one first.`);
+      if(files.length > room) tell(room > 0 ? `Only ${room} more picture${room === 1 ? '' : 's'} fit (up to ${PROJ_EXTRA_MAX}); the rest are skipped.` : `Up to ${PROJ_EXTRA_MAX} pictures -- remove one first.`);
       for(const file of files.slice(0, Math.max(0, room))){
         try{ state[key].push(await resizeImageFile(file, 400)); }
-        catch(err){ alert(err.message || 'Could not read that image file'); }
+        catch(err){ tell(err.message || 'Could not read that image file'); }
       }
       paint();
     });
@@ -714,7 +714,7 @@ function wireExtraImages(scope, state){
 // Undo bar follows.
 function openProjImagePopup(p, key){
   if(!p || p.isUnassignedBucket) return;
-  if(projectEditingId === p.id){ alert('This project is open for editing below -- save or cancel that first.'); return; }
+  if(projectEditingId === p.id){ tell('This project is open for editing below -- save or cancel that first.'); return; }
   if(!mayEdit('project', p.id)) return;
   const label = key === 'ideaImages' ? 'Idea Image' : 'Product Image';
   const name = p.name || 'Untitled project';
@@ -745,10 +745,10 @@ function openProjImagePopup(p, key){
     overlay.querySelector('input[type="file"]').addEventListener('change', async e => {
       const files = [...e.target.files];
       const room = PROJ_EXTRA_MAX - staged.length;
-      if(files.length > room) alert(`Only ${room} more picture${room === 1 ? '' : 's'} fit (up to ${PROJ_EXTRA_MAX}); the rest are skipped.`);
+      if(files.length > room) tell(`Only ${room} more picture${room === 1 ? '' : 's'} fit (up to ${PROJ_EXTRA_MAX}); the rest are skipped.`);
       for(const file of files.slice(0, Math.max(0, room))){
         try{ staged.push(await resizeImageFile(file, 400)); }
-        catch(err){ alert(err.message || 'Could not read that image file'); }
+        catch(err){ tell(err.message || 'Could not read that image file'); }
       }
       paint();
     });
@@ -1175,7 +1175,7 @@ function startProjCellEdit(cell){
   const cfg = PROJ_CELL_EDITORS[field];
   const p = projects.find(x => x.id === cell.dataset.projectId);
   if(!cfg || !p || p.isUnassignedBucket) return;
-  if(projectEditingId === p.id){ alert('This project is open for editing below -- save or cancel that first.'); return; }
+  if(projectEditingId === p.id){ tell('This project is open for editing below -- save or cancel that first.'); return; }
   if(!mayEdit('project', p.id)) return;
   const current = String(p[field] || '');
   let ctl;
@@ -1853,7 +1853,7 @@ function renderNewProjectPanel(){
       imagePreview.style.display = 'block';
       imageRemoveBtn.style.display = 'inline-flex';
     }catch(err){
-      alert(err.message || 'Could not read that image file');
+      tell(err.message || 'Could not read that image file');
     }
   });
   wireExtraImages(document.getElementById('newProjectPanel'), newProjExtra);
@@ -1927,7 +1927,7 @@ function renderNewProjectPanel(){
       referenceImagesEditing.push(await fileToProjRefImage(file));
       renderNewProjectPanel();
     }catch(err){
-      alert(err.message || 'Could not read that image file');
+      tell(err.message || 'Could not read that image file');
     }
   });
   panel.querySelectorAll('[data-role="remove-ref-image"]').forEach(btn => {
@@ -2106,7 +2106,7 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
     if(!isCurrentUserAdmin()) return;
     const next = Math.min(projectsByStatusMonthColumnCount + 1, PROJ_MU_MAX_MONTH_COLUMNS);
     setDoc(doc(appSettingsCol, 'projectsByStatus'), { monthColumnCount: next }, { merge: true })
-      .catch(err => alert('Failed to update: ' + err.message));
+      .catch(err => tell('Failed to update: ' + err.message));
   });
   dashboardContainer.querySelectorAll('[data-role="hide-proj-mu-month"]').forEach(btn => btn.addEventListener('click', async () => {
     if(!isCurrentUserAdmin()) return;
@@ -2115,12 +2115,12 @@ function wireProjectsByStatusCardClicks(dashboardContainer){
 
 This hides it for everyone. No Monthly Update data is deleted -- you can bring it back with "Show removed columns".`, { title: 'Remove column?', ok: 'Remove' })) return;
     setDoc(doc(appSettingsCol, 'projectsByStatus'), { hiddenMonths: [...projectsByStatusHiddenMonths, m] }, { merge: true })
-      .catch(err => alert('Failed to update: ' + err.message));
+      .catch(err => tell('Failed to update: ' + err.message));
   }));
   dashboardContainer.querySelector('[data-role="show-hidden-proj-mu-months"]')?.addEventListener('click', () => {
     if(!isCurrentUserAdmin()) return;
     setDoc(doc(appSettingsCol, 'projectsByStatus'), { hiddenMonths: [] }, { merge: true })
-      .catch(err => alert('Failed to update: ' + err.message));
+      .catch(err => tell('Failed to update: ' + err.message));
   });
   // "See more" -- only shown on a cell whose text is actually clamped
   // (scrollHeight taller than the clamped box), checked after insertion
@@ -3579,7 +3579,7 @@ export function renderProjectsList(){
           projImagePreview.style.display = 'block';
           projImageRemoveBtn.style.display = 'inline-flex';
         }catch(err){
-          alert(err.message || 'Could not read that image file');
+          tell(err.message || 'Could not read that image file');
         }
       });
       projImageRemoveBtn?.addEventListener('click', () => {
@@ -3649,7 +3649,7 @@ export function renderProjectsList(){
           referenceImagesEditing.push(await fileToProjRefImage(file));
           renderProjectsList();
         }catch(err){
-          alert(err.message || 'Could not read that image file');
+          tell(err.message || 'Could not read that image file');
         }
       });
       block.querySelectorAll('[data-role="remove-ref-image"]').forEach(btn => {
@@ -3735,7 +3735,7 @@ export function renderProjectsList(){
         scheduleProjectSave(p);
         logActivityEvent('updated', 'project', p.name || 'Untitled project', diffMainFields(projectEditSnapshotBefore, p, PROJECT_DIFF_FIELDS));
         if(newMuFromSave) logMuAddedEvent(p, newMuFromSave);
-        if(!autoCreateOk) alert('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
+        if(!autoCreateOk) tell('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
         projectEditSnapshotBefore = null;
         renderProjectsList();
       });
@@ -3793,7 +3793,7 @@ export function renderProjectsList(){
       block.querySelector('[data-role="add-monthly-update"]')?.addEventListener('click', () => {
         const newMu = captureMonthlyUpdateDraft(p, block);
         if(!newMu){
-          alert('Please pick a date and fill in at least one of What / Action Taken / Next Action.');
+          tell('Please pick a date and fill in at least one of What / Action Taken / Next Action.');
           return;
         }
         const autoCreateOk = maybeAutoCreateNextPlan(p, newMu);
@@ -3801,7 +3801,7 @@ export function renderProjectsList(){
         scheduleProjectSave(p);
         logMuAddedEvent(p, newMu);
         renderProjectsList();
-        if(!autoCreateOk) alert('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
+        if(!autoCreateOk) tell('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
       });
 
       block.querySelectorAll('[data-role="delete-monthly-update"]').forEach(btn => {
@@ -3849,7 +3849,7 @@ export function renderProjectsList(){
         const linkedRecipeId = entry.querySelector('.proj-mu-edit-recipe')?.value || '';
         const completedDate = resolveMuCompletedDate(actionTaken, entry.querySelector('.proj-mu-edit-completed-date')?.value || '', new Date().toISOString().slice(0, 10));
         if(!date || (!plan && !actionTaken && !nextAction)){
-          alert('Please pick a date and fill in at least one of What / Action Taken / Next Action.');
+          tell('Please pick a date and fill in at least one of What / Action Taken / Next Action.');
           return;
         }
         mu.date = date;
@@ -3879,7 +3879,7 @@ export function renderProjectsList(){
         scheduleProjectSave(p);
         logActivityEvent('updated', 'project', p.name || 'Untitled project', muChanges);
         renderProjectsList();
-        if(!autoCreateOk) alert('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
+        if(!autoCreateOk) tell('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
       });
       block.querySelector('[data-role="cancel-monthly-update-edit"]')?.addEventListener('click', () => {
         monthlyUpdateEditingId = null;
@@ -4019,7 +4019,7 @@ export function renderProjectsList(){
           const langs = readMonthlyLangs(section, 'proj-mu-summary-draft');
           const text = composeMonthlyText(langs);
           if(!/^\d{4}-\d{2}$/.test(month) || !text){
-            alert('Please pick a month and type an update (in at least one language).');
+            tell('Please pick a month and type an update (in at least one language).');
             return;
           }
           const ms = blankMonthlySummary(month, text, langs);
@@ -4119,7 +4119,7 @@ export function renderProjectsList(){
       // "quick add" bucket until getOrCreateUnassignedProject re-creates
       // a fresh, empty one on next use.
       if(p.isUnassignedBucket) return;
-      if(!canDeleteRecord(p)){ alert(deleteNotAllowedMessage('project', p)); return; }
+      if(!canDeleteRecord(p)){ tell(deleteNotAllowedMessage('project', p)); return; }
       if(!await askConfirm(`Delete project "${p.name || 'Untitled project'}"? This removes all its products and progress logs. This cannot be undone.`, { title: 'Delete project?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',
@@ -4655,7 +4655,7 @@ async function saveProjMuQuickEdit(){
   if(!p) { closeProjMuQuickEdit(); return; }
   const month = document.getElementById('projMuQuickEditMonthInput').value;
   if(!/^\d{4}-\d{2}$/.test(month)){
-    alert('Please pick a valid month.');
+    tell('Please pick a valid month.');
     return;
   }
   const langs = readMonthlyLangs(document.getElementById('projMuQuickEditLangs'), 'proj-mu-quick');
@@ -4743,8 +4743,8 @@ async function askLocalOneDriveRoot(suggest){
   const v = await askText(`Paste the path of your OneDrive folder on this computer.\n\nIn File Explorer, right-click the "OneDrive - ..." folder, choose Copy as path, and paste it here. It looks like:\nC:\\Users\\you\\OneDrive - Maruha Holdings (Thailand)\n\n(Asked once on this computer.)`, localOneDriveRoot() || suggest || '', { title: 'OneDrive folder on this computer', ok: 'Save' });
   if(v === null) return false;
   const root = v.trim().replace(/^"+|"+$/g, '').replace(/[\\/]+$/, '');
-  if(!/^[A-Za-z]:\\/.test(root)){ alert('That is not a folder path. It must start with a drive letter, like C:\\'); return false; }
-  try{ localStorage.setItem(LOCAL_ONEDRIVE_KEY, root); }catch(e){ alert('This browser does not allow saving it.'); return false; }
+  if(!/^[A-Za-z]:\\/.test(root)){ tell('That is not a folder path. It must start with a drive letter, like C:\\'); return false; }
+  try{ localStorage.setItem(LOCAL_ONEDRIVE_KEY, root); }catch(e){ tell('This browser does not allow saving it.'); return false; }
   return true;
 }
 // The part of a OneDrive web link below the library root ("Documents"), e.g. 00_R&D Sharing\...\Project X -- the same place on this PC
@@ -4781,7 +4781,7 @@ async function openProjectFolder(p){
     const v = await askText(`Paste the OneDrive folder link of "${p.name || 'this project'}".\n\nOpen the folder in OneDrive on the web and copy the address from the browser's address bar (or use Share > Copy link).`, '', { title: 'Project folder link', ok: 'Save' });
     if(v === null) return;
     target = projectFolderTarget(v);
-    if(!target){ alert('That is not a web link. It must start with https://'); return; }
+    if(!target){ tell('That is not a web link. It must start with https://'); return; }
     const latest = projects.find(i => i.id === p.id) || p;   // it may have changed while the pop-up was open
     const before = latest.folderUrl || '';
     latest.folderUrl = v.trim().replace(/^"+|"+$/g, '');

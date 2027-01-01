@@ -19,6 +19,7 @@ import {
   wireWhereLocationPicker, maybeAutoCreateNextPlan, addProductLogEntry,
   muEditSnapshotBefore, setMuEditSnapshotBefore
 } from './projects.js';
+import { tell } from './dialogs.js';
 
 /* ---------- Product progress log modal ---------- */
 let productLogContext = null; // { projectId, productId }
@@ -189,7 +190,7 @@ export function saveMuEditModal(){
   const linkedRecipeId = document.getElementById('muEditModalRecipe').value;
   const completedDate = resolveMuCompletedDate(actionTaken, document.getElementById('muEditModalCompletedDate').value, new Date().toISOString().slice(0, 10));
   if(!date || (!plan && !actionTaken && !nextAction)){
-    alert('Please pick a date and fill in at least one of What / Action Taken / Next Action.');
+    tell('Please pick a date and fill in at least one of What / Action Taken / Next Action.');
     return;
   }
   const { p, mu } = target;
@@ -219,7 +220,7 @@ export function saveMuEditModal(){
   muEditModalAttachments = [];
   closeMuEditModal();
   renderProjectsList();
-  if(!autoCreateOk) alert('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
+  if(!autoCreateOk) tell('"Create as Plan automatically" was checked, but no follow-up Plan was created — Next Action Activity and its due date ("When") must both be filled in first.');
 }
 
 // Button wiring for both dialogs above -- was previously inlined in core
@@ -281,7 +282,7 @@ export function wireProjectModals(){
       try{
         muEditModalAttachments.push(await fileToMuAttachment(file));
       }catch(err){
-        alert(err.message || 'Could not attach that file.');
+        tell(err.message || 'Could not attach that file.');
       }
     }
     redrawMuEditModalAttachments();

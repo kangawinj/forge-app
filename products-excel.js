@@ -1,5 +1,6 @@
 import { datedFileName } from './file-names.js';
 import { compositionSummaryText } from './products.js';
+import { tell } from './dialogs.js';
 // Products -> Export Excel. Same flat-row ExcelJS pattern as
 // materials-excel.js (see that file's own comment on why this stays its
 // own copy of the XL_COLORS/border helpers rather than importing them).
@@ -51,7 +52,7 @@ const COLUMNS = [
 
 export async function exportProductsToExcel(productList){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const wb = new window.ExcelJS.Workbook();

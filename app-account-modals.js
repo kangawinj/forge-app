@@ -13,6 +13,7 @@ import {
 import {
   EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { tell } from './dialogs.js';
 
 /* ---------- Manage Users (admin-only) ----------
    Visible only to ADMIN_EMAIL (see renderApp's btnOpenUserAdmin toggle).
@@ -91,21 +92,21 @@ function renderUserAdminLists(){
     cb.addEventListener('change', () => {
       const checked = cb.checked;
       setDoc(doc(userApprovalsCol, cb.dataset.uid), { permissions: { [cb.dataset.module]: checked } }, { merge: true })
-        .catch(err => { alert('Failed to update: ' + err.message); cb.checked = !checked; });
+        .catch(err => { tell('Failed to update: ' + err.message); cb.checked = !checked; });
     });
   });
   document.querySelectorAll('#userAdminModalOverlay [data-role="toggle-bd-pricing"]').forEach(cb => {
     cb.addEventListener('change', () => {
       const checked = cb.checked;
       setDoc(doc(userApprovalsCol, cb.dataset.uid), { bdPricingAccess: checked }, { merge: true })
-        .catch(err => { alert('Failed to update: ' + err.message); cb.checked = !checked; });
+        .catch(err => { tell('Failed to update: ' + err.message); cb.checked = !checked; });
     });
   });
   document.querySelectorAll('#userAdminModalOverlay [data-role="toggle-see-all-projects"]').forEach(cb => {
     cb.addEventListener('change', () => {
       const checked = cb.checked;
       setDoc(doc(userApprovalsCol, cb.dataset.uid), { canSeeAllProjects: checked }, { merge: true })
-        .catch(err => { alert('Failed to update: ' + err.message); cb.checked = !checked; });
+        .catch(err => { tell('Failed to update: ' + err.message); cb.checked = !checked; });
     });
   });
   document.querySelectorAll('#userAdminModalOverlay [data-role="reset-email"]').forEach(btn => {
@@ -116,7 +117,7 @@ function renderUserAdminLists(){
       btn.disabled = true;
       sendPasswordResetEmail(auth, email)
         .then(() => { btn.textContent = 'Sent!'; setTimeout(() => { btn.textContent = originalLabel; btn.disabled = false; }, 2500); })
-        .catch(err => { alert(authErrorMessage(err)); btn.textContent = originalLabel; btn.disabled = false; });
+        .catch(err => { tell(authErrorMessage(err)); btn.textContent = originalLabel; btn.disabled = false; });
     });
   });
 }
@@ -126,7 +127,7 @@ function decideUserApproval(uidToDecide, status){
     status,
     decidedBy: currentUser?.email || '',
     decidedAt: Date.now()
-  }, { merge: true }).catch(err => alert('Failed to update: ' + err.message));
+  }, { merge: true }).catch(err => tell('Failed to update: ' + err.message));
 }
 export function initUserAdminPanel(){
   document.getElementById('btnOpenUserAdmin').addEventListener('click', () => {

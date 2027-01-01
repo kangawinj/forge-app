@@ -16,7 +16,7 @@ import { exportProductsToExcel } from './products-excel.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
 import { renderRecipeLinkForm, linkedRecipeId, linkStatus, recipeLinkPanelHtml, acknowledgeRecipe, completeLinkRows, refreshAdjustedNote, allergenStatus, allergenCheckHtml, withRecipeAllergens, listedAllergens } from './products-recipe-link.js';
 import { openLabelText } from './products-label.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 export let productList = [];
 let unsubscribeProducts = null;
@@ -219,11 +219,11 @@ async function renameOldProductCodes(){
       await batch.commit();
     }
     logActivityEvent('updated', 'product', `Changed ${plan.length} product code(s) from PD to PL26`);
-    alert(`Done: ${plan.length} product code(s) changed.`);
+    tell(`Done: ${plan.length} product code(s) changed.`);
   }catch(e){
     console.error('Forge: product code change failed', e);
     showCloudError(e);
-    alert('Could not change the codes: ' + e.message);
+    tell('Could not change the codes: ' + e.message);
   }
 }
 

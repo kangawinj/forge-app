@@ -6,6 +6,7 @@
 // lay out with rich text.
 import { datedFileName } from './file-names.js';
 import { formatMoq } from './app.js';
+import { tell } from './dialogs.js';
 
 function xlArgb(hex){
   return 'FF' + hex.replace('#','').toUpperCase();
@@ -59,7 +60,7 @@ function subIngredientsText(subIngredients){
 
 export async function exportMaterialsToExcel(ingredientMaster){
   if(!window.ExcelJS){
-    alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
+    tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.');
     return;
   }
   const wb = new window.ExcelJS.Workbook();

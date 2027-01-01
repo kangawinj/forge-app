@@ -18,6 +18,7 @@ import { migrateRecipe, recomputeFromWeights } from './recipes-data.js';
 import { ingredientMaster } from './materials.js';
 import { projects, renderProjectsList } from './projects.js';
 import { trials, renderTrialsList } from './trials.js';
+import { tell } from './dialogs.js';
 
 export function exportAll(){
   const payload = {
@@ -135,9 +136,9 @@ export function importFromFile(file){
       if(mainFeatureView === 'trials') renderTrialsList();
       renderSidebar();
       renderMain();
-      alert(`Import successful: ${importedRecipes.length} recipe(s), added ${addedMaterials} new ingredient(s) to the library (duplicates skipped), ${importedProjects.length} project(s), ${importedTrials.length} test result(s)`);
+      tell(`Import successful: ${importedRecipes.length} recipe(s), added ${addedMaterials} new ingredient(s) to the library (duplicates skipped), ${importedProjects.length} project(s), ${importedTrials.length} test result(s)`);
     }catch(err){
-      alert('Could not read file: ' + err.message);
+      tell('Could not read file: ' + err.message);
     }
   };
   reader.readAsText(file);

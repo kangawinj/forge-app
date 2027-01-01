@@ -1140,4 +1140,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.0.1106", date: "2026-12-28", note: "Ingredients on a phone: the list shows photo, code and names only, like Products." },
   { version: "3.0.1107", date: "2026-12-28", note: "Ingredient Library: double-click a row to edit it." },
   { version: "3.1.0", date: "2026-12-28", note: "Ingredient Library: a Filters panel like the Products page (vendor, manufacturer, brand, allergen, used by, missing info)." },
+  { version: "3.2.0", date: "2026-12-28", note: "Products linked to a recipe take its allergens from the Ingredient Library, and warn when one is not listed or cannot be checked." },
 ];

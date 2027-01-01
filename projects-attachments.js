@@ -8,7 +8,7 @@ import { scheduleProjectSave, migrateMonthlyUpdate } from './projects-data.js';
 // own comment on this same pattern (all cross-calls below happen inside
 // event handlers, never at module-evaluation time).
 import { renderProjectsList } from './projects.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 // Activities Updates attachments — same "no Firebase Storage, base64 in the
 // Firestore document" approach as every photo elsewhere in Forge. Images go
@@ -152,7 +152,7 @@ export function wireProjectDocSlots(block, p){
         scheduleProjectSave(p);
         renderProjectsList();
       }catch(err){
-        alert(err.message || 'Could not attach that file.');
+        tell(err.message || 'Could not attach that file.');
       }
     });
   });
@@ -248,18 +248,18 @@ export function wireMuAttachmentEditor(container, draftArrayGetter, onChange, ma
     const arr = draftArrayGetter();
     const remaining = maxCount - arr.length;
     if(remaining <= 0){
-      alert(`You can attach up to ${maxCount} here.`);
+      tell(`You can attach up to ${maxCount} here.`);
       return;
     }
     const toAdd = files.slice(0, remaining);
     if(files.length > toAdd.length){
-      alert(`Only added ${toAdd.length} of ${files.length} -- up to ${maxCount} allowed.`);
+      tell(`Only added ${toAdd.length} of ${files.length} -- up to ${maxCount} allowed.`);
     }
     for(const file of toAdd){
       try{
         arr.push(await fileToMuAttachment(file));
       }catch(err){
-        alert(err.message || 'Could not attach that file.');
+        tell(err.message || 'Could not attach that file.');
       }
     }
     redraw();

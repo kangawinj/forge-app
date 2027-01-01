@@ -11,7 +11,7 @@ import { openRecipeFromDashboard } from './app-dashboard.js';
 import { dataGapCardHtml } from './data-check.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { submissions, showSubmission } from './sampleSubmissions.js';
-import { askConfirm } from './dialogs.js';
+import { askConfirm, tell } from './dialogs.js';
 
 export const FOLLOW_UP_AFTER_DAYS = 7;     // remind once this many days have passed since the samples were presented
 export const FOLLOW_UP_MAX_DAYS = 180;     // older than this is history, not a reminder
@@ -175,7 +175,7 @@ document.addEventListener('click', async e => {
     s.followUpDoneAt = Date.now();
     s.followUpDoneBy = currentUser?.email || '';
     setDoc(doc(sampleSubmissionsCol, s.id), { followUpDoneAt: s.followUpDoneAt, followUpDoneBy: s.followUpDoneBy }, { merge: true })
-      .catch(err => alert('Could not save: ' + err.message));
+      .catch(err => tell('Could not save: ' + err.message));
     refreshHomeAlerts();
     return;
   }

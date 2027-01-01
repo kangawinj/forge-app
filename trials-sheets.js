@@ -8,7 +8,7 @@ import { datedFileName } from './file-names.js';
 import { currentUser, uid, escapeHtml, icon, formatActivityDateTime, requestAuthConfirm } from './app.js';
 import { scheduleTrialSave } from './trials-data.js';
 import { recalc, shiftFormula, insertRefs, deleteRefs } from './sheet-formulas.js';
-import { askConfirm, askText } from './dialogs.js';
+import { askConfirm, askText, tell } from './dialogs.js';
 
 const MAX_ROWS = 500;
 const MAX_COLS = 40;
@@ -793,7 +793,7 @@ function wireSheetEditor(card, t, f, rerender){
   // ---- formatting the selected cells ----
   const mutateSel = fn => {
     const s = sheetEdit.sel;
-    if(!s){ alert('Select a cell (or drag over several cells) first.'); return; }
+    if(!s){ tell('Select a cell (or drag over several cells) first.'); return; }
     pushUndo();
     for(let r = s.r1; r <= s.r2; r++) for(let c = s.c1; c <= s.c2; c++){
       const k = keyOf(r, c), st = { ...(draft.styles[k] || {}) };
@@ -820,7 +820,7 @@ function wireSheetEditor(card, t, f, rerender){
   };
   const doMerge = () => {
     const s = sheetEdit.sel;
-    if(!s || (s.r1 === s.r2 && s.c1 === s.c2)){ alert('Select two or more cells to merge.'); return; }
+    if(!s || (s.r1 === s.r2 && s.c1 === s.c2)){ tell('Select two or more cells to merge.'); return; }
     pushUndo();
     draft.merges = draft.merges.filter(m => !(m.r1 >= s.r1 && m.r2 <= s.r2 && m.c1 >= s.c1 && m.c2 <= s.c2));
     draft.merges.push({ r1: s.r1, c1: s.c1, r2: s.r2, c2: s.c2 });
@@ -837,7 +837,7 @@ function wireSheetEditor(card, t, f, rerender){
     const s = sheetEdit.sel;
     if(!s) return;
     const next = draft.merges.filter(m => !(m.r1 <= s.r2 && m.r2 >= s.r1 && m.c1 <= s.c2 && m.c2 >= s.c1));
-    if(next.length === draft.merges.length){ alert('The selected cells are not merged.'); return; }
+    if(next.length === draft.merges.length){ tell('The selected cells are not merged.'); return; }
     pushUndo();
     draft.merges = next;
     redraw();
@@ -1041,12 +1041,12 @@ function wireSheetEditor(card, t, f, rerender){
     const s = sheetEdit.sel;
     if(op === 'fill-down'){ fillDown(); return; }
     if(op === 'fill-right'){ fillRight(); return; }
-    if(!s){ alert('Select a cell first.'); return; }
+    if(!s){ tell('Select a cell first.'); return; }
     const axis = op.startsWith('row') ? 'r' : 'c';
     const from = axis === 'r' ? s.r1 : s.c1, to = axis === 'r' ? s.r2 : s.c2, n = to - from + 1;
     const total = axis === 'r' ? draft.rows.length : draft.colw.length;
     if(op.endsWith('del')){
-      if(n >= total){ alert(`A sheet needs at least one ${axis === 'r' ? 'row' : 'column'}.`); return; }
+      if(n >= total){ tell(`A sheet needs at least one ${axis === 'r' ? 'row' : 'column'}.`); return; }
       if(!await askConfirm(`Delete ${n} ${axis === 'r' ? 'row' : 'column'}${n > 1 ? 's' : ''} with everything in ${n > 1 ? 'them' : 'it'}? (Undo brings ${n > 1 ? 'them' : 'it'} back until you press Save table.)`, { title: `Delete ${axis === 'r' ? 'row' : 'column'}${n > 1 ? 's' : ''}?`, ok: 'Delete', danger: true })) return;
       if(!card.isConnected){ rerender(); return; }   // the page was redrawn while the pop-up was open
       pushUndo();
@@ -1058,7 +1058,7 @@ function wireSheetEditor(card, t, f, rerender){
       return;
     }
     const before = op.endsWith('above') || op.endsWith('left');
-    if(total + n > (axis === 'r' ? MAX_ROWS : MAX_COLS)){ alert(`A sheet can have up to ${axis === 'r' ? MAX_ROWS + ' rows' : MAX_COLS + ' columns'}.`); return; }
+    if(total + n > (axis === 'r' ? MAX_ROWS : MAX_COLS)){ tell(`A sheet can have up to ${axis === 'r' ? MAX_ROWS + ' rows' : MAX_COLS + ' columns'}.`); return; }
     const at = before ? from : to + 1;
     pushUndo();
     insertLines(draft, axis, at, n);
@@ -1077,13 +1077,13 @@ function wireSheetEditor(card, t, f, rerender){
   };
   const doSort = desc => {
     let s = sheetEdit.sel;
-    if(!s){ alert('Select the cells to sort first.'); return; }
+    if(!s){ tell('Select the cells to sort first.'); return; }
     let { r1, r2, c1, c2 } = s, col = s.c1;
     const fl = draft.filter;
     if(r1 === r2 && c1 === c2 && fl && c1 >= fl.c1 && c1 <= fl.c2){ r1 = fl.r + 1; r2 = draft.rows.length - 1; c1 = fl.c1; c2 = fl.c2; col = s.c1; }   // one cell inside a filtered table: sort the whole table by that column
-    if(r1 === r2){ alert('Select several rows to sort (the data rows, without the heading row), or turn on Filter and click a cell in the column to sort by.'); return; }
-    if(draft.merges.some(m => m.r1 <= r2 && m.r2 >= r1 && m.c1 <= c2 && m.c2 >= c1)){ alert('Cells in this range are merged: split them first, then sort.'); return; }
-    if(Object.keys(draft.fx || {}).some(k => { const [r, c] = k.split(',').map(Number); return r >= r1 && r <= r2 && c >= c1 && c <= c2; })){ alert('This range contains formulas, which cannot be sorted. Type the values in first.'); return; }
+    if(r1 === r2){ tell('Select several rows to sort (the data rows, without the heading row), or turn on Filter and click a cell in the column to sort by.'); return; }
+    if(draft.merges.some(m => m.r1 <= r2 && m.r2 >= r1 && m.c1 <= c2 && m.c2 >= c1)){ tell('Cells in this range are merged: split them first, then sort.'); return; }
+    if(Object.keys(draft.fx || {}).some(k => { const [r, c] = k.split(',').map(Number); return r >= r1 && r <= r2 && c >= c1 && c <= c2; })){ tell('This range contains formulas, which cannot be sorted. Type the values in first.'); return; }
     const order = [];
     for(let r = r1; r <= r2; r++) order.push(r);
     order.sort((a, b) => {
@@ -1106,7 +1106,7 @@ function wireSheetEditor(card, t, f, rerender){
     if(op === 'sort-az') doSort(false);
     else if(op === 'sort-za') doSort(true);
     else if(op === 'filter-on'){
-      if(!s){ alert('Click a cell in the heading row of the table first (or select the heading cells).'); return; }
+      if(!s){ tell('Click a cell in the heading row of the table first (or select the heading cells).'); return; }
       pushUndo();
       const single = s.r1 === s.r2 && s.c1 === s.c2;
       draft.filter = { r: s.r1, c1: single ? 0 : s.c1, c2: single ? draft.colw.length - 1 : s.c2, cols: {} };
@@ -1165,13 +1165,13 @@ function wireSheetEditor(card, t, f, rerender){
   paintSel();
   // rows / columns
   card.querySelector('[data-role="sheet-add-row"]')?.addEventListener('click', () => {
-    if(draft.rows.length >= MAX_ROWS){ alert(`A sheet can have up to ${MAX_ROWS} rows.`); return; }
+    if(draft.rows.length >= MAX_ROWS){ tell(`A sheet can have up to ${MAX_ROWS} rows.`); return; }
     pushUndo();
     draft.rows.push({ c: Array(draft.colw.length).fill('') });
     redraw();
   });
   card.querySelector('[data-role="sheet-add-col"]')?.addEventListener('click', () => {
-    if(draft.colw.length >= MAX_COLS){ alert(`A sheet can have up to ${MAX_COLS} columns.`); return; }
+    if(draft.colw.length >= MAX_COLS){ tell(`A sheet can have up to ${MAX_COLS} columns.`); return; }
     pushUndo();
     draft.rows.forEach(r => r.c.push(''));
     draft.colw.push(13);
@@ -1186,9 +1186,9 @@ function wireSheetEditor(card, t, f, rerender){
     input.addEventListener('change', async () => {
       const file = input.files[0];
       if(!file) return;
-      if(draft.images.length >= MAX_IMAGES){ alert(`A file can keep up to ${MAX_IMAGES} pictures.`); return; }
+      if(draft.images.length >= MAX_IMAGES){ tell(`A file can keep up to ${MAX_IMAGES} pictures.`); return; }
       const shrunk = await shrinkImage(await file.arrayBuffer(), (file.type.split('/')[1] || '').toLowerCase(), 480, 0.7);
-      if(!shrunk){ alert('Could not read that picture (use PNG, JPG, GIF or WebP).'); return; }
+      if(!shrunk){ tell('Could not read that picture (use PNG, JPG, GIF or WebP).'); return; }
       const k = 120 / Math.max(shrunk.w, shrunk.h);
       pushUndo();
       draft.images.push({ r, c, x: 0, y: 0, w: Math.round(shrunk.w * k), h: Math.round(shrunk.h * k), src: shrunk.src, cp: 1 });
@@ -1256,11 +1256,11 @@ function wireSheetEditor(card, t, f, rerender){
     recalc(draft, fmtNumber);
     const next = { ...f, sheets: f.sheets.map((s, i) => i === sheetEdit.sheetIndex ? draft : s) };
     const size = JSON.stringify(next).length;
-    if(size > MAX_FILE_JSON){ alert(`This table is now too large to keep inside the evaluation (${Math.round(size / 1000)} KB; the limit is ${MAX_FILE_JSON / 1000} KB). Remove some pictures or rows and save again.`); return; }
-    if(JSON.stringify(t).length - JSON.stringify(f).length + size > MAX_TRIAL_JSON){ alert('This evaluation is already close to the size limit (photos take most of it), so these changes cannot be saved.'); return; }
+    if(size > MAX_FILE_JSON){ tell(`This table is now too large to keep inside the evaluation (${Math.round(size / 1000)} KB; the limit is ${MAX_FILE_JSON / 1000} KB). Remove some pictures or rows and save again.`); return; }
+    if(JSON.stringify(t).length - JSON.stringify(f).length + size > MAX_TRIAL_JSON){ tell('This evaluation is already close to the size limit (photos take most of it), so these changes cannot be saved.'); return; }
     const before = t.excelFiles;
     t.excelFiles = before.map(x => x.id === f.id ? next : x);
-    try{ scheduleTrialSave(t); }catch(err){ t.excelFiles = before; alert('Could not save: ' + (err.message || err)); return; }
+    try{ scheduleTrialSave(t); }catch(err){ t.excelFiles = before; tell('Could not save: ' + (err.message || err)); return; }
     sheetEdit = null;
     rerender();
   });
@@ -1281,10 +1281,10 @@ export function wireTrialSheets(block, t, isEditing, rerender){
     const file = e.target.files[0];
     e.target.value = '';
     if(!file) return;
-    if(!/\.xlsx$/i.test(file.name)){ alert('Please choose an .xlsx file (open an older .xls in Excel and Save As .xlsx first).'); return; }
+    if(!/\.xlsx$/i.test(file.name)){ tell('Please choose an .xlsx file (open an older .xls in Excel and Save As .xlsx first).'); return; }
     try{
       let { sheets, skipped } = await parseWorkbook(file);
-      if(!sheets.length){ alert('That file has no cells with data to show.'); return; }
+      if(!sheets.length){ tell('That file has no cells with data to show.'); return; }
       let entry = { id: uid(), name: file.name, importedBy: currentUser?.email || '', importedAt: Date.now(), sheets };
       let size = JSON.stringify(entry).length;
       if(size > MAX_FILE_JSON && sheets.some(s => s.images?.length)){
@@ -1293,16 +1293,16 @@ export function wireTrialSheets(block, t, isEditing, rerender){
         entry = { ...entry, sheets };
         size = JSON.stringify(entry).length;
       }
-      if(size > MAX_FILE_JSON){ alert(`That file is too large to keep inside the evaluation (${Math.round(size / 1000)} KB; the limit is ${MAX_FILE_JSON / 1000} KB). Remove unused rows/sheets and try again.`); return; }
-      if(JSON.stringify(t).length + size > MAX_TRIAL_JSON){ alert('This evaluation is already close to the size limit (photos take most of it), so the file cannot be added.'); return; }
+      if(size > MAX_FILE_JSON){ tell(`That file is too large to keep inside the evaluation (${Math.round(size / 1000)} KB; the limit is ${MAX_FILE_JSON / 1000} KB). Remove unused rows/sheets and try again.`); return; }
+      if(JSON.stringify(t).length + size > MAX_TRIAL_JSON){ tell('This evaluation is already close to the size limit (photos take most of it), so the file cannot be added.'); return; }
       const before = t.excelFiles;
       t.excelFiles = [...(Array.isArray(before) ? before : []), entry];
       try{ scheduleTrialSave(t); }catch(err){ t.excelFiles = before; throw err; }
       rerender();
-      if(skipped) alert(`${skipped} picture${skipped > 1 ? 's' : ''} could not be kept (unsupported picture type, or more than ${MAX_IMAGES} pictures in the file). Everything else was added.`);
+      if(skipped) tell(`${skipped} picture${skipped > 1 ? 's' : ''} could not be kept (unsupported picture type, or more than ${MAX_IMAGES} pictures in the file). Everything else was added.`);
     }catch(err){
       console.error('Forge: Excel import failed', err);
-      alert('Could not read that Excel file: ' + (err.message || err));
+      tell('Could not read that Excel file: ' + (err.message || err));
     }
   });
   block.querySelectorAll('.tsheet-card').forEach(card => {
@@ -1316,23 +1316,23 @@ export function wireTrialSheets(block, t, isEditing, rerender){
     // ---- several sheets in a file: add, rename, move, delete (only while the evaluation itself is being edited) ----
     const curIdx = () => Math.min(activeSheet.get(f.id) || 0, f.sheets.length - 1);
     const saveSheets = (apply, undoIt) => {
-      try{ apply(); scheduleTrialSave(t); }catch(err){ undoIt(); alert('Could not save: ' + (err.message || err)); return false; }
+      try{ apply(); scheduleTrialSave(t); }catch(err){ undoIt(); tell('Could not save: ' + (err.message || err)); return false; }
       return true;
     };
     card.querySelector('[data-role="sheet-add"]')?.addEventListener('click', () => {
-      if(f.sheets.length >= 12){ alert('A file can have up to 12 sheets.'); return; }
+      if(f.sheets.length >= 12){ tell('A file can have up to 12 sheets.'); return; }
       let n = f.sheets.length + 1, name = 'Sheet' + n;
       while(f.sheets.some(s => s.name.toLowerCase() === name.toLowerCase())) name = 'Sheet' + (++n);
       const before = f.sheets;
-      if(JSON.stringify(t).length + 4000 > MAX_TRIAL_JSON){ alert('This evaluation is already close to the size limit, so a sheet cannot be added.'); return; }
+      if(JSON.stringify(t).length + 4000 > MAX_TRIAL_JSON){ tell('This evaluation is already close to the size limit, so a sheet cannot be added.'); return; }
       if(saveSheets(() => { f.sheets = [...before, newSheet(name)]; activeSheet.set(f.id, f.sheets.length - 1); }, () => { f.sheets = before; })) rerender();
     });
     card.querySelector('[data-role="sheet-rename"]')?.addEventListener('click', async () => {
       const i = curIdx(), old = f.sheets[i].name;
       const name = safeSheetName(await askText('Sheet name:', old, { title: 'Rename sheet', ok: 'Rename' }));
       if(!name || name === old) return;
-      if(!card.isConnected){ alert('This evaluation changed while you were typing. Please rename the sheet again.'); rerender(); return; }
-      if(f.sheets.some((s, k) => k !== i && s.name.toLowerCase() === name.toLowerCase())){ alert('Another sheet already has that name.'); return; }
+      if(!card.isConnected){ tell('This evaluation changed while you were typing. Please rename the sheet again.'); rerender(); return; }
+      if(f.sheets.some((s, k) => k !== i && s.name.toLowerCase() === name.toLowerCase())){ tell('Another sheet already has that name.'); return; }
       if(saveSheets(() => { f.sheets[i].name = name; }, () => { f.sheets[i].name = old; })) rerender();
     });
     const move = d => {
@@ -1463,7 +1463,7 @@ export function addAttachedSheets(wb, f, used = new Set(), prefix = ''){
 }
 
 export async function exportSheetsFile(f){
-  if(!window.ExcelJS){ alert('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.'); return; }
+  if(!window.ExcelJS){ tell('Excel export isn\'t available right now (ExcelJS failed to load) -- check your connection and try again.'); return; }
   const wb = new window.ExcelJS.Workbook();
   wb.creator = 'Forge';
   wb.created = new Date();
