@@ -8591,3 +8591,10 @@ body.preview-print-mode .update-notice{display:none !important;}
 @media screen{ :root{ --w-bold:600; --w-heavy:600; --fs-small:11px; --caps:none; --caps-track:0; } }
 .cloud-error-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;cursor:pointer;}
 
+/* Easier targets and keyboard use: popups, calendar days, small buttons. */
+.modal:focus{outline:none;}
+:where(button.cal-cell-date){display:block;border:0;background:none;padding:0;margin:0;font:inherit;text-align:left;cursor:pointer;}
+.icon-btn{min-width:24px;min-height:24px;}
+#calPrevPeriod,#calNextPeriod{min-width:28px;min-height:28px;}
+button.project-add{min-height:24px;}
+

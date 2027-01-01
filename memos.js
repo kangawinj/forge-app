@@ -368,7 +368,7 @@ function renderMemoList(){
   card.innerHTML = `
     <div class="memo-toolbar">
       <h1 class="page-title">Memo</h1>
-      <input type="search" class="memo-search" id="memoSearch" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
+      <input type="search" class="memo-search" id="memoSearch" aria-label="Search memos" placeholder="Search memos (topic, company, participants, detail...)" value="${escapeHtml(memoSearch)}" autocomplete="off">
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
       <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
       <button class="btn btn-primary btn-sm" data-role="memo-new">${icon('plus', 14)} New Memo</button>

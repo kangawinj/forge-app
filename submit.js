@@ -330,6 +330,24 @@ async function loadAndRenderToken(){
   render(data);
 }
 
+// Every control on the form gets a name for screen readers, rows added later too.
+function labelFields(){
+  rootEl.querySelectorAll('.field').forEach(field => {
+    const label = field.querySelector(':scope > label');
+    if(!label) return;
+    field.querySelectorAll(':scope > input, :scope > select, :scope > textarea, :scope > .combo-row > input').forEach((el, i) => {
+      if(!i) label.htmlFor = el.id;
+      else el.setAttribute('aria-label', `${label.textContent.trim()}, ${i === 1 ? 'unit' : 'per'}`);
+    });
+  });
+  rootEl.querySelectorAll('td input, td select').forEach(el => {
+    const head = el.closest('table').querySelectorAll('th')[el.closest('td').cellIndex];
+    el.setAttribute('aria-label', head?.textContent.trim() || el.placeholder);
+  });
+  rootEl.querySelectorAll('.cooking-step-input').forEach((el, i) => el.setAttribute('aria-label', `Cooking step ${i + 1}`));
+}
+new MutationObserver(labelFields).observe(rootEl, { childList: true, subtree: true });
+
 function stepsListHtml(){
   const rows = cookingSteps.map((s, i) => `
     <div class="trial-string-list-row" data-idx="${i}">

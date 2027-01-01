@@ -119,7 +119,7 @@ function renderCalMonthGrid(viewDate, eventsByDate, todayStr){
       : String(cellDate.getDate());
     cellsHtml += `
       <div class="cal-cell cal-cell-clickable${inMonth ? '' : ' cal-cell-outmonth'}${isToday ? ' cal-cell-today' : ''}" data-cal-date="${dStr}">
-        <div class="cal-cell-date">${escapeHtml(dayLabel)}</div>
+        <button type="button" class="cal-cell-date" aria-label="Add activity on ${dStr}">${escapeHtml(dayLabel)}</button>
         <div class="cal-cell-events">${dayEvents.map(ev => calEventChipHtml(ev, todayStr)).join('')}</div>
       </div>
     `;
@@ -142,7 +142,7 @@ function renderCalWeekGrid(viewDate, eventsByDate, todayStr){
     const dayEvents = (eventsByDate[dStr] || []).sort((a, b) => (a.projectName || '').localeCompare(b.projectName || ''));
     cellsHtml += `
       <div class="cal-cell cal-cell-clickable${isToday ? ' cal-cell-today' : ''}" data-cal-date="${dStr}">
-        <div class="cal-cell-date">${escapeHtml(cellDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</div>
+        <button type="button" class="cal-cell-date" aria-label="Add activity on ${dStr}">${escapeHtml(cellDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</button>
         <div class="cal-cell-events">${dayEvents.map(ev => calEventChipHtml(ev, todayStr)).join('')}</div>
       </div>
     `;
@@ -231,7 +231,7 @@ function renderCalPaneHtml(pane, viewDate, filteredEvents, mode, todayStr, named
   return `
     <div class="cal-pane${pane.expanded ? ' cal-pane-expanded' : ''}">
       <div class="cal-pane-header">
-        <select class="cal-pane-who-select" data-cal-pane-id="${escapeHtml(pane.id)}">
+        <select class="cal-pane-who-select" aria-label="Filter calendar by person" data-cal-pane-id="${escapeHtml(pane.id)}">
           ${renderCalPaneWhoOptionsHtml(pane.who, namedWhoOptions, hasUnassignedEvents)}
         </select>
         <button type="button" class="icon-btn cal-pane-expand-toggle" data-cal-pane-id="${escapeHtml(pane.id)}" title="${pane.expanded ? 'Restore to half width' : 'Expand to full width'}">${pane.expanded ? '⤡' : '⤢'}</button>

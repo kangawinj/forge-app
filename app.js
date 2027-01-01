@@ -5,6 +5,7 @@
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { APP_VERSION, renderFooter } from './app-changelog.js';
 import { icon } from './app-icons.js';
+import './modal-a11y.js';
 import { computeMyActivity } from './app-presence-activity.js';
 // Re-exported: `icon` used to be declared directly in this file, so every
 // other module in the app already imports it from './app.js' -- moving it

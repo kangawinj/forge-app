@@ -146,7 +146,7 @@ export function mountRefListsView(){
         </div>
       </div>
       <div class="reflist-search-row" id="refListSearchRow">
-        <input type="search" id="refListSearchInput" placeholder="Search this list..." autocomplete="off">
+        <input type="search" id="refListSearchInput" aria-label="Search this list" placeholder="Search this list..." autocomplete="off">
       </div>
       <div id="refListItems"></div>
     </div>

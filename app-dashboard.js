@@ -575,7 +575,7 @@ export function renderDashboardHome(){
       </div>
 
       <div class="hd2-searchrow">
-        <input type="text" class="hd2-search" id="hdSearchInput" placeholder="Search recipes, projects, materials...">
+        <input type="text" class="hd2-search" id="hdSearchInput" aria-label="Search recipes, projects and materials" placeholder="Search recipes, projects, materials...">
         <div class="hd2-create-wrap">
           <button type="button" class="btn btn-primary" id="hdCreateBtn">+ Create ${icon('chevron-down', 14)}</button>
           <div class="hd2-create-menu" id="hdCreateMenu">

@@ -396,7 +396,7 @@ export function mountProductsView(){
     <div class="card lib-page" id="libPage">
       <div class="material-search" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Product List</h1>
-        <input type="text" id="productSearchInput" placeholder="Search name, code, type, factory..." style="flex:1;">
+        <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory..." style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnRenameProductCodes" style="display:none;" title="Change the PD codes to PL26-">Change codes to PL</button>
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
