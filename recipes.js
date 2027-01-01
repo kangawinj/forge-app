@@ -32,6 +32,7 @@ import {
   computePrepareWeight, isValidYieldPct, partPrepareWeight,
   setCompareSeriesPrefilter, moveToTrash
 } from './app.js';
+import { copyPlaceLink } from './route.js';
 import { mayEdit, mayTakeOver, syncEditLocks } from './edit-locks.js';
 import { refreshDataCheck } from './data-check.js';
 import {
@@ -654,6 +655,7 @@ export function renderRecipeEditor(r){
             <button type="button" class="btn" id="btnRecipeMore">More ${icon('chevron-down', 14)}</button>
             <div class="hd2-create-menu" id="recipeMoreMenu">
               <button type="button" class="navbar-account-menu-item" id="btnDuplicateAsNewRecipe">${icon('copy')} Duplicate as New Recipe</button>
+              <button type="button" class="navbar-account-menu-item" id="btnCopyRecipeLink">${icon('link')} Copy link</button>
               <button type="button" class="navbar-account-menu-item" id="btnVersions">${icon('clock')} Versions</button>
               <button type="button" class="navbar-account-menu-item" id="btnPreview">${icon('eye')} Preview</button>
               <button type="button" class="navbar-account-menu-item" id="btnPrint">${icon('printer')} Print / PDF</button>
@@ -1436,6 +1438,10 @@ export function renderRecipeEditor(r){
   document.getElementById('btnVersions').addEventListener('click', () => {
     recipeMoreMenu?.classList.remove('open');
     openVersionsModal(r);
+  });
+  document.getElementById('btnCopyRecipeLink').addEventListener('click', () => {
+    recipeMoreMenu?.classList.remove('open');
+    copyPlaceLink({ view: null, recipeId: r.id });
   });
   document.getElementById('btnDuplicateAsNewRecipe').addEventListener('click', () => {
     recipeMoreMenu?.classList.remove('open');

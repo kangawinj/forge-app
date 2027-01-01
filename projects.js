@@ -13,7 +13,7 @@ import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
 import { addGrip, colWidth, setColWidth, clampWidth } from './col-resize.js';
 import { rememberUndo } from './undo-keys.js';
-import { syncRoute } from './route.js';
+import { syncRoute, copyPlaceLink } from './route.js';
 import { datedFileName } from './file-names.js';
 import {
   onSnapshot, setDoc, deleteDoc, doc, getDoc, getDocs, query, where
@@ -3078,6 +3078,7 @@ export function renderProjectsList(){
               <button class="btn btn-primary" data-role="edit-project">${icon('pencil')} Edit</button>
               <button class="btn" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button>
               <button class="btn" data-role="print-project" title="Print this project">${icon('printer')} Print</button>
+              <button class="btn" data-role="copy-project-link" title="Copy a link to this project">${icon('link')} Copy link</button>
               ${p.isUnassignedBucket ? '' : `<button class="project-delete-btn" data-role="delete-project">Delete</button>`}
             </div>
           </div>
@@ -3568,6 +3569,7 @@ export function renderProjectsList(){
     // scopes @media print (see style.css) to just this project's tbody via
     // the .printing-project marker, cleaning both up once printing ends.
     block.querySelector('[data-role="open-project-folder"]')?.addEventListener('click', () => openProjectFolder(p));
+    block.querySelector('[data-role="copy-project-link"]')?.addEventListener('click', () => copyPlaceLink({ view: 'projects', projectId: id }));
     block.querySelector('[data-role="print-project"]')?.addEventListener('click', () => {
       projectExpandedIds.add(id);
       renderProjectsList();

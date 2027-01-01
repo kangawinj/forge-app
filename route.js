@@ -7,6 +7,27 @@ const PAGES = {
   seriesMigration: 'series'
 };
 
+import { tell } from './dialogs.js';
+
+// "Copy link": the address of one page, for pasting into a chat or an email (the installed phone app has no address bar)
+let toastTimer = null;
+export function copyPlaceLink(place){
+  const link = location.origin + location.pathname + placeHash(place);
+  const byHand = () => tell(link, { title: 'Copy this link' });
+  if(!navigator.clipboard) return byHand();
+  navigator.clipboard.writeText(link).then(() => {
+    document.getElementById('linkToast')?.remove();
+    clearTimeout(toastTimer);
+    const bar = document.createElement('div');
+    bar.id = 'linkToast';
+    bar.className = 'proj-undo-toast';
+    bar.setAttribute('role', 'status');
+    bar.textContent = 'Link copied';
+    document.body.appendChild(bar);
+    toastTimer = setTimeout(() => bar.remove(), 2500);
+  }, byHand);
+}
+
 export function placeHash({ view, recipeId, projectId }){
   const withId = (page, id) => `#/${page}${id ? `/${encodeURIComponent(id)}` : ''}`;
   if(!view) return recipeId ? withId('recipe', recipeId) : '#/home';
