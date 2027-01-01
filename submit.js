@@ -195,7 +195,8 @@ function forgetMySubmission(tok){
 }
 
 // Hidden for now: the app has no place to read requests, so the page takes none and saves nothing.
-// To use it again, set this to true and bring back the Pending Submissions button on Projects.
+// To use it again, set this to true, let the public create in firestore.rules (pendingSubmissions) and bring back
+// the Pending Submissions button on Projects.
 const ACCEPTING_REQUESTS = false;
 
 async function init(){

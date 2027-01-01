@@ -289,7 +289,9 @@ service cloud.firestore {
       // collection directly instead of going through this app's UI.
       allow get: if true;
       allow list: if isAllowedUser();
-      allow create: if token.size() == 48 && validSubmission(request.resource.data);
+      // Closed to outsiders while submit.html is switched off (2027-01-02). To take public requests again, remove
+      // isAllowedUser() here and set ACCEPTING_REQUESTS in submit.js to true.
+      allow create: if isAllowedUser() && token.size() == 48 && validSubmission(request.resource.data);
       allow update: if isAllowedUser()
         || (resource.data.submissionStatus == 'pending' && validSubmission(request.resource.data));
       // Any approved team member can delete a submission (e.g. junk/spam
