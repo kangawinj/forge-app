@@ -323,7 +323,16 @@ function computeTaskTracking(){
 let homeCalendarViewDate = new Date();
 // One of 'day' | 'week' | 'month' | 'year' — same carry-forward-across-
 // re-renders treatment as homeCalendarViewDate, right above.
-export let homeCalendarViewMode = 'month';
+const CAL_VIEW_KEY = 'forgeHomeCalView';
+function savedCalView(){
+  try{ const v = localStorage.getItem(CAL_VIEW_KEY); if(['day', 'week', 'month', 'year'].includes(v)) return v; }catch(e){}
+  return 'week';
+}
+export let homeCalendarViewMode = savedCalView();
+function setCalView(mode){
+  homeCalendarViewMode = mode;
+  try{ localStorage.setItem(CAL_VIEW_KEY, mode); }catch(e){}
+}
 // Which people's events the calendar shows — a Set of mu.planWho values,
 // empty meaning "everyone" — plus whether its checklist popover is open.
 // Same pattern (and carry-forward treatment) as Task Tracking's own Who
@@ -712,14 +721,14 @@ export function wireDashboardHome(){
   });
   document.querySelectorAll('[data-cal-view]').forEach(btn => {
     btn.addEventListener('click', () => {
-      homeCalendarViewMode = btn.dataset.calView;
+      setCalView(btn.dataset.calView);
       refreshDashboardHome();
     });
   });
   document.querySelectorAll('[data-cal-jump-month]').forEach(btn => {
     btn.addEventListener('click', () => {
       homeCalendarViewDate = new Date(homeCalendarViewDate.getFullYear(), parseInt(btn.dataset.calJumpMonth, 10), 1);
-      homeCalendarViewMode = 'month';
+      setCalView('month');
       refreshDashboardHome();
     });
   });

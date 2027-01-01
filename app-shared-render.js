@@ -318,7 +318,7 @@ export function recordPanelHtml({ code, title, subtitle, photos, groups, extraHt
     ${groups.map(([heading, rows]) => `
       <section class="project-detail-group">
         <h3>${escapeHtml(heading)}</h3>
-        <dl>${rows.map(([label, value, selector]) => `<div><dt>${escapeHtml(label)}</dt><dd>${value ? escapeHtml(value) : `<button type="button" class="project-add" data-rec="add" data-target="${selector}" aria-label="Add ${escapeHtml(label)}">Add</button>`}</dd></div>`).join('')}</dl>
+        <dl>${rows.map(([label, value, selector, html]) => `<div><dt>${escapeHtml(label)}</dt><dd>${html ? html : value ? escapeHtml(value) : `<button type="button" class="project-add" data-rec="add" data-target="${selector}" aria-label="Add ${escapeHtml(label)}">Add</button>`}</dd></div>`).join('')}</dl>
       </section>`).join('')}
     ${extraHtml || ''}
     ${activity.length ? `<p class="project-side-meta">${activity.join('<br>')}</p>` : ''}`;

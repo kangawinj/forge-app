@@ -24,7 +24,7 @@ import { openShipDoc, rememberShipper, lastShipper } from './sampleSubmissions-d
 import { allergenCellHtml, openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { wireGridKeys } from './sampleSubmissions-nav.js';
 import { refreshHomeAlerts } from './home-alerts.js';
-import { submissionsByDate, sideListHtml, readSectionHtml, readHeaderHtml, headActionsHtml, wireMoreMenu } from './sampleSubmissions-read.js';
+import { submissionsByDate, statusChipHtml, statusFiltersHtml, isWaitingFeedback, sideListHtml, readSectionHtml, readHeaderHtml, headActionsHtml, wireMoreMenu } from './sampleSubmissions-read.js';
 import { askConfirm, tell } from './dialogs.js';
 import { rememberUndo } from './undo-keys.js';
 
@@ -36,6 +36,7 @@ let submissionEditingId = null;
 const SPLIT = window.matchMedia('(min-width:1101px)');
 let submissionSelectedId = null;
 let submissionSearch = '';
+let submissionWaitingOnly = false;   // the "Waiting feedback" filter above the list
 SPLIT.addEventListener('change', () => {
   if(document.getElementById('submissionsList') && !window.matchMedia('print').matches) mountSampleSubmissionsView();
 });
@@ -97,6 +98,7 @@ export function mountSampleSubmissionsView(){
         </div>
         <button type="button" class="btn ssub-side-new" id="btnAddSubmission" title="New submission">${icon('plus', 14)} New</button>
         <input type="search" class="ssub-side-search" id="ssubSearch" aria-label="Search submissions" placeholder="Search customer or number" value="${escapeHtml(submissionSearch)}">
+        <div class="ssub-filters" id="ssubFilters"></div>
         <div id="ssubSideList"></div>
         <div class="ssub-side-foot">
           <button type="button" class="btn" id="btnExportSubmissionsExcel">${icon('download', 14)} Export all to Excel</button>
@@ -113,10 +115,18 @@ export function mountSampleSubmissionsView(){
       <button type="button" class="btn btn-sm" id="btnExportSubmissionsExcel">${icon('download', 14)} Export Excel</button>
       <button class="btn btn-primary btn-sm" id="btnAddSubmission">${icon('plus', 14)} New Submission</button>
       </div>
+      <div class="ssub-filters" id="ssubFilters"></div>
       <div id="submissionsList"></div>
     </div>
   `;
   wireSideFold(main.querySelector('.ssub-layout'));
+  document.getElementById('ssubFilters').addEventListener('click', e => {
+    const btn = e.target.closest('[data-ssub-waiting]');
+    if(!btn) return;
+    submissionWaitingOnly = btn.dataset.ssubWaiting === '1';
+    renderSubmissionsList();
+    document.querySelector(`#ssubFilters [data-ssub-waiting="${btn.dataset.ssubWaiting}"]`)?.focus({ preventScroll: true });
+  });
   document.getElementById('ssubSearch')?.addEventListener('input', e => { submissionSearch = e.target.value; renderSideList(); });
   document.getElementById('ssubSideList')?.addEventListener('click', e => {
     const id = e.target.closest('[data-pick-submission]')?.dataset.pickSubmission;
@@ -167,6 +177,7 @@ export function mountSampleSubmissionsView(){
       submissionExpandedIds.add(s.id);
       submissionSelectedId = s.id;
       submissionSearch = '';
+      submissionWaitingOnly = false;
       const searchBox = document.getElementById('ssubSearch');
       if(searchBox) searchBox.value = '';
       renderSubmissionsList();
@@ -225,14 +236,17 @@ function askToEdit(onEdit){
 }
 
 function renderSideList(){
+  const filters = document.getElementById('ssubFilters');
+  if(filters) filters.innerHTML = statusFiltersHtml(submissions, submissionWaitingOnly);
   const list = document.getElementById('ssubSideList');
-  if(list) list.innerHTML = sideListHtml(submissions, { selectedId: submissionSelectedId, editingId: submissionEditingId, search: submissionSearch });
+  if(list) list.innerHTML = sideListHtml(submissions, { selectedId: submissionSelectedId, editingId: submissionEditingId, search: submissionSearch, waitingOnly: submissionWaitingOnly });
 }
 
 // open one submission (from the Home page or the search)
 export function showSubmission(id){
   submissionSelectedId = id;
   submissionExpandedIds.add(id);
+  submissionWaitingOnly = false;   // the one asked for must be on screen
   renderSubmissionsList();
   document.querySelector(`.part-block[data-submission-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' });
 }
@@ -253,6 +267,9 @@ export function renderSubmissionsList(){
     if(!submissions.some(x => x.id === submissionSelectedId)) submissionSelectedId = submissionsByDate(submissions)[0].id;
     sorted = submissions.filter(x => x.id === submissionSelectedId);
     renderSideList();
+  } else {
+    renderSideList();   // the filter buttons
+    if(submissionWaitingOnly) sorted = sorted.filter(x => x.id === submissionEditingId || isWaitingFeedback(x));
   }
   // a redraw (e.g. after choosing a product) must not throw the table back to the left or take the cursor away
   const keepScroll = {};
@@ -460,7 +477,7 @@ export function renderSubmissionsList(){
         <div class="part-header" style="margin-bottom:12px;">
           <button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this submission">${icon('chevron-right')}</button>
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
-          <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}</span>
+          <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'} ${statusChipHtml(s)}</span>
           ${headActionsHtml({ isEditing, shipOn, size: ' btn-sm' })}
         </div>`;
     const samplesTable = `

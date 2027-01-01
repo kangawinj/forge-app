@@ -1,6 +1,6 @@
 // Sample Submissions on a computer: the list on the left, and the chosen submission shown as plain text (not as a greyed-out
 // form) on the right. The form itself, the samples table and everything that happens on a click stay in sampleSubmissions.js.
-import { escapeHtml, icon } from './app.js';
+import { escapeHtml, icon, bangkokTodayStr } from './app.js';
 import { sampleIdFor, sampleProductName } from './sampleSubmissions-data.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -17,13 +17,36 @@ export function submissionsByDate(list){
   const key = s => dateParts(s.presentDate) ? s.presentDate.slice(0, 10) : '9999';
   return [...list].sort((a, b) => key(b).localeCompare(key(a)) || String(b.formNo || '').localeCompare(String(a.formNo || '')) || (b.updatedAt || 0) - (a.updatedAt || 0));
 }
-export function sideListHtml(list, { selectedId, editingId, search }){
+// Where a submission stands, worked out from what is already filled in
+export function submissionStatus(s, today){
+  if((s.samples || []).some(r => [r.customerComment, r.feedback, r.decision].some(v => String(v || '').trim()))) return { key: 'feedback', label: 'Feedback received' };
+  const day = d => dateParts(d) ? d.slice(0, 10) : '';
+  const presented = day(s.presentDate) <= today ? day(s.presentDate) : '';
+  const since = presented || day(s.receivedByDate);
+  if(since){
+    const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(since)) / 86400000));
+    return { key: 'waiting', label: `Waiting feedback${days ? ` · ${days} day${days === 1 ? '' : 's'}` : ''}` };
+  }
+  return String(s.trackingNo || '').trim() ? { key: 'sent', label: 'Sent' } : { key: 'preparing', label: 'Preparing' };
+}
+export function statusChipHtml(s){
+  const st = submissionStatus(s, bangkokTodayStr());
+  return `<span class="ssub-status ${st.key}">${st.label}</span>`;
+}
+export const isWaitingFeedback = s => submissionStatus(s, bangkokTodayStr()).key === 'waiting';
+export function statusFiltersHtml(list, waitingOnly){
+  if(!list.length) return '';
+  const btn = (value, label, on) => `<button type="button" class="ssub-filter" data-ssub-waiting="${value}" aria-pressed="${on}">${label}</button>`;
+  return btn(0, `All ${list.length}`, !waitingOnly) + btn(1, `Waiting feedback ${list.filter(isWaitingFeedback).length}`, waitingOnly);
+}
+export function sideListHtml(list, { selectedId, editingId, search, waitingOnly }){
   const words = (search || '').toLowerCase().split(/\s+/).filter(Boolean);
   const found = submissionsByDate(list).filter(s => {
+    if(waitingOnly && !isWaitingFeedback(s)) return false;
     const text = [s.formNo, s.customer, s.destination, s.projectLead].join(' ').toLowerCase();
     return words.every(w => text.includes(w));
   });
-  if(!found.length) return list.length ? '<div class="ssub-side-empty">No submission matches the search</div>' : '';
+  if(!found.length) return list.length ? `<div class="ssub-side-empty">${words.length ? 'No submission matches the search' : 'Nothing is waiting for feedback'}</div>` : '';
   let month = null;
   return found.map(s => {
     const m = dateParts(s.presentDate);
@@ -34,6 +57,7 @@ export function sideListHtml(list, { selectedId, editingId, search }){
       <button type="button" class="ssub-pick" data-pick-submission="${escapeHtml(s.id)}"${s.id === selectedId ? ' aria-current="true"' : ''}>
         <span class="ssub-pick-name">${escapeHtml(s.customer || 'No customer yet')}</span>
         <span class="ssub-pick-info"><span>${escapeHtml(s.formNo || 'No number yet')}, ${countText((s.samples || []).length)}</span><span>${s.id === editingId ? '<b>Editing</b>' : (m ? `${+m[3]} ${MONTHS[+m[2] - 1].slice(0, 3)}` : '')}</span></span>
+        ${statusChipHtml(s)}
       </button>`;
   }).join('') + '</div>';
 }

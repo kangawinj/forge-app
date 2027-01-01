@@ -8754,3 +8754,25 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
 .bdp-sum-wait .bdp-sum-error-title{color:var(--text);}
 .bdp-tr-wait .bdp-tr-error{color:var(--text-dim);font-weight:400;}
 
+/* Allergens: nothing recorded must not look like "None" */
+.alg-badge{display:inline-block;padding:1px 8px;border-radius:4px;background:#fdece0;color:var(--accent-text);font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap;}
+.alg-badge.ok{background:#e3f3e8;color:#1d6b3a;}
+.material-table td .alg-badge{display:block;width:fit-content;margin-top:3px;}
+.alg-view{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+
+/* Sample Submissions: status of each one, and the filter above the list */
+.ssub-status{display:inline-block;margin-top:6px;padding:1px 8px;border-radius:4px;font-size:11.5px;font-weight:600;line-height:1.5;background:#eceef2;color:#4b5363;}
+.ssub-status.sent{background:#e8ecf5;color:var(--primary);}
+.ssub-status.waiting{background:#fdece0;color:var(--accent-text);}
+.ssub-status.feedback{background:#e3f3e8;color:#1d6b3a;}
+.part-header-summary .ssub-status{margin:0 0 0 6px;}
+@media screen and (max-width:700px){ .part-header-summary .ssub-status{display:table;margin:4px 0 0;} }
+.ssub-filters{display:flex;flex-wrap:wrap;gap:8px;flex:none;}
+.ssub-filters:empty{display:none;}
+.ssub-side > .ssub-filters{margin:0 12px;}
+.card > .ssub-filters{margin-bottom:12px;}
+.ssub-filter{padding:4px 10px;border:1px solid var(--border);border-radius:var(--radius,6px);background:#fff;color:var(--text);font:inherit;font-size:13px;cursor:pointer;}
+.ssub-filter[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;}
+.ssub-filter:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+@media print{ .ssub-filters, .ssub-status{display:none !important;} }
+

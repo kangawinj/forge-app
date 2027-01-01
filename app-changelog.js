@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.5.4", date: "2027-01-02", note: "Keyboard: recent activity rows, BD Pricing proposals and the Projects table can be used with Tab, Enter and the arrow keys, and the cell cursor now shows on the name column. Sample Evaluation opens much lighter: collapsed tests are only drawn when opened. Each page names its browser tab, suggestion lists are no longer repeated on Sample Submissions, and motion is reduced for those who ask for it." },
   { version: "3.5.5", date: "2027-01-02", note: "Small controls are easier to click and tap: the calendar date, the + for a picture, the column filter, See more, Expand all, the Edit and menu buttons on Sample Submissions and the filter chips now respond over at least 24px. They look the same." },
   { version: "3.6.0", date: "2027-01-02", note: "Fits eight screen widths: a page menu on tablets, one-row actions and a swipeable list bar on phones, two columns for companies on wide screens; clearer text sizes and colors." },
   { version: "3.6.1", date: "2027-01-02", note: "Tablet: the notification bell is back on the top bar. Phone: Projects, All columns, shows each project as a card with named values; the Undo message is no longer squeezed." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.9.0", date: "2027-01-02", note: "Column widths can be dragged on a computer in Projects, Products and Ingredients: pull the right edge of a heading, double-click it to reset. Widths are remembered in this browser." },
   { version: "3.10.0", date: "2027-01-02", note: "Ctrl+Z (Cmd+Z on a Mac) takes back your latest table edits on a computer: cells, pastes, pictures and review ticks in Projects, and drag-filled cells in Sample Submissions, newest first. It does not overwrite a later change, and while typing in a box it still undoes the typing." },
   { version: "3.11.0", date: "2027-01-02", note: "The Back button (browser or phone) now steps between Forge's own pages, and the address names the open page, so a link can open a project or recipe directly. A new page starts at the top, and BD Pricing no longer shows red warnings for fields that are simply not filled in yet." },
+  { version: "3.12.0", date: "2027-01-02", note: "Ingredients with no allergen information now say \"Allergen not checked\", apart from \"None\" (checked), with a one-press \"No allergens\" button. The Home calendar opens as Week and remembers the view you last chose on this device. Sample Submissions shows where each one stands (Preparing, Sent, Waiting feedback, Feedback received), worked out from what is already filled in, with a \"Waiting feedback\" filter." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

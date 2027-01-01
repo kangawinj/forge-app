@@ -3,7 +3,7 @@ import {
   DELETE_APPROVER_EMAIL, approverMaterialsCol, logActivityEvent, currentUser, uid,
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
   formatActivityDateTime, mainFeatureView, currentId, recipesLoaded, renderMain,
-  materialsCol, showCloudError, trialStringListHtml, moveToTrash, recipes, relinkRecipeRows
+  materialsCol, showCloudError, trialStringListHtml, moveToTrash, recipes, relinkRecipeRows, hasModuleAccess
 } from './app.js';
 import {
   onSnapshot, setDoc, updateDoc, doc, deleteDoc
@@ -47,6 +47,22 @@ function getAllergens(allergens){
   if(Array.isArray(allergens)) return allergens.filter(Boolean);
   if(typeof allergens === 'string' && allergens.trim()) return allergens.split(',').map(a => a.trim()).filter(Boolean);
   return [];
+}
+// Read-only views: nothing recorded ("Not checked") is not the same as "None" (checked, no allergen)
+const NO_ALLERGEN = /^(non|none|no allergens?|-)$/i;
+function allergenViewHtml(m, withChoose){
+  const list = getAllergens(m.allergens);
+  if(list.length) return list.every(a => NO_ALLERGEN.test(a)) ? '<span class="alg-view">None <span class="alg-badge ok">Checked</span></span>' : escapeHtml(list.join(', '));
+  const buttons = hasModuleAccess('materials')
+    ? `<button type="button" class="btn btn-sm" data-allergen-none="${escapeHtml(m.id)}">No allergens</button>${withChoose ? '<button type="button" class="btn btn-sm" data-rec="add" data-target="#mf-allergenChips .ssub-allergen-add">Choose…</button>' : ''}`
+    : '';
+  return `<span class="alg-view"><span class="alg-badge">Not checked</span>${buttons}</span>`;
+}
+function markNoAllergens(id){
+  saveMaterialFields(id, { allergens: 'None' });
+  if(editingMaterialId === id){ allergensEditing = ['None']; renderAllergenChips(); }   // an open form must not save the old blank back
+  renderMaterialTable();
+  showMaterialSide();
 }
 function renderAllergenChips(){
   const wrap = document.getElementById('mf-allergenChips');
@@ -121,12 +137,13 @@ function showMaterialSide(){
     groups: [
       ['Supply', [['Brand', m.brand, '#mf-brand'], ['Vendor', m.vendorName, '#mf-vendorName'], ['Vendor code', m.vendorCode, '#mf-vendorCode'], ['Manufacturer', m.manufacturer, '#mf-manufacturer'],
         ['Price/kg', m.price !== '' && m.price != null ? `฿${m.price}${m.priceIsIdea ? ' (idea price, not confirmed)' : ''}` : '', '#mf-price'], ['MOQ', formatMoq(m.moq), '#mf-moq']]],
-      ['Use', [['E-Number', m.insNumber, '#mf-insNumber'], ['Allergens', getAllergens(m.allergens).join(', '), '#mf-allergenChips .ssub-allergen-add'], ['Used by', (m.factories || []).join(', '), '#materialFactoriesRows input, #materialFactoriesRows button'], ['Usage notes', m.usageNotes, '#mf-usageNotes'],
+      ['Use', [['E-Number', m.insNumber, '#mf-insNumber'], ['Allergens', '', '', allergenViewHtml(m, true)], ['Used by', (m.factories || []).join(', '), '#materialFactoriesRows input, #materialFactoriesRows button'], ['Usage notes', m.usageNotes, '#mf-usageNotes'],
         ...((m.subIngredients || []).length ? [] : [['Sub ingredients', '', '#btnAddSubIngredient']])]]
     ],
     extraHtml: subIngredientsHtml(m)
   }) : '';
   if(m) wireRecordPanel(panel, { edit: () => startEditMaterial(m), copy: () => { fillMaterialForm(m); startCopyMaterial(m); } });
+  panel.querySelector('[data-allergen-none]')?.addEventListener('click', () => markNoAllergens(m.id));
 }
 // ---- Filters (the panel on the left): Vendor, Manufacturer, Brand, Allergen, Used by and Missing info ----
 const trimmed = v => String(v || '').trim();
@@ -173,7 +190,7 @@ export function renderMaterialTable(){
   body.innerHTML = filtered.map(m => `
     <tr data-view-material="${escapeHtml(m.id)}">
       <td>${m.image ? `<img src="${escapeHtml(m.image)}" class="material-thumb" alt="${escapeHtml(m.nameEn)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
-      <td>${escapeHtml(m.nameEn)}</td>
+      <td>${escapeHtml(m.nameEn)}${getAllergens(m.allergens).length ? '' : '<span class="alg-badge">Allergen not checked</span>'}</td>
       <td>${escapeHtml(m.nameTh)}</td>
       <td${m.vendorCode ? '' : ' class="no-code"'}>${escapeHtml(m.vendorCode || '-')}</td>
       <td>${escapeHtml(m.vendorName || '-')}</td>
@@ -483,10 +500,8 @@ export function openMaterialDetail(m){
       <div class="material-detail-notes-label">Usage Notes</div>
       <div class="material-detail-notes">${escapeHtml(m.usageNotes)}</div>
     ` : ''}
-    ${getAllergens(m.allergens).length ? `
-      <div class="material-detail-notes-label">Allergens</div>
-      <div class="material-detail-notes">${getAllergens(m.allergens).map(a => escapeHtml(a)).join(', ')}</div>
-    ` : ''}
+    <div class="material-detail-notes-label">Allergens</div>
+    <div class="material-detail-notes">${allergenViewHtml(m)}</div>
     ${(m.factories || []).length ? `
       <div class="material-detail-notes-label">Factories/Companies Using This Material</div>
       <div class="material-detail-notes">${m.factories.map(f => escapeHtml(f)).join(', ')}</div>
@@ -497,6 +512,7 @@ export function openMaterialDetail(m){
       ${m.updatedBy ? `<div>Last edited by ${escapeHtml(m.updatedBy)}${m.updatedAt ? ' · ' + escapeHtml(formatActivityDateTime(m.updatedAt)) : ''}</div>` : ''}
     </div>
   `;
+  body.querySelector('[data-allergen-none]')?.addEventListener('click', () => { markNoAllergens(m.id); openMaterialDetail(m); });
   document.getElementById('materialDetailModalOverlay').classList.add('open');
 }
 
