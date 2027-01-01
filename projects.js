@@ -49,6 +49,7 @@ export { initMuAttachmentPreviewModal };
 // below -- safe, same pattern proven throughout this session's splits.
 import { openProductLogModal, openMuEditModal, renderProductLog, wireProjectModals } from './projects-mu-modal.js';
 import { askConfirm, askText, tell } from './dialogs.js';
+import { memoHasUnsavedChanges, leaveMemoForm } from './memos.js';
 
 // Guesses which way to translate an Activities Updates field: Thai
 // detected anywhere in it (same Thai Unicode block test as the password
@@ -1429,6 +1430,7 @@ function hasUnsavedProjectEdit(){
 }
 let pendingGuardedNavigation = null;
 export function guardNavigation(action){
+  if(memoHasUnsavedChanges()){ leaveMemoForm().then(left => { if(left) guardNavigation(action); }); return; }
   if(!hasUnsavedProjectEdit()){ action(); return; }
   pendingGuardedNavigation = action;
   document.getElementById('unsavedChangesModalOverlay').classList.add('open');

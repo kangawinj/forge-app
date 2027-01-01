@@ -718,11 +718,24 @@ function readForm(){
 }
 
 const memoText = m => JSON.stringify([m.topic, m.date, m.author, m.companyName, m.companyAddress, m.detail, cleanGroups(m.participantGroups)]);
-// closing or reloading the tab would lose what is in an open, changed form
-window.addEventListener('beforeunload', e => {
-  if(!editing || !document.querySelector('#memoCard [data-role="memo-save"]')) return;
+// is a memo form on screen with something in it that has not been saved?
+export function memoHasUnsavedChanges(){
+  if(!editing || !document.querySelector('#memoCard [data-role="memo-save"]')) return false;
   readForm();
-  if(memoText(editing) === memoBase && !removedPhotoIds.length && !editingPhotos.some(p => p.isNew || (p.caption || '') !== (p.savedCaption || ''))) return;
+  return memoText(editing) !== memoBase || !!removedPhotoIds.length || editingPhotos.some(p => p.isNew || (p.caption || '') !== (p.savedCaption || ''));
+}
+// asks before a changed form is thrown away; true = it was closed (or there was nothing to lose)
+export async function leaveMemoForm(){
+  if(memoHasUnsavedChanges()){
+    if(!await askConfirm('This memo has changes that are not saved.', { title: 'Leave without saving?', ok: 'Discard changes', cancel: 'Keep editing', danger: true })) return false;
+  }
+  editing = null;
+  renderMemoList();
+  return true;
+}
+// closing or reloading the tab would lose them too
+window.addEventListener('beforeunload', e => {
+  if(!memoHasUnsavedChanges()) return;
   e.preventDefault();
   e.returnValue = '';
 });
@@ -815,7 +828,7 @@ function renderMemoForm(loadingPhotos){
     }).join('\n');
     renderMemoForm(false);
   }));
-  card.querySelector('[data-role="memo-cancel"]').addEventListener('click', () => { editing = null; renderMemoList(); });
+  card.querySelector('[data-role="memo-cancel"]').addEventListener('click', leaveMemoForm);
   card.querySelector('[data-role="memo-preview"]').addEventListener('click', openMemoPreview);
   card.querySelector('[data-role="memo-load-word"]')?.addEventListener('click', loadFromWordClick);
   // Delete sits in the Edit form only (the list shows just Edit and Word)
