@@ -1682,11 +1682,10 @@ function renderNewProjectPanel(){
   }
   panel.innerHTML = `
     <div class="card" style="margin:0 0 16px;background:var(--bg);">
-      <div class="requirements-box" style="margin-top:0;">
-        <div class="requirements-box-title">Project Information</div>
+      <details class="form-sec" open><summary>Basics</summary><div class="form-sec-body">
         <div class="project-header-grid">
           <div class="field" style="margin-bottom:0;">
-            <label>Project Name</label>
+            <label>Project Name *</label>
             <input type="text" id="newProjName" placeholder="e.g. Sunrise Foods Q3 Launch">
           </div>
           <div class="field" style="margin-bottom:0;">
@@ -1717,6 +1716,26 @@ function renderNewProjectPanel(){
             <input type="date" id="newProjTargetEndDate">
           </div>
           <div class="field" style="margin-bottom:0;">
+            <label>Cooked</label>
+            <select id="newProjCooked"><option value="">—</option><option value="done">&#9675; Cooked</option><option value="partial">&#9651; Partly</option><option value="none">&ndash; Not yet</option></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Category</label>
+            <select id="newProjCategory">${categoryOptionsHtml('')}</select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Priority</label>
+            <select id="newProjPriority">${priorityOptionsHtml('')}</select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px;margin-bottom:0;">
+          <label>Overview</label>
+          <textarea id="newProjOverview" rows="3" placeholder="Short description of the product (shown in the Overview column of Projects by Status)"></textarea>
+        </div>
+      </div></details>
+      <details class="form-sec"><summary>Customer and team</summary><div class="form-sec-body">
+        <div class="project-header-grid">
+          <div class="field" style="margin-bottom:0;">
             <label>Customer Name</label>
             <input type="text" id="newProjCustomer" list="customerDatalist" placeholder="e.g. ABC Trading Co.">
           </div>
@@ -1744,26 +1763,9 @@ function renderNewProjectPanel(){
             <label>Initiated by</label>
             <input type="text" id="newProjInitiatedBy" list="initiatedByDatalist" placeholder="Pick a company abbreviation, e.g. UHQ">
           </div>
-          <div class="field" style="margin-bottom:0;">
-            <label>Cooked</label>
-            <select id="newProjCooked"><option value="">—</option><option value="done">&#9675; Cooked</option><option value="partial">&#9651; Partly</option><option value="none">&ndash; Not yet</option></select>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label>Category</label>
-            <select id="newProjCategory">${categoryOptionsHtml('')}</select>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label>Priority</label>
-            <select id="newProjPriority">${priorityOptionsHtml('')}</select>
-          </div>
         </div>
-        <div class="field" style="margin-top:12px;margin-bottom:0;">
-          <label>Overview</label>
-          <textarea id="newProjOverview" rows="3" placeholder="Short description of the product (shown in the Overview column of Projects by Status)"></textarea>
-        </div>
-      </div>
-      <div class="requirements-box">
-        <div class="requirements-box-title">Requirements</div>
+      </div></details>
+      <details class="form-sec"><summary>Product and packing</summary><div class="form-sec-body">
         <div class="field" style="margin-bottom:8px;">
           <label>Idea / Reference Images (optional, up to ${PROJ_REF_IMAGE_MAX})</label>
           ${projRefImagesHtml(referenceImagesEditing, true)}
@@ -1847,6 +1849,8 @@ function renderNewProjectPanel(){
           <label>Composition</label>
           <textarea id="newProjReqComposition" placeholder="e.g. Teriyaki Sauce: Soy Sauce 40%, Mirin 25%, Sugar 20%, Sake 15%"></textarea>
         </div>
+      </div></details>
+      <details class="form-sec"><summary>Recipe, cooking and certificate</summary><div class="form-sec-body">
         <div class="field" style="margin-bottom:8px;">
           <label>Recipe</label>
           <textarea id="newProjReqRecipe" placeholder="Reference / attachment notes"></textarea>
@@ -1878,8 +1882,8 @@ function renderNewProjectPanel(){
           <label>Certificate</label>
           ${certificateChecklistHtml(blankCertificate(), true)}
         </div>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:12px;">
+      </div></details>
+      <div class="lib-form-actions">
         <button class="btn btn-primary btn-sm" id="btnSaveNewProject">${icon('save')} Save</button>
         <button class="btn btn-sm proj-action-cancel" id="btnCancelNewProject">${icon('undo-2')} Cancel</button>
       </div>
@@ -2039,6 +2043,14 @@ function renderNewProjectPanel(){
   document.getElementById('btnSaveNewProject').addEventListener('click', () => {
     const p = blankProject();
     p.name = document.getElementById('newProjName').value.trim();
+    if(!p.name){
+      const box = document.getElementById('newProjName');
+      box.closest('details').open = true;
+      box.setAttribute('aria-invalid', 'true');
+      box.focus();
+      tell('Please type a project name first.');
+      return;
+    }
     p.image = newProjectImage;
     p.ideaImages = [...newProjExtra.ideaImages];
     p.productImages = [...newProjExtra.productImages];
@@ -2267,6 +2279,10 @@ This hides it for everyone. No Monthly Update data is deleted -- you can bring i
     });
   });
   // the Reviewed tick: marks the whole row green (saved on the project, so everyone sees it); an Undo bar follows
+  // on a phone the whole Reviewed cell ticks the box: the box itself is too small for a finger
+  dashboardContainer.querySelectorAll('.pl-review').forEach(cell => cell.addEventListener('click', e => {
+    if(e.target === cell && window.matchMedia('(max-width:700px)').matches) cell.querySelector('.pl-review-cb')?.click();
+  }));
   dashboardContainer.querySelectorAll('.pl-review-cb').forEach(cb => cb.addEventListener('change', () => {
     const id = cb.dataset.projectId;
     if(!projects.some(x => x.id === id)) return;

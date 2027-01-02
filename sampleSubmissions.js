@@ -85,6 +85,24 @@ function locationSelectOptionsHtml(companyName, current){
 }
 
 
+// Which columns of the samples table are on screen. Remembered on this device; Excel and print always carry them all.
+const COLUMN_SETS = [['s', 'Summary'], ['p', 'Product spec'], ['m', 'Price and MOQ'], ['all', 'All columns']];
+let columnSet = 's';
+try{ columnSet = localStorage.getItem('forgeSampleCols') || 's'; }catch(e){ /* the default */ }
+function applyColumnSet(root){
+  root.querySelectorAll('.ssub-sample-grid').forEach(table => {
+    const heads = [...table.tHead.rows[0].cells];
+    [...table.rows].forEach(tr => {
+      if(tr.cells.length !== heads.length) return;   // "no samples yet" spans the row
+      [...tr.cells].forEach((cell, i) => {
+        const sets = heads[i].dataset.sets;
+        cell.classList.toggle('ssub-col-off', !!sets && columnSet !== 'all' && !sets.includes(columnSet));
+      });
+    });
+  });
+  root.querySelectorAll('[data-colset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.colset === columnSet)));
+}
+
 export function mountSampleSubmissionsView(){
   samplesFullId = null;
   const main = document.getElementById('mainArea');
@@ -162,6 +180,7 @@ export function mountSampleSubmissionsView(){
   const btnAddSubmission = document.getElementById('btnAddSubmission');
   btnAddSubmission.addEventListener('click', async () => {
     if(btnAddSubmission.disabled) return;
+    if(!await askConfirm('This starts a new sample submission and gives it the next form number.', { title: 'New sample submission?', ok: 'Create' })) return;
     btnAddSubmission.disabled = true;
     const originalLabel = btnAddSubmission.innerHTML;
     btnAddSubmission.textContent = 'Creating…';
@@ -414,14 +433,15 @@ export function renderSubmissionsList(){
     const ro = isEditing ? '' : 'readonly';
     const SAMPLE_COLS = [
       // the same order as the printed Sample Submission Form (sampleSubmissions-docs.js)
-      ['No.', 'w-xs'], ['Sample ID', 'w-id'], ['Product', 'w-product'], ['Sample Code', 'w-md'], ['Image', 'w-sm'],
-      ['Cooking Instruction', 'w-xl'], ['Composition (Approx.)', 'w-comp'],
-      ['Allergen Statement', 'w-lg'], ['Country of Origin', 'w-sm'], ['Factory', 'w-lg'], ['Certification / Standard', 'w-md'],
-      ['Standards / Packing Style', 'w-lg'], ['Size', 'w-sm'],
-      ['Sample Status', 'w-nr'],
-      ['Requested Qty (bags)', 'w-qty'], ['Actual Qty Sent (bags)', 'w-qty'], ['Net Wt./Bag (g)', 'w-qty'], ['Storage', 'w-nr'],
-      ['MOQ (ctn)', 'w-nr'], ['Currency', 'w-nr'], ['EXW Price', 'w-sm'], ['Sales Price', 'w-sm'],
-      ['Lead Time', 'w-nr'], ['Remarks', 'w-lg'], ['Customer Comment', 'w-lg']
+      // the third value says which column sets show it: s = Summary, p = Product spec, m = Price and MOQ
+      ['No.', 'w-xs', 'spm'], ['Sample ID', 'w-id', 'p'], ['Product', 'w-product', 'spm'], ['Sample Code', 'w-md', 'p'], ['Image', 'w-sm', 'p'],
+      ['Cooking Instruction', 'w-xl', 'p'], ['Composition (Approx.)', 'w-comp', 'p'],
+      ['Allergen Statement', 'w-lg', 'p'], ['Country of Origin', 'w-sm', 'p'], ['Factory', 'w-lg', 'p'], ['Certification / Standard', 'w-md', 'p'],
+      ['Standards / Packing Style', 'w-lg', 'p'], ['Size', 'w-sm', 'p'],
+      ['Sample Status', 'w-nr', 's'],
+      ['Requested Qty (bags)', 'w-qty', 'm'], ['Actual Qty Sent (bags)', 'w-qty', 'sm'], ['Net Wt./Bag (g)', 'w-qty', 'p'], ['Storage', 'w-nr', 'p'],
+      ['MOQ (ctn)', 'w-nr', 'm'], ['Currency', 'w-nr', 'm'], ['EXW Price', 'w-sm', 'm'], ['Sales Price', 'w-sm', 'sm'],
+      ['Lead Time', 'w-nr', 'sm'], ['Remarks', 'w-lg', 'pm'], ['Customer Comment', 'w-lg', 's']
     ];
     const samplesRowsHtml = ms.samples.map((row, idx) => {
       const p = linkedProduct(row);
@@ -486,9 +506,10 @@ export function renderSubmissionsList(){
             <div class="card-title" style="font-size:13px;margin:0;">${split ? `${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'}` : 'Samples included in this submission'}<span class="ssub-full-label"> — ${escapeHtml(submissionLabel(s))}</span></div>
             <button type="button" class="btn btn-sm" data-role="samples-fullscreen" title="Fill the whole app window (Esc to go back)">${samplesFullId === s.id ? ICON_COLLAPSE : ICON_EXPAND}</button>
           </div>
+          <div class="ssub-colset" role="group" aria-label="Columns to show">${COLUMN_SETS.map(([key, label]) => `<button type="button" class="btn btn-sm" data-colset="${key}">${label}</button>`).join('')}</div>
           <div class="ssub-sample-scroll" data-sid="${escapeHtml(s.id)}">
             <table class="compare-table ssub-sample-grid">
-              <thead><tr>${SAMPLE_COLS.map(([label, cls]) => `<th class="${cls}">${label}</th>`).join('')}${isEditing ? '<th class="w-act"></th>' : ''}</tr></thead>
+              <thead><tr>${SAMPLE_COLS.map(([label, cls, sets]) => `<th class="${cls}" data-sets="${sets}">${label}</th>`).join('')}${isEditing ? '<th class="w-act"></th>' : ''}</tr></thead>
               <tbody id="ssubSamplesBody-${escapeHtml(s.id)}">${samplesRowsHtml || `<tr><td colspan="${SAMPLE_COLS.length + (isEditing ? 1 : 0)}"><div class="overview-empty">No samples added yet</div></td></tr>`}</tbody>
             </table>
           </div>
@@ -549,6 +570,12 @@ export function renderSubmissionsList(){
     `;
   }).join('');
   container.querySelectorAll('.ssub-sample-scroll').forEach(w => { const at = keepScroll[w.dataset.sid]; if(at){ w.scrollLeft = at[0]; w.scrollTop = at[1]; } });
+  applyColumnSet(container);
+  container.querySelectorAll('[data-colset]').forEach(b => b.addEventListener('click', () => {
+    columnSet = b.dataset.colset;
+    try{ localStorage.setItem('forgeSampleCols', columnSet); }catch(e){ /* not remembered */ }
+    applyColumnSet(container);
+  }));
   // every box in the sample table is named after its column and row, for screen readers
   container.querySelectorAll('.ssub-sample-grid tbody tr').forEach((tr, i) => [...tr.cells].forEach((td, c) => {
     const col = tr.closest('table').tHead.rows[0].cells[c]?.textContent || '';

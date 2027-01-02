@@ -82,8 +82,44 @@ function showFullText(){
     }
   });
 }
+// Projects, months only: a card shows the newest update in two lines; "Show all" opens every month of that project.
+const openCards = new Set();
+function shortProjectCards(){
+  document.querySelectorAll('#projPage:not(.mu-all) .proj-xl-row').forEach(row => {
+    const updates = row.querySelectorAll(':scope > .proj-mu-cell:not(.proj-mu-cell-empty)');
+    if(!updates.length || row.querySelector(':scope > .proj-mu-phone-actions')) return;
+    const id = updates[0].dataset.projectId;
+    const bar = document.createElement('div');
+    bar.className = 'proj-mu-phone-actions';
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'btn btn-sm';
+    const show = open => {
+      row.classList.toggle('mu-open', open);
+      all.textContent = open ? 'Show less' : `Show all (${updates.length})`;
+      all.setAttribute('aria-expanded', String(open));
+    };
+    all.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = !openCards.has(id);
+      if(open) openCards.add(id); else openCards.delete(id);
+      show(open);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'btn btn-sm';
+    const latest = row.querySelector(':scope > .mu-latest');
+    add.textContent = latest?.classList.contains('proj-mu-cell-empty') ? 'Add update' : 'Edit update';
+    add.addEventListener('click', e => { e.stopPropagation(); latest?.querySelector('[data-role="proj-mu-edit"]')?.click(); });
+    bar.append(all, add);
+    bar.addEventListener('click', e => e.stopPropagation());
+    row.append(bar);
+    show(openCards.has(id));
+  });
+}
 function refresh(){
   if(!PHONE.matches) return;
+  shortProjectCards();
   showFullText();
   document.querySelectorAll(CARD_TABLES).forEach(labelCells);
   addProjectSortButton();

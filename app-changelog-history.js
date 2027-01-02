@@ -1189,4 +1189,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.22.2", date: "2027-01-02", note: "Security: the Content-Security-Policy is now enforced -- the browser blocks code from places Forge does not use." },
   { version: "3.22.3", date: "2027-01-02", note: "Reference Lists, Contacts (screen and Excel export): sorted A-Z by real name instead of nickname." },
   { version: "3.23.0", date: "2027-01-02", note: "Memo list redesigned: memos grouped by month as rows with a date block instead of a wide table (the Edit button no longer falls off the screen), Folder settings moved into the ... menu, and on phones Open folder is in that menu too." },
+  { version: "3.23.1", date: "2027-01-02", note: "Project priority is shown as a coloured word (Critical, High, Normal) instead of the numbers 1-3: Projects table, Photos, By PD, project page, filter and Home." },
 ];

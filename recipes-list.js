@@ -2,6 +2,7 @@
 // and the sidebar's compact accordion. Split out of recipes.js (which grew
 // past 5,200 lines) -- see recipes.js's own top-of-file comment for the
 // overall file split.
+import { askText } from './dialogs.js';
 import {
   escapeHtml, icon, EMPTY, formatActivityDateTime, mainFeatureView, setMainFeatureView, logActivityEvent,
   playContentTransition, renderSidebar, renderMain, guardNavigation, setCompareSeriesPrefilter
@@ -233,8 +234,12 @@ export function renderSidebarRecipeCards(container, query){
   });
 }
 
-export function createNewRecipe(){
+export async function createNewRecipe(){
+  let name = await askText('Name of the new recipe', '', { title: 'New recipe', ok: 'Create' });
+  while(name !== null && !name.trim()) name = await askText('Type a name to create the recipe', '', { title: 'New recipe', ok: 'Create' });
+  if(name === null) return;
   const r = blankRecipe();
+  r.name = name.trim();
   registerNewRecipe(r);
   setMainFeatureView(null);
   saveRecipeToCloud(r);

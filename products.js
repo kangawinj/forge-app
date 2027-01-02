@@ -416,6 +416,7 @@ export function mountProductsView(){
       </div>
       <div class="material-add-form" id="productAddForm" style="display:none;">
         <div class="card-title" id="productFormTitle" style="font-size:13px;margin-bottom:10px;">New Product</div>
+        <details class="form-sec" open><summary>Basics</summary><div class="form-sec-body">
         <div class="grid-3">
           <div class="field">
             <label>1. Product Name*</label>
@@ -445,6 +446,8 @@ export function mountProductsView(){
             <input type="text" id="pf-processedArea" list="worldCountriesDatalist" placeholder="e.g. Thailand">
           </div>
         </div>
+        </div></details>
+        <details class="form-sec"><summary>Size, packing and price</summary><div class="form-sec-body">
         <div class="grid-3">
           <div class="field">
             <label>7. Size</label>
@@ -473,6 +476,8 @@ export function mountProductsView(){
             <input type="text" id="pf-salesPrice" placeholder="e.g. 120">
           </div>
         </div>
+        </div></details>
+        <details class="form-sec"><summary>Photos, description and cooking</summary><div class="form-sec-body">
         <div class="grid-2-photos">
           <div class="field">
             <label>13. Photo — Raw Material (optional)</label>
@@ -500,6 +505,8 @@ export function mountProductsView(){
           <input type="text" id="pf-cookingMethodPick" list="cookingMethodDatalist" placeholder="Pick Cooking Instructions (Reference Lists) to fill in its Steps below" style="margin-bottom:6px;">
           <textarea id="pf-cookingInstruction" rows="2" placeholder="e.g. Boil from frozen for 10-15 minutes, no thawing needed"></textarea>
         </div>
+        </div></details>
+        <details class="form-sec"><summary>Composition, allergens and remarks</summary><div class="form-sec-body">
         <div class="field">
           <label>17. Composition (Approx.)</label>
           <div class="prl" id="pf-recipeLink"></div>
@@ -523,6 +530,7 @@ export function mountProductsView(){
           <label>19. Remarks</label>
           <textarea id="pf-remarks" rows="2" placeholder="Anything else worth noting"></textarea>
         </div>
+        </div></details>
         <div class="lib-form-actions">
         <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Add to Product List</button>
         <button class="btn btn-sm" id="btnCancelEditProduct" style="display:none;">Cancel</button>

@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.23.1", date: "2027-01-02", note: "Project priority is shown as a coloured word (Critical, High, Normal) instead of the numbers 1-3: Projects table, Photos, By PD, project page, filter and Home." },
   { version: "3.23.2", date: "2027-01-02", note: "Screen readers can now name the boxes in Sample Submissions (by column and row) and the recipe pickers on Compare Recipes" },
   { version: "3.24.0", date: "2027-01-02", note: "Home has a + Update button that opens the Monthly Update box directly (a Monthly Update now counts for this month); Ingredients shows the mostly used columns with a Columns menu; smallest text is 12px; Ctrl K shown beside Search" },
   { version: "3.24.1", date: "2027-01-02", note: "The last small notes on BD Pricing are 12px too" },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.25.0", date: "2027-01-02", note: "Filters on Ingredients and Products are now groups that open and close, with several ticks per group and Apply filters / Clear buttons; long groups have their own search and Show all. Recipes has the same filters panel (product type, status, customer, destination, sales, allergen)." },
   { version: "3.25.1", date: "2027-01-02", note: "Recipes filters now count recipes, not Trials: the numbers match the category cards, and a filtered list shows one entry per recipe with its matching Trials inside." },
   { version: "3.25.2", date: "2027-01-02", note: "Forms: every box now has a name, so tapping its label puts the cursor in it and screen readers can say what it is. The empty Sample Submissions page now names the New button as it appears on screen" },
+  { version: "3.26.0", date: "2027-01-02", note: "+ New asks before it creates: a recipe asks for its name, a sample submission asks for a yes. A new project needs a name. Long forms (New Project, Product, Ingredient) are in sections that fold, with Save kept on screen. The recipe section tabs now stay on top on phones and tablets too, and the cost explanation is folded under \"How this is calculated\". Sample Submissions: pick which columns to show (Summary, Product spec, Price and MOQ, All columns). Phone: bigger buttons and boxes, and shorter project cards in Monthly updates" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

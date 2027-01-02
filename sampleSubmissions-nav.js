@@ -30,7 +30,7 @@ export function wireGridKeys(container){
     }
     const tr = td.parentElement;
     const col = [...tr.children].indexOf(td);
-    const focusable = cell => cell && cell.querySelector('input:not([type="hidden"]), textarea, select, .ssub-allergen-add');
+    const focusable = cell => cell && !cell.classList.contains('ssub-col-off') && cell.querySelector('input:not([type="hidden"]), textarea, select, .ssub-allergen-add');
     let target = null;
     if(key === 'ArrowLeft' || key === 'ArrowRight'){
       const step = key === 'ArrowLeft' ? -1 : 1;

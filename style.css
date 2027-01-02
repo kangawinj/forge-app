@@ -9109,3 +9109,62 @@ small{font-size:max(12px,.83em);}   /* the browser would go down to 10px */
 @media screen and (max-width:1100px){
   .rcp-body > .pfl{margin:0 0 12px;border:1px solid var(--border);border-radius:var(--radius);}
 }
+
+/* ===== The recipe's section shortcuts stay under the top bar on phones and tablets too ===== */
+@media screen and (min-width:701px) and (max-width:1100px){
+  body:not(.preview-print-mode) .rcp-tabs{position:sticky;top:56px;z-index:29;}
+  [data-rcp-sec]{scroll-margin-top:108px;}
+  .main:has(> .rcp-bar) .tree-colhead{top:94px;}
+}
+@media screen and (max-width:700px){
+  body:not(.preview-print-mode) .rcp-tabs{display:contents;}
+  body:not(.preview-print-mode) .rcp-tabs :is(nav,.rcp-saved){box-sizing:border-box;margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;background:var(--panel);border-bottom:1px solid #e8ebf0;}
+  body:not(.preview-print-mode) .rcp-tabs nav{position:sticky;top:56px;z-index:29;height:45px;max-width:none;border-top:1px solid #e8ebf0;border-bottom-color:#cdd3dd;}
+  body:not(.preview-print-mode) .rcp-tabs .rcp-saved{margin-bottom:16px;border-top:0;}
+  [data-rcp-sec]{scroll-margin-top:110px;}
+}
+
+/* ===== Long forms: sections that fold, each saying how much is filled in ===== */
+.form-sec{margin:0 0 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);}
+.form-sec > summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--primary-dark);list-style:none;cursor:pointer;}
+.form-sec > summary::-webkit-details-marker, .cost-how > summary::-webkit-details-marker{display:none;}
+.form-sec > summary::before, .cost-how > summary::before{content:'';flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);}
+.form-sec[open] > summary::before, .cost-how[open] > summary::before{transform:rotate(45deg);}
+.form-sec > summary::after{content:attr(data-count);margin-left:auto;font-size:12px;font-weight:400;color:var(--text-dim);font-variant-numeric:tabular-nums;}
+.form-sec > summary:focus-visible, .cost-how > summary:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.form-sec-body{padding:4px 14px 12px;}
+#newProjectPanel .lib-form-actions{margin:12px -14px -14px;}
+
+/* ===== How the costs are calculated: folded until asked for ===== */
+.cost-how > summary{display:inline-flex;align-items:center;gap:10px;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);font-size:13px;color:var(--primary-dark);list-style:none;cursor:pointer;}
+.cost-how > .compare-legend{margin-top:8px;}
+
+/* ===== Samples table: column sets ===== */
+.ssub-colset{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
+.ssub-colset .btn[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark);font-weight:600;}
+@media screen and (min-width:701px){ .ssub-sample-grid .ssub-col-off{display:none;} }
+@media screen and (max-width:700px){ .ssub-colset{display:none;} }
+@media print{ .ssub-colset{display:none;} }
+
+/* ===== Projects on a phone, months only: the newest update in two lines until "Show all" ===== */
+.proj-mu-phone-actions{display:none;}
+@media screen and (max-width:700px){
+  #projPage:not(.mu-all) .proj-xl-row > .proj-mu-phone-actions{display:flex;gap:8px;grid-column:1 / -1;padding:4px 10px 0;}
+  #projPage:not(.mu-all) .proj-xl-row:not(.mu-open):has(> .proj-mu-phone-actions) > .proj-mu-cell.proj-mu-cell-empty{display:none;}
+  #projPage:not(.mu-all) .proj-xl-row:not(.mu-open):has(> .proj-mu-phone-actions) > .proj-mu-cell:not(.proj-mu-cell-empty) ~ .proj-mu-cell:not(.proj-mu-cell-empty){display:none;}
+  #projPage:not(.mu-all) .proj-xl-row:not(.mu-open):has(> .proj-mu-phone-actions) > .proj-mu-cell:not(.proj-mu-cell-empty) .proj-mu-cell-text{-webkit-line-clamp:2;}
+  #projPage:not(.mu-all) .proj-xl-row:not(.mu-open):has(> .proj-mu-phone-actions) > .proj-mu-cell:not(.proj-mu-cell-empty) :is(.proj-mu-cell-more,.proj-mu-cell-meta,.proj-mu-photos-grid){display:none;}
+}
+
+/* ===== Phone: everything that can be tapped is at least 44px tall (keep this block last) ===== */
+@media screen and (max-width:700px){
+  #mainArea :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]), select, textarea, .btn){min-height:44px;}
+  #mainArea :is(.icon-btn, .ing-subs-toggle, .ing-note-btn, .part-toggle-btn, .tree-fold-btn, .tree-formula-clipboard-btn, .mu-translate-btn, .comp-multiselect-toggle, .proj-mu-cell-more, .proj-mu-edit, .dev-status-btn, .rcp-tabs button, .form-sec > summary, .cost-how > summary, .proj-crumbs button, .proj-views button, .ssub-filter, .cal-view-btn, .cal-cell-date, .bdp-btn-outline, .bdp-link){min-height:44px;}
+  #mainArea :is(.dc-idea, .dc-used){display:inline-flex;align-items:center;gap:8px;min-height:44px;}
+  #mainArea .bdp-scn-top input[type=radio]{width:22px;height:22px;}
+  #mainArea .pl-review{min-width:44px;min-height:44px;}
+  #mainArea .pl-review-cb{width:24px;height:24px;}
+  body:not(.preview-print-mode) .rcp-tabs nav{height:46px;}
+  #mainArea :is(.icon-btn, .part-toggle-btn, .tree-fold-btn, .tree-formula-clipboard-btn, .mu-translate-btn, .proj-mu-cell-more, .proj-mu-edit){min-width:44px;}
+  .lib-form-actions, .lib-page .lib-form-actions{position:sticky;bottom:0;}
+}

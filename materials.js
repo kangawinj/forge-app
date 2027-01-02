@@ -281,6 +281,7 @@ export function mountMaterialsView(){
       </div>
       <div class="material-add-form" id="materialAddForm" style="display:none;">
         <div class="card-title" id="materialFormTitle" style="font-size:13px;margin-bottom:10px;">New Ingredient</div>
+        <details class="form-sec" open><summary>Basics</summary><div class="form-sec-body">
         <div class="grid-3">
           <div class="field">
             <label>1. Ingredient Name (English)*</label>
@@ -295,6 +296,8 @@ export function mountMaterialsView(){
             <input type="text" id="mf-brand" placeholder="e.g. Kite">
           </div>
         </div>
+        </div></details>
+        <details class="form-sec"><summary>Supplier, price and photo</summary><div class="form-sec-body">
         <div class="grid-3">
           <div class="field">
             <label>4. Vendor Code (from supplier)</label>
@@ -330,6 +333,8 @@ export function mountMaterialsView(){
             </div>
           </div>
         </div>
+        </div></details>
+        <details class="form-sec"><summary>Notes, allergens and sub ingredients</summary><div class="form-sec-body">
         <div class="field">
           <label>10. Usage Notes (optional)</label>
           <textarea id="mf-usageNotes" rows="2" placeholder="e.g. Hydrate for 10 min before mixing; max 2% of batch weight"></textarea>
@@ -361,6 +366,7 @@ export function mountMaterialsView(){
           </div>
           <button class="btn btn-sm add-row-btn" type="button" id="btnAddSubIngredient">+ Add Sub Ingredient</button>
         </div>
+        </div></details>
         <div class="lib-form-actions">
         <button class="btn btn-primary btn-sm" id="btnAddMaterial">+ Add to Library</button>
         <button class="btn btn-sm" id="btnCancelEditMaterial" style="display:none;">Cancel</button>
