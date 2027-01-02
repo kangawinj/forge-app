@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.22.1", date: "2027-01-02", note: "Content-Security-Policy (report-only) now allows the PDF attachment preview." },
   { version: "3.22.2", date: "2027-01-02", note: "Security: the Content-Security-Policy is now enforced -- the browser blocks code from places Forge does not use." },
   { version: "3.22.3", date: "2027-01-02", note: "Reference Lists, Contacts (screen and Excel export): sorted A-Z by real name instead of nickname." },
   { version: "3.23.0", date: "2027-01-02", note: "Memo list redesigned: memos grouped by month as rows with a date block instead of a wide table (the Edit button no longer falls off the screen), Folder settings moved into the ... menu, and on phones Open folder is in that menu too." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.24.1", date: "2027-01-02", note: "The last small notes on BD Pricing are 12px too" },
   { version: "3.24.2", date: "2027-01-02", note: "Fixed: what you typed in a project you are editing no longer disappears when a Monthly Update, cooking step or other row is added" },
   { version: "3.24.3", date: "2027-01-02", note: "Filters and search: a search with no match now says so and offers to clear it on Recipes, Projects (Photos and Monthly updates), Ingredients and Products; the Ingredients and Products side panel no longer shows a record that is not in the list; the search boxes on Recipes, Ingredients and Products have a clear button and Esc; the PD filter shows Everyone or My projects when nothing is chosen." },
+  { version: "3.24.4", date: "2027-01-02", note: "PD filter: people who only see their own projects now get My projects and the names, without a Select All row." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

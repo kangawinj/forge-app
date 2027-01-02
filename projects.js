@@ -936,7 +936,6 @@ function renderProjectWhoFilter(){
   const seesAllByDefault = canSeeAllProjects();
   const { namedOptions, hasUnassigned } = projectWhoFilterOptions();
   const allValues = hasUnassigned ? [...namedOptions, PROJECT_WHO_UNASSIGNED] : namedOptions;
-  const allSelected = allValues.length > 0 && allValues.every(v => projectVisibilityWho.has(v));
   wrap.innerHTML = `
     <button type="button" class="btn btn-sm${projectVisibilityWho.size ? ' active' : ''}" id="projectWhoTrigger">
       Who${projectVisibilityWho.size ? ` (${seesAllByDefault ? '' : '+'}${projectVisibilityWho.size})` : ''} ${icon('chevron-down', 12)}
@@ -947,10 +946,6 @@ function renderProjectWhoFilter(){
         <input type="checkbox" id="projectWhoNone" ${projectVisibilityWho.size ? '' : 'checked'}>
         <b>${seesAllByDefault ? 'Everyone' : 'My projects'}</b>
       </label>
-      ${seesAllByDefault ? '' : `<label class="proj-col-filter-item proj-col-filter-selectall">
-        <input type="checkbox" id="projectWhoSelectAll" ${allSelected ? 'checked' : ''}>
-        (Select All)
-      </label>`}
       <div class="proj-col-filter-values">
         ${namedOptions.map(w => `
           <label class="proj-col-filter-item">
@@ -981,17 +976,6 @@ function renderProjectWhoFilter(){
       renderProjectWhoFilter();
       renderProjectsList();
     });
-  });
-  document.getElementById('projectWhoSelectAll')?.addEventListener('change', e => {
-    // Reads the checkboxes already on the page (== allValues) rather than
-    // recomputing that list here -- same set either way, but this way
-    // there's only one place (this function) that decides what counts as
-    // "everyone", same trick the Calendar's own Who filter uses.
-    const values = [...wrap.querySelectorAll('.project-who-cb')].map(cb => cb.value);
-    if(e.target.checked) values.forEach(v => projectVisibilityWho.add(v));
-    else values.forEach(v => projectVisibilityWho.delete(v));
-    renderProjectWhoFilter();
-    renderProjectsList();
   });
   document.getElementById('projectWhoNone')?.addEventListener('change', () => {   // unticking it with nobody chosen just ticks it again
     projectVisibilityWho.clear();
