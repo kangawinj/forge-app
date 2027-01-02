@@ -302,7 +302,7 @@ export function renderSubmissionsList(){
     const headerField = (label, field, type, listId) => `
       <div class="field" style="margin-bottom:0;">
         <label>${label}</label>
-        <input type="${type || 'text'}" class="ssub-field" data-field="${field}" value="${escapeHtml(ms[field] || '')}" ${listId ? `list="${listId}"` : ''} ${isEditing ? '' : 'readonly'}>
+        <input type="${type || 'text'}" class="ssub-field" aria-label="${escapeHtml(label)}" data-field="${field}" value="${escapeHtml(ms[field] || '')}" ${listId ? `list="${listId}"` : ''} ${isEditing ? '' : 'readonly'}>
       </div>
     `;
     // Form No. is always system-issued (see issueSubmissionFormNo) --
@@ -313,7 +313,7 @@ export function renderSubmissionsList(){
     const formNoField = `
       <div class="field" style="margin-bottom:0;">
         <label>Form No.</label>
-        <input type="text" value="${escapeHtml(ms.formNo || 'Assigned automatically')}" readonly ${ms.formNo ? '' : 'style="color:var(--text-dim);font-style:italic;"'}>
+        <input type="text" aria-label="Form No." value="${escapeHtml(ms.formNo || 'Assigned automatically')}" readonly ${ms.formNo ? '' : 'style="color:var(--text-dim);font-style:italic;"'}>
       </div>
     `;
     // Docs Request -- a checklist (see blankDocs/normalizeDocs) instead of
@@ -358,7 +358,7 @@ export function renderSubmissionsList(){
       ${ms.docs.other ? `
         <div class="field" style="margin-top:14px;">
           <label>Other Documents Details</label>
-          <input type="text" class="ssub-doc-other-field" value="${escapeHtml(ms.docs.otherDetails || '')}" ${isEditing ? '' : 'readonly'}>
+          <input type="text" class="ssub-doc-other-field" aria-label="Other Documents Details" value="${escapeHtml(ms.docs.otherDetails || '')}" ${isEditing ? '' : 'readonly'}>
         </div>
       ` : ''}
     `;
@@ -368,7 +368,7 @@ export function renderSubmissionsList(){
     const areaField = (label, field, rows) => `
       <div class="field" style="margin-bottom:0;">
         <label>${label}</label>
-        <textarea class="ssub-field" data-field="${field}" rows="${rows || 3}" ${isEditing ? '' : 'readonly'}>${escapeHtml(ms[field] || '')}</textarea>
+        <textarea class="ssub-field" aria-label="${escapeHtml(label)}" data-field="${field}" rows="${rows || 3}" ${isEditing ? '' : 'readonly'}>${escapeHtml(ms[field] || '')}</textarea>
       </div>`;
     // Shipping documents is optional: tick it to show the details (and the Packing List / Sample Invoice buttons). Submissions
     // saved before the tick existed show it ticked when they already hold shipping details.
@@ -402,7 +402,7 @@ export function renderSubmissionsList(){
               <tr data-sample-id="${escapeHtml(row.id)}">
                 <td>${idx + 1}</td><td>${escapeHtml(sampleIdFor(ms, row))}</td><td>${escapeHtml(sampleProductName(row)) || EMPTY}</td>
                 <td>${escapeHtml(String(row.actualQtySent !== '' && row.actualQtySent != null ? row.actualQtySent : (row.requestedQty || '')))}</td>
-                <td><input type="number" class="ssample-field" data-field="unitValue" value="${escapeHtml(row.unitValue || '')}" min="0" step="0.01" ${isEditing ? '' : 'readonly'}></td>
+                <td><input type="number" class="ssample-field" data-field="unitValue" aria-label="Unit value for customs, row ${idx + 1}" value="${escapeHtml(row.unitValue || '')}" min="0" step="0.01" ${isEditing ? '' : 'readonly'}></td>
               </tr>`).join('') || '<tr><td colspan="5"><div class="overview-empty">No samples added yet</div></td></tr>'}</tbody>
           </table>
         </div>`}
@@ -508,7 +508,7 @@ export function renderSubmissionsList(){
             <div style="grid-column:span 2;">${headerField('Samples Delivery Company', 'deliveryCompany', null, 'customerDatalist')}</div>
             <div class="field" style="grid-column:span 2;margin-bottom:0;">
               <label>Samples Delivery Location</label>
-              <select class="ssub-field ssub-delivery-loc" data-field="deliveryLocation" ${isEditing ? '' : 'disabled'}>${locationSelectOptionsHtml(ms.deliveryCompany, ms.deliveryLocation)}</select>
+              <select class="ssub-field ssub-delivery-loc" data-field="deliveryLocation" aria-label="Samples Delivery Location" ${isEditing ? '' : 'disabled'}>${locationSelectOptionsHtml(ms.deliveryCompany, ms.deliveryLocation)}</select>
             </div>
           </div>
           ${docsBlock}
@@ -520,7 +520,7 @@ export function renderSubmissionsList(){
 
           <div class="field" style="margin-top:14px;">
             <label>Notes</label>
-            <textarea class="ssub-field" data-field="notes" rows="2" ${isEditing ? '' : 'readonly'}>${escapeHtml(ms.notes)}</textarea>
+            <textarea class="ssub-field" data-field="notes" aria-label="Notes" rows="2" ${isEditing ? '' : 'readonly'}>${escapeHtml(ms.notes)}</textarea>
           </div>
 
           <div class="card-title" style="font-size:13px;margin-top:20px;">Acknowledgement</div>
@@ -549,6 +549,11 @@ export function renderSubmissionsList(){
     `;
   }).join('');
   container.querySelectorAll('.ssub-sample-scroll').forEach(w => { const at = keepScroll[w.dataset.sid]; if(at){ w.scrollLeft = at[0]; w.scrollTop = at[1]; } });
+  // every box in the sample table is named after its column and row, for screen readers
+  container.querySelectorAll('.ssub-sample-grid tbody tr').forEach((tr, i) => [...tr.cells].forEach((td, c) => {
+    const col = tr.closest('table').tHead.rows[0].cells[c]?.textContent || '';
+    td.querySelectorAll('input:not([type=file]),select,textarea').forEach(el => el.setAttribute('aria-label', `${el.matches('.ssample-cookpick') ? 'Cooking method' : col}, row ${i + 1}`));
+  }));
   if(keepFocus && keepFocus.sel){
     const again = container.querySelector(`.part-block[data-submission-id="${CSS.escape(keepFocus.sid || '')}"] [data-sample-id="${CSS.escape(keepFocus.sample)}"] ${keepFocus.sel}`);
     if(again){ again.focus({ preventScroll: true }); if(again.setSelectionRange && again.type === 'text'){ try{ again.setSelectionRange(again.value.length, again.value.length); }catch(e){ /* not a text box */ } } }

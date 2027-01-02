@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.20.0", date: "2027-01-02", note: "Reference Lists: renaming or deleting an entry now says where its name is used (projects, tests, sample submissions, recipes, products, ingredients, companies, contacts) -- those records keep the name; unsaved add or edit input asks before it is discarded, and typing is kept when a location is added. Clearer category names: Companies, Contacts, Countries, Cooking Instructions, Storage Conditions, Sensory Attributes, Trial Code Format, Allergens by Country, Priority Levels." },
   { version: "3.20.1", date: "2027-01-02", note: "Reference Lists: the \"used in\" warning also counts memos." },
   { version: "3.21.0", date: "2027-01-02", note: "Reference Lists: lists sit in three groups (one drop-down on a phone), Companies and Contacts are compact rows that unfold with an Edit button, contact fields are labelled, a missing country can be added from the company form, and tap targets are larger on phones" },
   { version: "3.21.1", date: "2027-01-02", note: "Trash: a recipe removed for good now takes its Version History with it. Reference Lists: the \"used in\" warning also counts BD Pricing proposals" },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.22.3", date: "2027-01-02", note: "Reference Lists, Contacts (screen and Excel export): sorted A-Z by real name instead of nickname." },
   { version: "3.23.0", date: "2027-01-02", note: "Memo list redesigned: memos grouped by month as rows with a date block instead of a wide table (the Edit button no longer falls off the screen), Folder settings moved into the ... menu, and on phones Open folder is in that menu too." },
   { version: "3.23.1", date: "2027-01-02", note: "Project priority is shown as a coloured word (Critical, High, Normal) instead of the numbers 1-3: Projects table, Photos, By PD, project page, filter and Home." },
+  { version: "3.23.2", date: "2027-01-02", note: "Screen readers can now name the boxes in Sample Submissions (by column and row) and the recipe pickers on Compare Recipes" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

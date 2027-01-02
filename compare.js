@@ -73,7 +73,7 @@ function pickerColHtml(slotIdx, optionsHtml){
         <label>Recipe ${slotIdx+1}</label>
         <button type="button" class="compare-picker-remove" title="Remove this recipe from the comparison" aria-label="Remove Recipe ${slotIdx+1} from the comparison">${icon('trash-2', 14)}</button>
       </div>
-      <select class="compare-select" data-slot="${slotIdx}">
+      <select class="compare-select" aria-label="Recipe ${slotIdx+1}" data-slot="${slotIdx}">
         <option value="">— Not selected —</option>
         ${optionsHtml}
       </select>
