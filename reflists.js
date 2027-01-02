@@ -604,6 +604,9 @@ export function mountRefListsView(){
 }
 
 // A company or a contact while only being read: two lines, the whole row unfolds the rest.
+// Contacts read A-Z by real name (first, last); one without a real name goes by the name it has
+const byRealName = (a, b) => contactPersonLabel(a).localeCompare(contactPersonLabel(b), undefined, { sensitivity: 'base' });
+
 function compactRowHtml(item, isContacts, activity){
   const open = refListOpenIds.has(item.id);
   const detail = (label, html) => html ? `<div class="rcp-row"><span class="rcp-k">${label}</span><span class="rcp-v">${html}</span></div>` : '';
@@ -794,7 +797,8 @@ export function renderRefListItems(){
   }
   if(!refListEditingId) clearCompanyDraft();
   const typeChips = isCustomers ? companyTypeFilterHtml(allItems, companyTypeFilter) : '';
-  const shown = isCustomers && companyTypeFilter !== 'all' ? items.filter(i => i.id === refListEditingId || companyTypes(i).includes(companyTypeFilter)) : items;
+  const shown = isCustomers && companyTypeFilter !== 'all' ? items.filter(i => i.id === refListEditingId || companyTypes(i).includes(companyTypeFilter))
+    : isContacts ? [...items].sort(byRealName) : items;
   const wireTypeChips = () => container.querySelectorAll('[data-rcp-filter]').forEach(b => b.addEventListener('click', () => { companyTypeFilter = b.dataset.rcpFilter; renderRefListItems(); }));
   if(shown.length === 0){
     container.innerHTML = typeChips + `<div class="overview-empty">No ${escapeHtml(companyTypeFilter)} companies${searchText ? ' match the search' : ' yet. Tick the type when you add or edit a company'}</div>`;

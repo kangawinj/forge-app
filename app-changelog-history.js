@@ -1177,4 +1177,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.18.0", date: "2027-01-02", note: "One page layout: list pages are full white pages with the same side margins, page titles are the same size and start at the same spot, and search boxes and toolbar buttons are one height. Memo row buttons sit on one line, and on phones the New/Add button is at the top right beside the page title." },
   { version: "3.18.1", date: "2027-01-02", note: "Projects list view: the Monthly updates and Export buttons are now the same height as the other toolbar controls." },
   { version: "3.19.0", date: "2027-01-02", note: "Dates now read year first (2027 Jan 2). Recipes lists the ten recipes edited last. Home: Incomplete data and Recent Activity sit under Sample follow-up. One look for what is selected, one mark for empty values, + Add and + Add country where something is missing, the same words on New and Export Excel buttons, and page titles that match the menu. Excel, Word and printed customer documents are unchanged." },
+  { version: "3.19.1", date: "2027-01-02", note: "Month headings read year first too (2027 January). The Excel export keeps its month names as before." },
 ];

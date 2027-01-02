@@ -8,6 +8,7 @@
 // included.
 import { datedFileName } from './file-names.js';
 import { metaItemName, formatDocDateTime } from './app.js';
+import { contactPersonLabel } from './sampleSubmissions-data.js';
 import { tell } from './dialogs.js';
 
 function xlArgb(hex){
@@ -112,7 +113,8 @@ export async function exportRefListsToExcel(metaLists){
       cell.border = { top: xlThinBorder(), bottom: xlThinBorder(), left: xlThinBorder(), right: xlThinBorder() };
       cell.alignment = { vertical: 'middle' };
     });
-    const items = [...(metaLists[sheet.key] || [])].sort((a,b) => metaItemName(a).localeCompare(metaItemName(b)));
+    const sortName = sheet.key === 'salesReps' ? contactPersonLabel : metaItemName;   // Contacts: by real name, as on screen
+    const items = [...(metaLists[sheet.key] || [])].sort((a,b) => sortName(a).localeCompare(sortName(b), undefined, { sensitivity: 'base' }));
     items.forEach(item => {
       const row = ws.addRow([...sheet.row(item), activityText(item)]);
       row.eachCell(cell => {
