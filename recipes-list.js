@@ -10,6 +10,27 @@ import { blankRecipe, saveRecipeToCloud, fullCode, recipeDisplayLabel, allIngred
 // Circular import back to core recipes.js -- safe, see trials-wizard.js's
 // own comment on this same pattern.
 import { recipes, currentId, openRecipe, registerNewRecipe } from './recipes.js';
+import { recordFilters, filterPanelHtml } from './app-shared-render.js';
+import { recipeAllergens } from './recipes-overview.js';
+
+// The filters panel of the full-page view, the same one as Ingredients and Products. Made on first use.
+let recipeFilters = null;
+const makeRecipeFilters = () => recordFilters({
+  noun: 'recipe',
+  searchId: 'recipesListSearchInput', listId: 'recipeFilterList', barId: 'recipeFilterBar', toggleId: 'btnRecipeFilters', openKey: 'forgeRecipeFiltersOpen',
+  records: () => recipes,
+  matchesText: (r, q) => (r.name || 'Untitled').toLowerCase().includes(q),
+  groups: [
+    { key: 'type', title: 'Product type', none: 'Uncategorized', of: r => (r.productType || '').trim() },
+    { key: 'status', title: 'Status', of: r => r.devStatus || 'In Development' },
+    { key: 'customer', title: 'Customer', none: 'No customer yet', of: r => (r.customerName || '').trim() },
+    { key: 'destination', title: 'Destination', none: 'No destination yet', of: r => (r.destinationCountry || '').trim() },
+    { key: 'sales', title: 'Sales', none: 'No sales person yet', of: r => (r.salesRep || '').trim() },
+    { key: 'allergen', title: 'Allergen', of: r => recipeAllergens(allIngredientsInRecipe(r)).allergens.map(a => a.name) }
+  ],
+  missing: [],
+  render: () => renderRecipesListGrid()
+});
 
 // One recipe row (used by both the flat/filtered list below and the
 // sidebar's category accordion) -- same markup, same click-to-open
@@ -241,14 +262,14 @@ let recipesListExpandedSeries = new Set();
 // mirrors renderSidebarRecipeCards' inner per-category rendering, just
 // without the outer Product-Type accordion layer (this list is already
 // scoped to one category by the time it's called).
-function renderCategoryRecipeList(container, category){
+function renderCategoryRecipeList(container, category, keep = () => true){
   if(!container) return;
   const current = recipes.find(r => r.id === currentId);
   if(current && current.seriesId && recipesListAutoExpandedFor !== current.id && ((current.productType||'').trim() || 'Uncategorized') === category){
     recipesListAutoExpandedFor = current.id;
     recipesListExpandedSeries.add(current.seriesId);
   }
-  const categoryRecipes = recipes.filter(r => ((r.productType||'').trim() || 'Uncategorized') === category);
+  const categoryRecipes = recipes.filter(r => ((r.productType||'').trim() || 'Uncategorized') === category && keep(r));
   const entries = groupRecipesBySeries(categoryRecipes);
 
   container.innerHTML = '';
@@ -270,7 +291,7 @@ function renderCategoryRecipeList(container, category){
     `;
     seriesHeader.addEventListener('click', () => {
       if(recipesListExpandedSeries.has(entry.seriesId)) recipesListExpandedSeries.delete(entry.seriesId); else recipesListExpandedSeries.add(entry.seriesId);
-      renderCategoryRecipeList(container, category);
+      renderCategoryRecipeList(container, category, keep);
     });
     seriesGroup.appendChild(seriesHeader);
     if(seriesExpanded){
@@ -290,19 +311,25 @@ export function mountRecipesListView(){
   recipesListExpandedSeries = new Set();
   recipesListAutoExpandedFor = null;   // a fresh visit opens the current recipe's group once again
   main.innerHTML = `
-    <div class="card page-flat">
-      <div class="recipes-list-toolbar page-bar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+    <div class="card lib-page page-flat" id="libPage">
+      <div class="recipes-list-toolbar material-search page-bar" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Recipes</h1>
-        <div class="search-box" style="margin:0;flex:1;min-width:200px;">
-          <input type="search" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name…">
-        </div>
+        <input type="search" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name…" style="flex:1;">
         <button class="btn btn-sm" id="btnCompareFromRecipesList">${icon('scale', 14)} Compare Recipes</button>
         <button class="btn btn-primary btn-sm page-new" id="btnNewFromRecipesList">${icon('plus', 14)} <span class="page-new-long">New Recipe</span><span class="page-new-short">New</span></button>
       </div>
-      <div id="recipesListCategoryHeader"></div>
-      <div class="recipe-category-grid" id="recipesListCategoryGrid"></div>
-      <div id="recipesListRecent"></div>
-      <div class="recipe-list" id="recipesListGrid"></div>
+      <div class="rcp-body">
+        ${filterPanelHtml('btnRecipeFilters', 'recipeFilterList')}
+        <div class="rcp-main">
+          <div class="pfl-bar" id="recipeFilterBar"></div>
+          <div class="rcp-content">
+            <div id="recipesListCategoryHeader"></div>
+            <div class="recipe-category-grid" id="recipesListCategoryGrid"></div>
+            <div id="recipesListRecent"></div>
+            <div class="recipe-list" id="recipesListGrid"></div>
+          </div>
+        </div>
+      </div>
     </div>
   `;
 
@@ -315,6 +342,7 @@ export function mountRecipesListView(){
   });
   document.getElementById('recipesListSearchInput').addEventListener('input', renderRecipesListGrid);
 
+  (recipeFilters ||= makeRecipeFilters()).wire();
   renderRecipesListGrid();
   playContentTransition(main);
 }
@@ -356,7 +384,10 @@ export function renderRecipesListGrid(){
   const catGridEl = document.getElementById('recipesListCategoryGrid');
   const listEl = document.getElementById('recipesListGrid');
 
-  const showingCategoryTiles = !q && !recipesListCategoryFilter;
+  const matching = recipes.filter(r => recipeFilters.matches(r));
+  recipeFilters.draw(matching.length);
+  const filtering = document.getElementById('libPage').classList.contains('filtering');
+  const showingCategoryTiles = !q && !filtering && !recipesListCategoryFilter;
   catGridEl.style.display = showingCategoryTiles ? '' : 'none';
   listEl.style.display = showingCategoryTiles ? 'none' : '';
   const recentEl = document.getElementById('recipesListRecent');
@@ -383,21 +414,24 @@ export function renderRecipesListGrid(){
   if(backBtn) backBtn.addEventListener('click', () => { recipesListCategoryFilter = null; renderRecipesListGrid(); });
 
   // Typing a search query stays a flat filtered list across every recipe
-  // (matches the sidebar's own search behavior) -- browsing a category with
-  // no query groups its recipes by Series instead, so a Series' Trials can
-  // be drilled into one at a time rather than all listed loose together.
-  if(q){
-    renderRecipeCards(listEl, query, null);
-    if(!listEl.children.length){
-      listEl.innerHTML = `<div class="search-none">No recipes match "${escapeHtml(q)}"<div><button type="button" class="btn btn-sm">Clear search</button></div></div>`;
-      listEl.querySelector('button').addEventListener('click', () => {
-        const input = document.getElementById('recipesListSearchInput');
-        input.value = '';
-        renderRecipesListGrid();
-        input.focus();
-      });
-    }
+  // (matches the sidebar's own search behavior), and so does filtering from
+  // the category tiles; inside a category its recipes stay grouped by Series,
+  // so a Series' Trials can be drilled into one at a time.
+  if(!q && recipesListCategoryFilter){
+    renderCategoryRecipeList(listEl, recipesListCategoryFilter, r => recipeFilters.matches(r));
   } else {
-    renderCategoryRecipeList(listEl, recipesListCategoryFilter);
+    listEl.innerHTML = '';
+    [...matching].sort((x, y) => y.updatedAt - x.updatedAt).forEach(r => appendRecipeItemEl(listEl, r));
+  }
+  if(!listEl.children.length && (q || filtering)){
+    const none = q ? `No recipes match "${escapeHtml(q)}"` : 'No recipes match the selected filters';
+    listEl.innerHTML = `<div class="search-none">${none}<div><button type="button" class="btn btn-sm">${filtering ? 'Clear search and filters' : 'Clear search'}</button></div></div>`;
+    listEl.querySelector('button').addEventListener('click', () => {
+      const input = document.getElementById('recipesListSearchInput');
+      input.value = '';
+      recipeFilters.reset();
+      renderRecipesListGrid();
+      input.focus();
+    });
   }
 }

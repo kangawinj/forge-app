@@ -334,73 +334,130 @@ export function wireRecordPanel(panel, { edit, copy }){
     field?.focus({ preventScroll: true });
   }));
 }
-// ---- The Filters panel on the left of a list (Products, Ingredient Library): one choice per group, combined with the search box. ----
-// The numbers count what a click would leave, so they follow the other choices. Not saved: the page always opens with every record.
+// ---- The Filters panel on the left of a list (Products, Ingredient Library): groups that open and close, any number of ticks, ----
+// applied with a button and combined with the search box. Within a group any tick is enough; every group with a tick must match.
+// The numbers count what a tick would find, so they follow the other groups. Not saved: the page always opens with every record.
 // groups: { key, title, none, of(record) -> a value or a list of values }; missing: [key, label, test] under "Missing info".
-export function recordFilters({ noun, groups, missing, records, matchesText, searchId, listId, barId, toggleId, openKey, render, reselect }){
-  const chosen = {};
+export function recordFilters({ noun, groups, missing, records, matchesText, searchId, listId, barId, toggleId, openKey, render }){
+  const chosen = new Map(), draft = new Map();   // group -> Set of values: what filters the list, and what is ticked in the panel
+  const opened = new Set(), full = new Set(), queries = new Map();
   const all = [...groups, { key: 'missing', title: 'Missing info' }];
+  const LONG = 8;   // a group longer than this has its own search box and starts with the first few
   const valuesOf = (g, r) => { const v = g.of(r); return !Array.isArray(v) ? [v] : v.length ? v : ['']; };
+  const has = (g, r, v) => g.of ? valuesOf(g, r).includes(v) : missing.find(m => m[0] === v)[2](r);
+  const picked = (map, key) => map.get(key) || new Set();
+  const tick = (map, key, value, on) => {
+    const set = map.get(key) || new Set();
+    if(on) set.add(value); else set.delete(value);
+    if(set.size) map.set(key, set); else map.delete(key);
+  };
   const text = () => (document.getElementById(searchId).value || '').trim().toLowerCase();
   const matches = (r, skip) => {
     const q = text();
     if(q && !matchesText(r, q)) return false;
-    return all.every(g => {
-      const want = chosen[g.key];
-      if(want === undefined || g.key === skip) return true;
-      return g.of ? valuesOf(g, r).includes(want) : missing.find(m => m[0] === want)[2](r);
+    return all.every(g => g.key === skip || !chosen.has(g.key) || [...chosen.get(g.key)].some(v => has(g, r, v)));
+  };
+  const reset = () => { chosen.clear(); draft.clear(); };
+  const changed = () => all.some(g => { const a = picked(chosen, g.key), b = picked(draft, g.key); return a.size !== b.size || [...a].some(v => !b.has(v)); });
+  const nameOf = (g, v) => g.of ? (v || g.none) : missing.find(m => m[0] === v)[1];
+  // badges and buttons follow the ticks without redrawing the panel
+  const states = box => {
+    box.querySelectorAll('section').forEach(sec => {
+      const n = picked(draft, sec.dataset.group).size, badge = sec.querySelector('.pfl-badge');
+      badge.textContent = n || '';
+      badge.hidden = !n;
     });
+    box.querySelector('.pfl-apply').disabled = !changed();
+    box.querySelector('.pfl-reset').disabled = !draft.size && !chosen.size;
   };
-  const reset = () => all.forEach(g => delete chosen[g.key]);
-  const set = (key, value) => {
-    if(!key) reset();
-    else if(chosen[key] === value) delete chosen[key];
-    else chosen[key] = value;
-    render();
-    reselect();
+  const narrow = sec => {
+    const key = sec.dataset.group, q = (queries.get(key) || '').trim().toLowerCase(), rows = [...sec.querySelectorAll('.pfl-item')];
+    const short = !q && !full.has(key) && rows.length > LONG;
+    rows.forEach((row, i) => { row.hidden = q ? !row.dataset.name.includes(q) : short && i >= LONG - 2 && !row.querySelector('input').checked; });
+    const more = sec.querySelector('.pfl-more');
+    if(more){
+      more.hidden = !!q;
+      more.textContent = full.has(key) ? 'Show fewer' : `Show all (${rows.length})`;
+    }
   };
-  const chosenLabel = g => g.of ? (chosen[g.key] || g.none) : missing.find(m => m[0] === chosen[g.key])[1];
   const draw = shown => {
     const box = document.getElementById(listId);
     if(!box) return;
     const list = records();
-    const active = all.filter(g => chosen[g.key] !== undefined);
-    const row = (key, value, label, n, on) => `<button type="button" class="pfl-item" data-filter="${key}" data-value="${escapeHtml(value)}" aria-pressed="${on}" title="${escapeHtml(label)}"><span>${escapeHtml(label)}</span><span class="pfl-n">${n}</span></button>`;
-    const focused = document.activeElement?.closest?.('.pfl-item');
-    const focusKey = focused && box.contains(focused) && [focused.dataset.filter, focused.dataset.value];
-    box.innerHTML = row('', '', `All ${noun}s`, list.length, !active.length) + all.map(g => {
+    const focused = box.contains(document.activeElement) ? document.activeElement.dataset.focus : '';
+    box.innerHTML = all.map(g => {
       const pool = list.filter(r => matches(r, g.key));
       let rows;
       if(g.of){
         const counts = new Map();
         list.forEach(r => valuesOf(g, r).forEach(v => counts.set(v, 0)));
         pool.forEach(r => new Set(valuesOf(g, r)).forEach(v => counts.set(v, counts.get(v) + 1)));
+        draft.get(g.key)?.forEach(v => counts.has(v) || counts.set(v, 0));
         if(!g.none) counts.delete('');
-        rows = [...counts].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => [v, v || g.none, n]);
+        rows = [...counts].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => [v, nameOf(g, v), n]);
       }else rows = missing.map(([v, label, test]) => [v, label, pool.filter(test).length]);
-      rows = rows.filter(([v, , n]) => n || chosen[g.key] === v);
-      return rows.length ? `<section><h3>${g.title}</h3>${rows.map(([v, label, n]) => row(g.key, v, label, n, chosen[g.key] === v)).join('')}</section>` : '';
-    }).join('') + `<button type="button" class="btn btn-primary pfl-done">Show ${shown} ${noun}${shown === 1 ? '' : 's'}</button>`;   // phones: the list is below the panel
-    box.querySelector('.pfl-done').addEventListener('click', () => {
-      document.getElementById(toggleId).click();
-      document.getElementById(searchId).scrollIntoView({ block: 'center' });
+      rows = rows.filter(([v, , n]) => n || picked(chosen, g.key).has(v) || picked(draft, g.key).has(v));
+      if(!rows.length) return '';
+      const id = `${listId}-${g.key}`, long = rows.length > LONG;
+      return `<section data-group="${g.key}">
+        <h3><button type="button" class="pfl-group" data-focus="${g.key}" aria-expanded="${opened.has(g.key)}" aria-controls="${id}">${icon('chevron-down', 12)}<span class="pfl-title">${g.title}</span><span class="pfl-badge" hidden></span></button></h3>
+        <div class="pfl-opts" id="${id}"${opened.has(g.key) ? '' : ' hidden'}>
+          ${long ? `<input type="search" class="pfl-q" data-focus="q:${g.key}" value="${escapeHtml(queries.get(g.key) || '')}" placeholder="Search ${g.title.toLowerCase()}…" aria-label="Search ${g.title}">` : ''}
+          ${rows.map(([v, label, n]) => `<label class="pfl-item" data-name="${escapeHtml(label.toLowerCase())}" title="${escapeHtml(label)}"><input type="checkbox" value="${escapeHtml(v)}" data-focus="${g.key}:${escapeHtml(v)}"${picked(draft, g.key).has(v) ? ' checked' : ''}><span>${escapeHtml(label)}</span><span class="pfl-n">${n}</span></label>`).join('')}
+          ${long ? `<button type="button" class="pfl-more" data-focus="more:${g.key}"></button>` : ''}
+        </div>
+      </section>`;
+    }).join('') + '<div class="pfl-foot"><button type="button" class="btn btn-primary pfl-apply" data-focus="apply">Apply filters</button><button type="button" class="btn pfl-reset" data-focus="clear">Clear</button></div>';
+    box.querySelectorAll('section').forEach(sec => {
+      const key = sec.dataset.group, head = sec.querySelector('.pfl-group');
+      head.addEventListener('click', () => {
+        const show = !opened.has(key);
+        if(show) opened.add(key); else opened.delete(key);
+        head.setAttribute('aria-expanded', String(show));
+        sec.querySelector('.pfl-opts').hidden = !show;
+      });
+      sec.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => { tick(draft, key, cb.value, cb.checked); states(box); }));
+      sec.querySelector('.pfl-q')?.addEventListener('input', e => { queries.set(key, e.target.value); narrow(sec); });
+      sec.querySelector('.pfl-more')?.addEventListener('click', () => { if(full.has(key)) full.delete(key); else full.add(key); narrow(sec); });
+      narrow(sec);
     });
-    box.querySelectorAll('.pfl-item').forEach(b => {
-      b.addEventListener('click', () => set(b.dataset.filter, b.dataset.value));
-      if(focusKey && b.dataset.filter === focusKey[0] && b.dataset.value === focusKey[1]) b.focus();
+    box.querySelector('.pfl-apply').addEventListener('click', () => {
+      chosen.clear();
+      draft.forEach((set, key) => chosen.set(key, new Set(set)));
+      render();
+      if(!LIST_BESIDE.matches){   // phones: the list is below the panel, so fold it and go there
+        document.getElementById(toggleId).click();
+        document.getElementById(searchId).scrollIntoView({ block: 'center' });
+      }
     });
+    box.querySelector('.pfl-reset').addEventListener('click', () => { reset(); render(); });
+    states(box);
+    if(focused){
+      const el = [...box.querySelectorAll('[data-focus]')].find(x => x.dataset.focus === focused);
+      (el?.disabled ? box.querySelector('.pfl-group') : el)?.focus({ preventScroll: true });
+    }
     // what is being filtered stays visible above the table, also while the panel is folded
+    const active = all.flatMap(g => [...picked(chosen, g.key)].map(v => [g, v]));
     const bar = document.getElementById(barId);
     document.getElementById('libPage').classList.toggle('filtering', active.length > 0);
     bar.innerHTML = active.length ? `<span aria-live="polite">${shown} of ${list.length} ${noun}s</span>`
-      + active.map(g => `<button type="button" class="pfl-chip" data-key="${g.key}" title="Remove this filter">${g.title}: <b>${escapeHtml(chosenLabel(g))}</b> <span aria-hidden="true">×</span></button>`).join('')
+      + active.map(([g, v]) => `<button type="button" class="pfl-chip" data-key="${g.key}" data-value="${escapeHtml(v)}" title="Remove this filter">${g.title}: <b>${escapeHtml(nameOf(g, v))}</b> <span aria-hidden="true">×</span></button>`).join('')
       + (active.length > 1 ? '<button type="button" class="pfl-clear">Clear all</button>' : '') : '';
-    bar.querySelectorAll('.pfl-chip').forEach(b => b.addEventListener('click', () => set(b.dataset.key, chosen[b.dataset.key])));
-    bar.querySelector('.pfl-clear')?.addEventListener('click', () => set());
+    bar.querySelectorAll('.pfl-chip').forEach(chip => chip.addEventListener('click', () => {
+      tick(chosen, chip.dataset.key, chip.dataset.value, false);
+      tick(draft, chip.dataset.key, chip.dataset.value, false);
+      render();
+    }));
+    bar.querySelector('.pfl-clear')?.addEventListener('click', () => { reset(); render(); });
   };
+  // beside the list the panel ends at the bottom of the window, so Apply and Clear are on screen before the page is scrolled too
+  let fit;
   // The panel folds to a thin strip like the lists on Recipes and Sample Submissions. Folded until opened; remembered on this device.
   const wire = () => {
     reset();
+    opened.clear();
+    full.clear();
+    queries.clear();
     const page = document.getElementById('libPage'), btn = document.getElementById(toggleId);
     const apply = open => {
       page.classList.toggle('filters-open', open);
@@ -415,6 +472,13 @@ export function recordFilters({ noun, groups, missing, records, matchesText, sea
     let saved = null;
     try{ saved = localStorage.getItem(openKey); }catch(e){}
     apply(saved === '1' && LIST_BESIDE.matches);
+    const side = btn.closest('.pfl');
+    removeEventListener('scroll', fit, true);
+    removeEventListener('resize', fit);
+    fit = () => { if(side.isConnected) side.style.setProperty('--pfl-top', Math.max(0, side.parentElement.getBoundingClientRect().top) + 'px'); };
+    addEventListener('scroll', fit, { capture: true, passive: true });
+    addEventListener('resize', fit);
+    requestAnimationFrame(fit);
     // the column names stay right under the bar of filters, however many lines it takes
     new ResizeObserver(([e]) => page.style.setProperty('--pfl-bar-h', e.target.offsetHeight + 'px')).observe(document.getElementById(barId));
   };
