@@ -1,7 +1,8 @@
 import {
   escapeHtml, icon, resizeImageFile, requestAuthConfirm, playContentTransition,
   formatActivityDateTime, trialStringListHtml, currentUser, uid, mainFeatureView,
-  countryFlagBadgeHtml, metaListsDoc, logActivityEvent, db, canAccessBdPricing, bdProposalsCol
+  countryFlagBadgeHtml, metaListsDoc, logActivityEvent, db, canAccessBdPricing, bdProposalsCol,
+  currentId, renderMain
 } from './app.js';
 import {
   onSnapshot, setDoc, collection, doc, deleteDoc, getDocs
@@ -910,6 +911,12 @@ export function renderRefListItems(){
           <button type="button" class="btn btn-sm add-row-btn" data-role="add-company-location">+ Add location</button>
         </div>
         ${companyFactoryEditHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)}
+        <div class="contact-add-actions contact-edit-actions">
+          <button type="button" class="btn btn-sm" data-role="duplicate">Duplicate</button>
+          <button type="button" class="btn btn-sm btn-danger contact-edit-delete" data-role="delete">Delete</button>
+          <button type="button" class="btn btn-primary btn-sm" data-role="save">Save</button>
+          <button type="button" class="btn btn-sm" data-role="cancel">Cancel</button>
+        </div>
       </div>` : '';
     if((isCustomers || isContacts) && !isEditing) return compactRowHtml(item, isContacts, activity);
     return `
@@ -927,11 +934,9 @@ export function renderRefListItems(){
         ${activity.length ? `<div class="reflist-item-meta">${activity.join(' &nbsp;|&nbsp; ')}</div>` : ''}
       </div>
       ${isProductTypes ? `<span class="reflist-code-badge" data-code-badge>${escapeHtml(item.code || productTypeCode(item.name))}</span>` : ''}
-      ${companyEditHtml ? '<div class="rce-actions">' : ''}
-      ${isEditing && isContacts ? '' : isEditing
+      ${isEditing && (isContacts || isCustomers) ? '' : isEditing
         ? `<button class="icon-btn" title="Save" data-role="save">${icon('save')}</button><button class="icon-btn" title="Cancel" data-role="cancel">${icon('undo-2')}</button><button class="icon-btn" title="Duplicate" data-role="duplicate">${icon('copy')}</button><button class="icon-btn" title="Delete" data-role="delete">${icon('x')}</button>`
         : `<button class="icon-btn" title="Edit" data-role="edit">${icon('pencil')}</button>`}
-      ${companyEditHtml ? '</div>' : ''}
     </div>
   `;
   }).join('');
@@ -1280,6 +1285,7 @@ export function renderRefListItems(){
 /* Each list holds { id, name } records rather than plain strings, so future
    fields (contact info, region, etc.) can be added per entry later without
    another data migration. */
+export let metaListsLoaded = false;   // the recipe page waits for this
 let metaLists = { customers: [], destinationCountries: [], salesReps: [], productTypes: [], units: [], cookingMethods: [], storageConditions: [], evaluationCriteria: [] };
 const META_LIST_LABELS = { customers: 'Companies', salesReps: 'Contacts', destinationCountries: 'Countries', productTypes: 'Product Types', units: 'Units', cookingMethods: 'Cooking Instructions', storageConditions: 'Storage Conditions', evaluationCriteria: 'Sensory Attributes' };
 // Seeded into metaLists.units the first time it's ever missing from the
@@ -1309,6 +1315,12 @@ export function metaItemName(entry){
   return typeof entry === 'string' ? entry : (entry.name || '');
 }
 
+function metaListsReady(){
+  if(metaListsLoaded) return;
+  metaListsLoaded = true;
+  if(currentId && !mainFeatureView) renderMain();
+}
+
 export function attachMetaListsListener(){
   unsubscribeMetaLists = onSnapshot(metaListsDoc, snap => {
     const data = snap.data() || {};
@@ -1334,11 +1346,14 @@ export function attachMetaListsListener(){
     // reason as addMetaListValue/renameMetaListItem/removeMetaListItem
     // below -- never write the whole shared doc back from an in-memory
     // copy, only the one field actually being touched.
-    if(needsUnitSeed) setDoc(metaListsDoc, { units: metaLists.units }, { merge: true });
+    // never seed from an offline, empty cache: it would overwrite the real units
+    if(needsUnitSeed && !snap.metadata.fromCache) setDoc(metaListsDoc, { units: metaLists.units }, { merge: true });
     renderMetaDatalists();
     if(mainFeatureView === 'refLists') renderRefListItems();
+    if(snap.exists() || !snap.metadata.fromCache) metaListsReady();
   }, err => {
     console.error('Forge: meta lists listener error', err);
+    metaListsReady();
   });
 }
 
@@ -1443,6 +1458,7 @@ let unsubscribeMetaLists = null;
 // in practice since the next sign-in's snapshot immediately overwrites it,
 // but this resets the complete, current shape instead of a stale one.
 export function resetRefListsState(){
+  metaListsLoaded = false;
   if(unsubContactPhotos){ unsubContactPhotos(); unsubContactPhotos = null; }
   contactPhotos = new Map();
   if(unsubscribeMetaLists){ unsubscribeMetaLists(); unsubscribeMetaLists = null; }

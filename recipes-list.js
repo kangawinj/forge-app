@@ -343,6 +343,12 @@ function recipeCategoryTilesHtml(){
   `).join('');
 }
 
+// the recipe page's breadcrumb: open the list already inside one Product Type
+export function showRecipeCategory(category){
+  recipesListCategoryFilter = category;
+  renderRecipesListGrid();
+}
+
 export function renderRecipesListGrid(){
   const query = document.getElementById('recipesListSearchInput')?.value || '';
   const q = query.trim();

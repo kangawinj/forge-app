@@ -33,6 +33,7 @@ import { EMPTY, formatDateShort,
   setCompareSeriesPrefilter, moveToTrash
 } from './app.js';
 import { copyPlaceLink } from './route.js';
+import { showRecipeCategory } from './recipes-list.js';
 import { mayEdit, mayTakeOver, syncEditLocks } from './edit-locks.js';
 import { refreshDataCheck } from './data-check.js';
 import {
@@ -454,6 +455,12 @@ export function updateRecipeTitleDisplay(r){
   el.title = r.name || 'Untitled recipe';
   el.innerHTML = `<span class="rt-name">${escapeHtml(r.name || 'Untitled recipe')}</span>${code ? `<span class="rt-code">${escapeHtml(code)}</span>` : ''}${trialBadge}`;
 
+  const crumbCategory = document.getElementById('btnCrumbCategory');
+  if(crumbCategory){
+    crumbCategory.textContent = (r.productType || '').trim() || 'Uncategorized';
+    document.getElementById('recipeCrumbCode').textContent = fullCode(r) || r.name || 'Untitled recipe';
+  }
+
   const activityEl = document.getElementById('recipeActivityDisplay');
   if(activityEl){
     const parts = [];
@@ -639,6 +646,7 @@ function wireRecipeSections(){
 export function renderRecipeEditor(r){
   const main = document.getElementById('mainArea');
   main.innerHTML = `
+    <nav class="proj-crumbs rcp-crumbs" aria-label="Breadcrumb"><button type="button" id="btnCrumbRecipes">${icon('chevron-left', 14)} Recipes</button><span>/</span><button type="button" id="btnCrumbCategory"></button><span>/</span><span id="recipeCrumbCode" aria-current="page"></span></nav>
     <div class="main-header rcp-bar">
       <div class="recipe-title-display" id="recipeTitleDisplay"></div>
       <div class="dev-status-row">
@@ -1439,6 +1447,14 @@ export function renderRecipeEditor(r){
     recipeMoreMenu?.classList.remove('open');
     openVersionsModal(r);
   });
+  const openRecipesList = category => guardNavigation(() => {
+    setMainFeatureView('recipesList');
+    renderMain();
+    renderSidebar();
+    if(category) showRecipeCategory(category);
+  });
+  document.getElementById('btnCrumbRecipes').addEventListener('click', () => openRecipesList(''));
+  document.getElementById('btnCrumbCategory').addEventListener('click', () => openRecipesList((r.productType || '').trim() || 'Uncategorized'));
   document.getElementById('btnCopyRecipeLink').addEventListener('click', () => {
     recipeMoreMenu?.classList.remove('open');
     copyPlaceLink({ view: null, recipeId: r.id });

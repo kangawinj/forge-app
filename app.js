@@ -74,11 +74,11 @@ import {
 } from './sampleSubmissions.js';
 import { mountMemosView, attachMemosListener, unsubscribeMemos, resetMemosState } from './memos.js';
 import {
-  metaLists, metaItemName, productTypeCode, mountRefListsView, attachMetaListsListener,
+  metaLists, metaListsLoaded, metaItemName, productTypeCode, mountRefListsView, attachMetaListsListener,
   unsubscribeMetaLists, resetRefListsState, FOOD_ALLERGEN_COLUMNS
 } from './reflists.js';
 import {
-  mountProjectsView, guardNavigation, initUnsavedChangesGuard, attachProjectsListener,
+  projectsLoaded, mountProjectsView, guardNavigation, initUnsavedChangesGuard, attachProjectsListener,
   unsubscribeProjects, resetProjectsState, setProjectStatusFilter, closeProjectFilterMenu,
   projects, projectExpandedIds, renderProjectsList, migrateMonthlyUpdate, muPlanSummaryLine,
   monthlyUpdateStatus, getTaskStatus, daysBetween, projectHasUpdateThisMonth,
@@ -1548,6 +1548,13 @@ export function renderMain(){
     main.innerHTML = renderDashboardHome();
     wireDashboardHome();
     playContentTransition(main);
+    return;
+  }
+
+  // The editor's Product Type, Project and code come from these lists. Drawn before they arrive
+  // (a reload or a copied link) it shows them blank, so it waits; their listeners draw it then.
+  if(!metaListsLoaded || !projectsLoaded){
+    main.innerHTML = '<p class="rcp-loading" role="status">Loading recipe…</p>';
     return;
   }
 

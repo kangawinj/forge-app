@@ -4252,13 +4252,17 @@ export function attachProjectsListener(){
       if(p.startDate === undefined) p.startDate = '';
       if(p.targetEndDate === undefined) p.targetEndDate = '';
     });
-    projectsLoaded = true;
+    const firstProjects = !projectsLoaded && (!snapshot.empty || !snapshot.metadata.fromCache);
+    if(firstProjects) projectsLoaded = true;
+    if(firstProjects && currentId && !mainFeatureView) renderMain();   // the recipe page was waiting
     if(mainFeatureView === 'projects') renderProjectsList();
     if(document.getElementById('productLogModalOverlay').classList.contains('open')) renderProductLog();
     if(!currentId && !mainFeatureView && recipesLoaded) renderMain();
   }, err => {
     console.error('Forge: projects listener error', err);
     showCloudError('Failed to load projects from Firebase: ' + err.message);
+    projectsLoaded = true;   // don't leave the recipe page waiting
+    if(currentId && !mainFeatureView) renderMain();
   });
   attachPendingSubmissionsListener();
   if(!unsubscribeProjectsByStatusSettings){
@@ -5263,7 +5267,7 @@ function renderResponsibleBarList(groups){
 
 
 let unsubscribeProjects = null;
-let projectsLoaded = false;
+export let projectsLoaded = false;
 
 // Tears down the projects Firestore listener and resets its load-state to
 // empty — called from the shared sign-out handler in app.js, kept here so

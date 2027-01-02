@@ -5041,6 +5041,7 @@
     background:#fff;
   }
   body.preview-print-mode *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body.preview-print-mode .rcp-crumbs,
   body.preview-print-mode .sidebar,
   body.preview-print-mode .toolbar,
   body.preview-print-mode .top-navbar,
@@ -7240,12 +7241,8 @@
 
 .rce-type{grid-column:1/-1;}
 
-/* Company edit form: same rows as before, just as wide as the card. The action icons sit in the top-right corner on the
-   "Company name" label line, so they no longer take a column away from the whole form. */
-.reflist-item-editing:has(.rce){position:relative;}
+/* Company edit form: as wide as the card; its buttons close the form, as on a contact */
 .reflist-item-editing:has(.rce) .reflist-item-main{flex:1 1 100%;width:100%;}
-.rce-actions{position:absolute;top:8px;right:14px;display:flex;gap:4px;}
-@media (max-width:640px){.reflist-item-editing:has(.rce){padding-top:48px;}}
 
 /* Company edit form, Locations: one line per location -- its kind (Head office, Kitchen...) on the left, the address on the right */
 .rce .reflist-location-edit-row{display:flex;flex-direction:row;align-items:flex-start;gap:10px;}
@@ -7878,6 +7875,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .proj-prio.prio-high{background:#f2a013;color:var(--primary-dark);}
 .proj-row .proj-missing{color:#8b93a0;font-weight:400;}
 .proj-count{padding:12px 8px 0;font-size:13px;color:var(--text-dim);}
+
+/* above the sticky title bar of a recipe */
+.rcp-crumbs{margin:0;padding-top:12px;}
+.rcp-loading{padding:48px 16px;text-align:center;color:var(--text-dim);}
 
 /* the project's own page */
 .proj-crumbs{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px;color:var(--text-dim);}
