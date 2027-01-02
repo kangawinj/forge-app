@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.23.0", date: "2027-01-02", note: "Memo list redesigned: memos grouped by month as rows with a date block instead of a wide table (the Edit button no longer falls off the screen), Folder settings moved into the ... menu, and on phones Open folder is in that menu too." },
   { version: "3.23.1", date: "2027-01-02", note: "Project priority is shown as a coloured word (Critical, High, Normal) instead of the numbers 1-3: Projects table, Photos, By PD, project page, filter and Home." },
   { version: "3.23.2", date: "2027-01-02", note: "Screen readers can now name the boxes in Sample Submissions (by column and row) and the recipe pickers on Compare Recipes" },
   { version: "3.24.0", date: "2027-01-02", note: "Home has a + Update button that opens the Monthly Update box directly (a Monthly Update now counts for this month); Ingredients shows the mostly used columns with a Columns menu; smallest text is 12px; Ctrl K shown beside Search" },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.24.4", date: "2027-01-02", note: "PD filter: people who only see their own projects now get My projects and the names, without a Select All row." },
   { version: "3.25.0", date: "2027-01-02", note: "Filters on Ingredients and Products are now groups that open and close, with several ticks per group and Apply filters / Clear buttons; long groups have their own search and Show all. Recipes has the same filters panel (product type, status, customer, destination, sales, allergen)." },
   { version: "3.25.1", date: "2027-01-02", note: "Recipes filters now count recipes, not Trials: the numbers match the category cards, and a filtered list shows one entry per recipe with its matching Trials inside." },
+  { version: "3.25.2", date: "2027-01-02", note: "Forms: every box now has a name, so tapping its label puts the cursor in it and screen readers can say what it is. The empty Sample Submissions page now names the New button as it appears on screen" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

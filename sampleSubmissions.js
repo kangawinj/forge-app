@@ -257,7 +257,7 @@ export function renderSubmissionsList(){
   const renumberBtn = document.getElementById('btnRenumberSubmissions');
   if(renumberBtn) renumberBtn.style.display = isCurrentUserAdmin() && submissions.some(needsRenumber) ? '' : 'none';   // admins only, and only while old numbers remain
   if(submissions.length === 0){
-    container.innerHTML = `<div class="overview-empty">No sample submissions yet — click "${SPLIT.matches ? 'New' : '+ New Submission'}" ${SPLIT.matches ? 'on the left' : 'above'} to start one</div>`;
+    container.innerHTML = `<div class="overview-empty">No sample submissions yet — click "+ ${document.getElementById('btnAddSubmission')?.innerText.trim() || 'New'}" ${SPLIT.matches ? 'on the left' : 'above'} to start one</div>`;
     renderSideList();
     return;
   }
