@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.24.0", date: "2027-01-02", note: "Home has a + Update button that opens the Monthly Update box directly (a Monthly Update now counts for this month); Ingredients shows the mostly used columns with a Columns menu; smallest text is 12px; Ctrl K shown beside Search" },
   { version: "3.24.1", date: "2027-01-02", note: "The last small notes on BD Pricing are 12px too" },
   { version: "3.24.2", date: "2027-01-02", note: "Fixed: what you typed in a project you are editing no longer disappears when a Monthly Update, cooking step or other row is added" },
   { version: "3.24.3", date: "2027-01-02", note: "Filters and search: a search with no match now says so and offers to clear it on Recipes, Projects (Photos and Monthly updates), Ingredients and Products; the Ingredients and Products side panel no longer shows a record that is not in the list; the search boxes on Recipes, Ingredients and Products have a clear button and Esc; the PD filter shows Everyone or My projects when nothing is chosen." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.25.2", date: "2027-01-02", note: "Forms: every box now has a name, so tapping its label puts the cursor in it and screen readers can say what it is. The empty Sample Submissions page now names the New button as it appears on screen" },
   { version: "3.26.0", date: "2027-01-02", note: "+ New asks before it creates: a recipe asks for its name, a sample submission asks for a yes. A new project needs a name. Long forms (New Project, Product, Ingredient) are in sections that fold, with Save kept on screen. The recipe section tabs now stay on top on phones and tablets too, and the cost explanation is folded under \"How this is calculated\". Sample Submissions: pick which columns to show (Summary, Product spec, Price and MOQ, All columns). Phone: bigger buttons and boxes, and shorter project cards in Monthly updates" },
   { version: "3.26.1", date: "2027-01-02", note: "New Project: leaving the page now warns as soon as anything is filled in, not only the name. Adding a product row or a photo no longer clears what you typed or closes the open sections" },
+  { version: "3.27.0", date: "2027-01-02", note: "Brand names: a company lists the brands it makes or distributes, and searching a brand shows who does. The ingredient Brand box offers brands already in use, warns about a near-miss spelling, and can add a new brand to its manufacturer and distributor. Data check has a Similar brands tab to merge spellings" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

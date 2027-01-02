@@ -22,7 +22,7 @@ const TARGETS = [
   { sheet: 'Projects',  coll: 'projects',         entity: 'project',  nameOf: d => d.name || '',             needs: d => !!d.name },
   // arrays: list-valued columns, even on a record that has none yet. skip: lines that must stay paired, edited in Forge.
   { sheet: 'Ref.customers', label: 'Companies', list: 'customers', coll: 'metaLists/customers', entity: 'Companies', nameOf: d => d.name || '', needs: d => !!d.name,
-    arrays: ['types', 'factory.certifications'], skip: ['locations', 'locationAddresses'], unique: ['name', 'abbr'] },
+    arrays: ['types', 'factory.certifications', 'makerBrands', 'distributorBrands'], skip: ['locations', 'locationAddresses'], unique: ['name', 'abbr'] },
   { sheet: 'Ref.salesReps', label: 'Contacts', list: 'salesReps', coll: 'metaLists/salesReps', entity: 'Contacts', nameOf: d => d.name || '', needs: d => !!d.name,
     unique: ['name'], contactNames: true }
 ];

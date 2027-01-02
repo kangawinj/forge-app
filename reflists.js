@@ -13,6 +13,10 @@ import {
   COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
   readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeSelectHtml, locationIsCustom, bindLocationTypes
 } from './reflists-company-profile.js';
+import { companyBrandsEditHtml, companyBrandsViewHtml } from './reflists-company-profile.js';
+import { brandKey, brandCatalogue, companyBrands, findCompany, withBrand } from './brands.js';
+import { ingredientMaster } from './app.js';
+import { refreshDataCheck } from './data-check.js';
 import { askConfirm, tell } from './dialogs.js';
 import { refListUsage } from './reflists-usage.js';
 import { contactPersonLabel } from './sampleSubmissions-data.js';
@@ -637,6 +641,7 @@ function compactRowHtml(item, isContacts, activity){
     }).join('');
     const contacts = companyContacts(item, metaLists.salesReps, metaItemName);
     details = (locations ? `<div class="reflist-company-locations rcp-locs">${locations}</div>` : '')
+      + companyBrandsViewHtml(companyBrands(item, metaLists.customers, ingredientMaster))
       + companyProfileViewHtml(item, contacts, metaItemName)
       + detail('Contacts', contacts.map(c => escapeHtml(contactPersonLabel(c))).join(', '));
   }
@@ -790,9 +795,11 @@ export function renderRefListItems(){
   // box can never make the row you're editing vanish mid-edit.
   const searchText = refListSearch.trim().toLowerCase();
   const flatText = v => Array.isArray(v) ? v.map(flatText).join(' ') : (typeof v === 'string' && !v.startsWith('data:')) ? v : (typeof v === 'number' ? String(v) : (v && typeof v === 'object') ? Object.values(v).map(flatText).join(' ') : '');
-  const items = searchText ? allItems.filter(item => item.id === refListEditingId || flatText(item).toLowerCase().includes(searchText)) : allItems;
+  const brandText = item => { if(!isCustomers) return ''; const b = companyBrands(item, metaLists.customers, ingredientMaster); return [...b.derived.makes, ...b.derived.distributes].join(' '); };
+  const items = searchText ? allItems.filter(item => item.id === refListEditingId || `${flatText(item)} ${brandText(item)}`.toLowerCase().includes(searchText)) : allItems;
+  const found = isCustomers ? brandsFoundHtml(searchText) : '';
   if(items.length === 0){
-    container.innerHTML = `<div class="overview-empty">No matches for "${escapeHtml(refListSearch.trim())}" in ${escapeHtml(META_LIST_LABELS[refListActiveTab])}</div>`;
+    container.innerHTML = found + `<div class="overview-empty">No matches for "${escapeHtml(refListSearch.trim())}" in ${escapeHtml(META_LIST_LABELS[refListActiveTab])}</div>`;
     return;
   }
   if(!refListEditingId) clearCompanyDraft();
@@ -808,7 +815,7 @@ export function renderRefListItems(){
   // a redraw while typing (a location or step added or removed, a teammate's change) keeps what was typed
   const openRow = refListEditingId && refListDirtyId === refListEditingId ? container.querySelector(`.reflist-item[data-id="${CSS.escape(refListEditingId)}"]`) : null;
   const typed = ['name', 'abbr', 'country'].map(k => [`.reflist-item-${k}-input`, openRow?.querySelector(`.reflist-item-${k}-input`)?.value]);
-  container.innerHTML = typeChips + shown.map(item => {
+  container.innerHTML = found + typeChips + shown.map(item => {
     const isEditing = item.id === refListEditingId;
     const activity = [];
     if(item.createdBy) activity.push(`Added by ${escapeHtml(item.createdBy)}${item.createdAt ? ' · ' + escapeHtml(formatActivityDateTime(item.createdAt)) : ''}`);
@@ -914,6 +921,7 @@ export function renderRefListItems(){
             </div>`).join('')}
           <button type="button" class="btn btn-sm add-row-btn" data-role="add-company-location">+ Add location</button>
         </div>
+        ${companyBrandsEditHtml(item, companyBrands(item, metaLists.customers, ingredientMaster).derived, brandCatalogue(metaLists.customers, ingredientMaster))}
         ${companyFactoryEditHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)}
         <div class="contact-add-actions contact-edit-actions">
           <button type="button" class="btn btn-sm" data-role="duplicate">Duplicate</button>
@@ -1344,7 +1352,8 @@ export function attachMetaListsListener(){
         : (Array.isArray(data.units) ? data.units : []).map(metaItem),
       cookingMethods: (Array.isArray(data.cookingMethods) ? data.cookingMethods : []).map(metaItem),
       storageConditions: (Array.isArray(data.storageConditions) ? data.storageConditions : []).map(metaItem),
-      evaluationCriteria: (Array.isArray(data.evaluationCriteria) ? data.evaluationCriteria : []).map(metaItem)
+      evaluationCriteria: (Array.isArray(data.evaluationCriteria) ? data.evaluationCriteria : []).map(metaItem),
+      brandNotSame: Array.isArray(data.brandNotSame) ? data.brandNotSame : []
     };
     // Targeted write (merge:true, only the units field) for the same
     // reason as addMetaListValue/renameMetaListItem/removeMetaListItem
@@ -1354,6 +1363,7 @@ export function attachMetaListsListener(){
     if(needsUnitSeed && !snap.metadata.fromCache) setDoc(metaListsDoc, { units: metaLists.units }, { merge: true });
     renderMetaDatalists();
     if(mainFeatureView === 'refLists') renderRefListItems();
+    if(mainFeatureView === 'dataCheck') refreshDataCheck();
     if(snap.exists() || !snap.metadata.fromCache) metaListsReady();
   }, err => {
     console.error('Forge: meta lists listener error', err);
@@ -1432,6 +1442,60 @@ function duplicateMetaListItem(key, id){
   metaLists = { ...metaLists, [key]: updated };
   setDoc(metaListsDoc, { [key]: updated }, { merge: true });
   logActivityEvent('created', META_LIST_LABELS[key] || key, name);
+}
+function brandsFoundHtml(search){
+  const key = brandKey(search);
+  if(key.length < 2) return '';
+  const rows = [...brandCatalogue(metaLists.customers, ingredientMaster).values()].filter(b => b.key.includes(key))
+    .sort((a, b) => b.key.startsWith(key) - a.key.startsWith(key) || a.name.localeCompare(b.name)).slice(0, 5);
+  const line = (label, names) => `<div class="rcp-row"><span class="rcp-k">${label}</span><span class="rcp-v">${names.size ? escapeHtml([...names].join(', ')) : '<span class="rcp-dim">Not known yet</span>'}</span></div>`;
+  return rows.length ? `<div class="brand-found">${rows.map(b => `<div class="brand-found-item"><b>${escapeHtml(b.name)}</b>${line('Manufacturer', b.makers)}${line('Distributor', b.distributors)}</div>`).join('')}</div>` : '';
+}
+/* A new brand from the ingredient form, added to the companies ticked there (a company not listed yet is added too). */
+export function addCompanyBrands(brand, picks){
+  const now = Date.now(), who = currentUser?.email || '';
+  const known = brandCatalogue(metaLists.customers, ingredientMaster);
+  let customers = [...metaLists.customers];
+  picks.forEach(({ company, role }) => {
+    let target = findCompany(customers, company);
+    if(!target){
+      target = { id: uid(), name: company.trim(), types: ['Supplier'], createdBy: who, createdAt: now, updatedBy: who, updatedAt: now };
+      customers.push(target);
+      logActivityEvent('created', META_LIST_LABELS.customers, target.name);
+    }
+    const field = role === 'maker' ? 'makerBrands' : 'distributorBrands', other = role === 'maker' ? 'distributorBrands' : 'makerBrands';
+    const next = { ...target, [field]: withBrand(target[field] || [], brand, known), [other]: (target[other] || []).filter(b => brandKey(b) !== brandKey(brand)), updatedBy: who, updatedAt: now };
+    customers = customers.map(c => c.id === target.id ? next : c);
+    logActivityEvent('updated', META_LIST_LABELS.customers, target.name, [{ field: role === 'maker' ? 'Manufacturer of' : 'Distributor of', before: (target[field] || []).join(', '), after: next[field].join(', ') }]);
+  });
+  saveCompanies(customers);
+}
+/* Merging two spellings (Data check): the company lists follow the spelling kept. */
+export function renameBrandInCompanies(from, to){
+  let changed = 0;
+  const swap = list => [...new Set((list || []).map(b => b.trim() === from ? to : b))];
+  const customers = metaLists.customers.map(c => {
+    if(![...(c.makerBrands || []), ...(c.distributorBrands || [])].some(b => b.trim() === from)) return c;
+    changed++;
+    const makerBrands = swap(c.makerBrands);
+    return { ...c, makerBrands, distributorBrands: swap(c.distributorBrands).filter(b => !makerBrands.includes(b)), updatedBy: currentUser?.email || '', updatedAt: Date.now() };
+  });
+  if(changed) saveCompanies(customers);
+  return changed;
+}
+export function markBrandsNotSame(id){
+  const brandNotSame = [...new Set([...(metaLists.brandNotSame || []), id])];
+  metaLists = { ...metaLists, brandNotSame };
+  setDoc(metaListsDoc, { brandNotSame }, { merge: true });
+}
+function saveCompanies(list){
+  const customers = [...list].sort((a, b) => metaItemName(a).localeCompare(metaItemName(b)));
+  metaLists = { ...metaLists, customers };
+  setDoc(metaListsDoc, { customers }, { merge: true }).catch(err => {
+    console.error('Forge: failed to save the companies', err);
+    tell('Could not save the brand to Company Directory: ' + err.message);
+  });
+  renderMetaDatalists();
 }
 function renderMetaDatalists(){
   const map = { customers: 'customerDatalist', destinationCountries: 'destinationDatalist', salesReps: 'salesRepDatalist', productTypes: 'productTypeDatalist', units: 'unitsDatalist', cookingMethods: 'cookingMethodDatalist', storageConditions: 'storageConditionDatalist', evaluationCriteria: 'evaluationCriteriaDatalist' };

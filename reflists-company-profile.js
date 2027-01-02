@@ -4,6 +4,7 @@
 // companies saved before this feature simply have neither and keep working. The Main Contact is picked from the Contact Directory
 // entries whose Company is this company; only its name is stored.
 import { escapeHtml } from './app.js';
+import { brandKey, withBrand } from './brands.js';
 
 export const COMPANY_TYPES = ['Customer', 'Factory', 'Supplier'];
 export const COMMON_CERTIFICATIONS = ['HACCP', 'ISO 9001', 'ISO 22000', 'FSSC 22000', 'BRCGS', 'GMP', 'HALAL', 'MSC', 'ASC', 'BAP', 'IFS'];
@@ -30,7 +31,7 @@ const cleanFactory = f => ({ ...blankFactory(), ...(f || {}), certifications: ce
 // the unsaved text of the row being edited, so a redraw (adding a location, say) does not wipe what was typed
 let draft = null;
 export function startCompanyDraft(item){
-  draft = { types: companyTypes(item), factory: cleanFactory(item && item.factory) };
+  draft = { types: companyTypes(item), factory: cleanFactory(item && item.factory), ...brandsOf(item) };
 }
 export function clearCompanyDraft(){ draft = null; }
 
@@ -156,7 +157,74 @@ function bindCertPicker(field){
 if(typeof document !== 'undefined') document.addEventListener('click', e => {
   document.querySelectorAll('.rcp-cert-dd[open]').forEach(dd => { if(!dd.contains(e.target)) dd.open = false; });
 });
-const draftOf = item => draft || { types: companyTypes(item), factory: cleanFactory(item && item.factory) };
+const draftOf = item => draft || { types: companyTypes(item), factory: cleanFactory(item && item.factory), ...brandsOf(item) };
+
+/* ---------- brands ---------- */
+const BRAND_LISTS = [['makerBrands', 'Manufacturer of'], ['distributorBrands', 'Distributor of']];
+const brandsOf = item => ({ makerBrands: [...(item?.makerBrands || [])], distributorBrands: [...(item?.distributorBrands || [])] });
+let knownBrands = new Map();   // brand catalogue, so a brand typed here takes the spelling already in use
+const chipHtml = name => `<span class="brand-chip" data-brand="${escapeHtml(name)}">${escapeHtml(name)}<button type="button" data-role="remove-brand" aria-label="Remove ${escapeHtml(name)}">×</button></span>`;
+export function companyBrandsEditHtml(item, derived, known){
+  knownBrands = known;
+  const d = draftOf(item);
+  const auto = [['Manufacturer of', derived.makes], ['Distributor of', derived.distributes]].filter(([, list]) => list.length);
+  return `
+    <div class="rce-sec">
+      <div class="rce-sec-title">Brands <small>optional: press Enter after each name</small></div>
+      <div class="rcp-edit-grid">
+        ${BRAND_LISTS.map(([key, label]) => `
+          <div class="field brand-list" data-list="${key}"><label>${label}</label>
+            <div class="brand-chips">${d[key].map(chipHtml).join('')}</div>
+            <input type="text" class="brand-add" list="brandKnownList" aria-label="${label}: add a brand" placeholder="Add a brand" autocomplete="off">
+          </div>`).join('')}
+      </div>
+      <datalist id="brandKnownList">${[...known.values()].map(b => `<option value="${escapeHtml(b.name)}"></option>`).join('')}</datalist>
+      ${auto.map(([label, list]) => `<div class="brand-auto">${label}, from ingredients: ${escapeHtml(list.join(', '))}</div>`).join('')}
+    </div>`;
+}
+// one brand has one role in a company: adding it to one list takes it off the other
+function readBrands(row){
+  const out = {};
+  BRAND_LISTS.forEach(([key]) => {
+    const field = row.querySelector(`.brand-list[data-list="${key}"]`);
+    const chips = field ? [...field.querySelectorAll('.brand-chip')].map(c => c.dataset.brand) : [];
+    out[key] = withBrand(chips, field?.querySelector('.brand-add').value || '', knownBrands);   // typed but no Enter yet
+  });
+  const made = new Set(out.makerBrands.map(brandKey));
+  out.distributorBrands = out.distributorBrands.filter(b => !made.has(brandKey(b)));
+  return out;
+}
+function bindBrandLists(row){
+  const fields = [...row.querySelectorAll('.brand-list')];
+  const draw = (key, list) => {
+    row.querySelector(`.brand-list[data-list="${key}"] .brand-chips`).innerHTML = list.map(chipHtml).join('');
+    if(draft) draft[key] = list;
+  };
+  const chipsOf = field => [...field.querySelectorAll('.brand-chip')].map(c => c.dataset.brand);
+  fields.forEach(field => {
+    const input = field.querySelector('.brand-add');
+    input.addEventListener('keydown', e => {
+      if(e.key !== 'Enter') return;
+      e.preventDefault();
+      const key = brandKey(input.value);
+      if(!key) return;
+      draw(field.dataset.list, withBrand(chipsOf(field), input.value, knownBrands));
+      fields.filter(f => f !== field).forEach(f => draw(f.dataset.list, chipsOf(f).filter(b => brandKey(b) !== key)));
+      input.value = '';
+    });
+    field.addEventListener('click', e => {
+      const x = e.target.closest('[data-role="remove-brand"]');
+      if(!x) return;
+      const chip = x.closest('.brand-chip');
+      chip.remove();
+      if(draft) draft[field.dataset.list] = chipsOf(field);
+    });
+  });
+}
+export function companyBrandsViewHtml(brands){
+  return [['Manufacturer of', brands.makes], ['Distributor of', brands.distributes]].filter(([, list]) => list.length)
+    .map(([label, list]) => cardRow(label, `<span class="brand-chips">${list.map(b => `<span class="brand-chip">${escapeHtml(b)}</span>`).join('')}</span>`)).join('');
+}
 export function companyTypesEditHtml(item){
   const d = draftOf(item);
   return `<div class="rcp-edit-types">${COMPANY_TYPES.map(t => `<label class="rcp-cb rcp-cb-${t.toLowerCase()}"><input type="checkbox" class="rcp-type-cb" value="${t}" ${d.types.includes(t) ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
@@ -198,7 +266,7 @@ export function readCompanyProfile(row){
       ? el.value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean).filter((s, i, a) => a.findIndex(x => x.toLowerCase() === s.toLowerCase()) === i)
       : el.value.trim();
   });
-  return { types, factory: f };
+  return { types, factory: f, ...readBrands(row) };
 }
 // the extra fields to store: factory data is kept (not erased) when the Factory box is unticked, so ticking it again brings it back
 const factoryKey = f => {
@@ -207,19 +275,22 @@ const factoryKey = f => {
 };
 export function companyProfileExtra(item, read){
   const factory = read.types.includes('Factory') ? { ...(item.factory || {}), ...read.factory } : item.factory;
-  const extra = { types: read.types };
+  const extra = { types: read.types, makerBrands: read.makerBrands, distributorBrands: read.distributorBrands };
   extra.factory = factory && factoryKey(factory) !== 'null' ? cleanFactory(factory) : null;   // null clears it (an update that leaves the field out would keep the old one)
   return extra;
 }
 export function companyProfileUnchanged(item, read){
   const extra = companyProfileExtra(item, read);
-  return JSON.stringify(extra.types) === JSON.stringify(companyTypes(item)) && factoryKey(extra.factory) === factoryKey(item.factory);
+  const brands = brandsOf(item);
+  return JSON.stringify(extra.types) === JSON.stringify(companyTypes(item)) && factoryKey(extra.factory) === factoryKey(item.factory)
+    && BRAND_LISTS.every(([key]) => JSON.stringify(extra[key]) === JSON.stringify(brands[key]));
 }
 
 // keeps the draft current and shows / hides the factory fields when the Factory box changes
 export function bindCompanyProfile(container){
   container.querySelectorAll('.reflist-item-editing').forEach(row => {
     const factoryBox = row.querySelector('.rcp-edit-factory');
+    bindBrandLists(row);
     row.querySelectorAll('.rcp-cert-field').forEach(bindCertPicker);
     row.querySelectorAll('.rcp-contact-field').forEach(bindContactPicker);
     row.querySelectorAll('.rcp-type-cb').forEach(cb => cb.addEventListener('change', () => {

@@ -13,6 +13,7 @@ import { wireTableColumns } from './col-resize.js';
 import { exportMaterialsToExcel } from './materials-excel.js';
 import { allergenCellHtml, openAllergenPopover, closeAllergenPopover } from './sampleSubmissions-allergens.js';
 import { refreshDataCheck } from './data-check.js';
+import { wireBrandBox, resetBrandBox, brandForSave } from './materials-brand.js';
 import { askConfirm } from './dialogs.js';
 
 let ingredientMaster = [];
@@ -293,7 +294,11 @@ export function mountMaterialsView(){
           </div>
           <div class="field">
             <label>3. Brand (optional)</label>
-            <input type="text" id="mf-brand" placeholder="e.g. Kite">
+            <div class="brand-wrap">
+              <input type="text" id="mf-brand" placeholder="e.g. Kite" autocomplete="off">
+              <div class="ing-suggestions" id="brandSuggest"></div>
+            </div>
+            <div id="brandHint"></div>
           </div>
         </div>
         </div></details>
@@ -448,6 +453,7 @@ export function mountMaterialsView(){
       return;
     }
     errEl.textContent = '';
+    const brandPick = brandForSave();
     const existing = editingMaterialId ? ingredientMaster.find(m => m.id === editingMaterialId) : null;
     const priceHistory = withPriceChange(existing, document.getElementById('mf-price').value.trim(), currentUser?.email || '');
     const materialAfter = {
@@ -462,7 +468,7 @@ export function mountMaterialsView(){
       moq: document.getElementById('mf-moq').value.trim(),
       usageNotes: document.getElementById('mf-usageNotes').value.trim(),
       insNumber: formatInsNumber(document.getElementById('mf-insNumber').value),
-      brand: document.getElementById('mf-brand').value.trim(),
+      brand: brandPick.brand,
       allergens: allergensEditing.join(', '),
       factories: editingFactories.map(f => (f || '').trim()).filter(Boolean),
       subIngredients: editingSubIngredients.map(si => ({...si})),
@@ -474,6 +480,7 @@ export function mountMaterialsView(){
       updatedAt: Date.now()
     };
     saveMaterialToCloud(materialAfter);
+    brandPick.addToCompanies();
     selectedMaterialId = materialAfter.id;
     if(!materialFilters.matches(materialAfter)) materialFilters.reset();   // what was just saved must not be hidden by a filter
     logActivityEvent(existing ? 'updated' : 'created', 'material', materialLabel(materialAfter), existing ? diffMainFields(materialEditSnapshotBefore, materialAfter, MATERIAL_DIFF_FIELDS) : []);
@@ -482,6 +489,7 @@ export function mountMaterialsView(){
     document.querySelector(`[data-view-material="${CSS.escape(selectedMaterialId)}"]`)?.scrollIntoView({ block: 'nearest' });
   });
 
+  wireBrandBox(() => editingMaterialId);
   cancelEditMaterial();
   materialFilters.wire();
   renderMaterialTable();
@@ -598,6 +606,7 @@ function fillMaterialForm(m){
   document.getElementById('mf-usageNotes').value = m.usageNotes || '';
   document.getElementById('mf-insNumber').value = (m.insNumber || '').replace(/^INS-/i, '');
   document.getElementById('mf-brand').value = m.brand || '';
+  resetBrandBox();
   document.getElementById('mf-image').value = '';
   setMaterialImagePreview(m.image || null);
   editingSubIngredients = (m.subIngredients || []).map(si => ({...si}));
@@ -741,6 +750,7 @@ function cancelEditMaterial(){
   editingMaterialId = null;
   materialEditSnapshotBefore = null;
   MATERIAL_FORM_FIELD_IDS.forEach(id => { document.getElementById(id).value = ''; });
+  resetBrandBox();
   document.getElementById('mf-priceIsIdea').checked = false;
   document.getElementById('mf-image').value = '';
   setMaterialImagePreview(null);

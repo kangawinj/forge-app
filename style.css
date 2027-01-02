@@ -9168,3 +9168,35 @@ small{font-size:max(12px,.83em);}   /* the browser would go down to 10px */
   #mainArea :is(.icon-btn, .part-toggle-btn, .tree-fold-btn, .tree-formula-clipboard-btn, .mu-translate-btn, .proj-mu-cell-more, .proj-mu-edit){min-width:44px;}
   .lib-form-actions, .lib-page .lib-form-actions{position:sticky;bottom:0;}
 }
+
+/* Brand names: the Brand box of an ingredient, brands on a company, and merging spellings */
+.brand-wrap{position:relative;}
+.brand-wrap .ing-suggestion-item.active{background:var(--primary-light);}
+.brand-hint{margin-top:6px;padding:10px;border:1px solid var(--accent);border-radius:var(--radius);font-size:13px;line-height:1.5;}
+.brand-hint-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.field label.brand-pick{display:flex;align-items:flex-start;gap:8px;margin:6px 0 0;font-size:13px;font-weight:400;color:var(--text);cursor:pointer;}
+.brand-pick input{width:auto;margin:3px 0 0;flex:none;}
+.brand-dim{font-size:12px;color:var(--text-dim);}
+.brand-extra{display:flex;gap:6px;margin-top:6px;}
+.brand-extra input{flex:1;min-width:0;}
+.brand-extra select{width:auto;border:1px solid var(--border);border-radius:var(--radius);padding:0 8px;font:inherit;background:#fff;color:var(--text);}
+.brand-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.brand-list .brand-chips:not(:empty){margin-bottom:8px;}
+.brand-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--border);border-radius:14px;background:var(--primary-light);font-size:13px;color:var(--text);}
+.brand-chip button{border:0;background:none;padding:0 2px;font:inherit;font-size:15px;line-height:1.4;color:var(--text-dim);cursor:pointer;}
+.brand-add{width:100%;box-sizing:border-box;}
+.brand-auto{margin-top:8px;font-size:12px;color:var(--text-dim);}
+.brand-found{grid-column:1/-1;border:1px solid var(--border);border-radius:var(--radius);padding:0 14px;margin:0 0 12px;font-size:13px;background:#fff;}
+.brand-found-item{padding:10px 0;}
+.brand-found-item + .brand-found-item{border-top:1px solid var(--border);}
+.dc-picks{display:flex;flex-wrap:wrap;gap:6px 22px;flex:1;}
+.dc-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;min-width:200px;cursor:pointer;}
+.dc-pick input{width:auto;margin:0;}
+@media (max-width:700px){
+  .brand-chip{min-height:44px;}
+  .brand-chip button{min-width:32px;min-height:44px;}
+  .brand-chips:not(:has(button)) .brand-chip{min-height:0;}
+  .field label.brand-pick,.dc-pick{min-height:44px;align-items:center;}
+  .brand-pick input{margin:0;}
+}
+.dc-used[hidden]{display:none;}

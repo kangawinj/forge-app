@@ -9,12 +9,17 @@ import { allIngredientsInRecipe, recipeDisplayLabel } from './recipes-data.js';
 import { saveMaterialFields } from './materials.js';
 import { openAllergenPopover, splitAllergens } from './sampleSubmissions-allergens.js';
 import { openRecipeFromDashboard } from './app-dashboard.js';
+import { metaLists, renameBrandInCompanies, markBrandsNotSame } from './reflists.js';
+import { similarBrandPairs } from './brands.js';
+import { askConfirm } from './dialogs.js';
 
 const RECIPES_SHOWN = 4;
-const TABS = [['price', 'No price'], ['allergen', 'No allergens'], ['unlinked', 'Not linked']];
+const TABS = [['price', 'No price'], ['allergen', 'No allergens'], ['unlinked', 'Not linked'], ['brand', 'Similar brands']];
 let tab = 'price', query = '', usedOnly = false;
 const priceDrafts = new Map();     // typed but not saved yet, kept across redraws
 const ideaDrafts = new Map();      // same for the Idea Price tick
+const keepPicks = new Map();       // brand pair -> the spelling chosen to keep
+let brandPairs = [];               // the pairs on screen
 
 const hasPrice = m => isFinite(parseFloat(m.price));
 const hasAllergens = m => splitAllergens(Array.isArray(m.allergens) ? m.allergens.join(',') : m.allergens).length > 0;
@@ -52,8 +57,8 @@ export function dataGaps(materials, recipeList, match){
 // What this person may see; a page they have no access to counts as nothing missing
 function gaps(){
   const g = dataGaps(ingredientMaster, hasModuleAccess('recipes') ? recipes : [], findMaterialByLabel);
-  if(!hasModuleAccess('materials')) return { price: [], allergen: [], unlinked: g.unlinked };
-  return g;
+  if(!hasModuleAccess('materials')) return { price: [], allergen: [], unlinked: g.unlinked, brand: [] };
+  return { ...g, brand: similarBrandPairs(metaLists.customers, ingredientMaster, metaLists.brandNotSame) };
 }
 
 export function dataGapCardHtml(){
@@ -109,20 +114,45 @@ function unlinkedRow(u){
     </div>`;
 }
 
+function brandRow(p, i){
+  const keep = keepPicks.get(p.id) || p.a.name;
+  const pick = x => `<label class="dc-pick"><input type="radio" name="dcBrand${i}" value="${escapeHtml(x.name)}" data-pair="${i}"${x.name === keep ? ' checked' : ''}> ${escapeHtml(x.name)} <span class="dc-dim">(${x.n})</span></label>`;
+  return `
+    <div class="dc-row">
+      <div class="dc-picks">${pick(p.a)}${pick(p.b)}</div>
+      <div class="dc-actions"><button type="button" class="btn btn-primary btn-sm" data-dc-merge="${i}">Merge</button><button type="button" class="btn btn-sm" data-dc-notsame="${i}">Not the same</button></div>
+    </div>`;
+}
+
+async function mergeBrands(pair){
+  const keep = keepPicks.get(pair.id) || pair.a.name;
+  const drop = keep === pair.a.name ? pair.b.name : pair.a.name;
+  const using = ingredientMaster.filter(m => String(m.brand || '').trim() === drop);
+  const listed = metaLists.customers.some(c => [...(c.makerBrands || []), ...(c.distributorBrands || [])].some(b => b.trim() === drop));
+  const what = `${using.length} ingredient${using.length === 1 ? '' : 's'}${listed ? ' and in Company Directory' : ''}`;
+  if(!await askConfirm(`Change "${drop}" to "${keep}" in ${what}? There is no undo button.`, { title: 'Merge brands?', ok: 'Merge' })) return;
+  using.forEach(m => saveMaterialFields(m.id, { brand: keep }));
+  renameBrandInCompanies(drop, keep);
+  status(`"${drop}" is now "${keep}" (${what}).`);
+  refreshDataCheck();
+}
+
 export function refreshDataCheck(){
   const list = document.getElementById('dcList');
   if(!list || document.getElementById('ssubAllergenPop')) return;     // an open list keeps its button
   const typing = document.activeElement?.classList.contains('dc-price') ? document.activeElement.dataset.id : null;
   const g = gaps();
   if(!g[tab].length && tab !== 'unlinked' && !hasModuleAccess('materials')) tab = 'unlinked';
+  if(!g[tab]) tab = 'price';
   document.getElementById('dcTabs').innerHTML = TABS.filter(([k]) => k === 'unlinked' ? hasModuleAccess('recipes') : hasModuleAccess('materials'))
     .map(([k, label]) => `<button type="button" class="btn btn-sm${k === tab ? ' btn-primary' : ''}" aria-pressed="${k === tab}" data-dc-tab="${k}">${label} (${g[k].length})</button>`).join('');
-  document.getElementById('dcUsedOnlyLabel').hidden = tab === 'unlinked' || !hasModuleAccess('recipes');
+  document.getElementById('dcUsedOnlyLabel').hidden = tab === 'unlinked' || tab === 'brand' || !hasModuleAccess('recipes');
   const q = query.trim().toLowerCase();
-  const rows = tab === 'unlinked'
+  brandPairs = tab === 'brand' ? g.brand.filter(p => !q || `${p.a.name} ${p.b.name}`.toLowerCase().includes(q)) : [];
+  const rows = tab === 'brand' ? brandPairs : tab === 'unlinked'
     ? g.unlinked.filter(u => !q || [u.name, ...u.recipes.map(recipeDisplayLabel)].join(' ').toLowerCase().includes(q))
     : g[tab].filter(({ m, used }) => (!usedOnly || used) && (!q || [m.nameEn, m.nameTh, m.vendorCode, m.vendorName].join(' ').toLowerCase().includes(q)));
-  list.innerHTML = rows.length ? rows.map(tab === 'unlinked' ? unlinkedRow : ingredientRow).join('')
+  list.innerHTML = rows.length ? (tab === 'brand' ? '<div class="dc-dim">Pick the spelling to keep.</div>' : '') + rows.map(tab === 'brand' ? brandRow : tab === 'unlinked' ? unlinkedRow : ingredientRow).join('')
     : `<div class="material-empty">${g[tab].length ? 'Nothing matches.' : 'Nothing is missing here.'}</div>`;
   if(typing) list.querySelector(`.dc-price[data-id="${CSS.escape(typing)}"]`)?.focus({ preventScroll: true });
 }
@@ -186,6 +216,8 @@ document.addEventListener('click', e => {
       refreshDataCheck();
     });
   }
+  else if((el = hit('[data-dc-merge]'))) mergeBrands(brandPairs[el.dataset.dcMerge]);
+  else if((el = hit('[data-dc-notsame]'))){ markBrandsNotSame(brandPairs[el.dataset.dcNotsame].id); status(''); refreshDataCheck(); }
   else if((el = hit('[data-dc-material]'))){ const m = ingredientMaster.find(x => x.id === el.dataset.dcMaterial); if(m) openMaterialDetail(m); }
   else if((el = hit('[data-dc-recipe]'))) openRecipeFromDashboard(el.dataset.dcRecipe);
   else if((el = hit('[data-dc-add]'))){
@@ -197,5 +229,6 @@ document.addEventListener('click', e => {
   else if(hit('#dcLibrary')) goTo('materials');
 });
 document.addEventListener('input', e => { if(e.target.classList?.contains('dc-price')) priceDrafts.set(e.target.dataset.id, e.target.value); });
+document.addEventListener('change', e => { if(e.target.closest?.('.dc-pick')) keepPicks.set(brandPairs[e.target.dataset.pair].id, e.target.value); });
 document.addEventListener('change', e => { if(e.target.closest?.('.dc-idea')) ideaDrafts.set(e.target.dataset.id, e.target.checked); });
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList?.contains('dc-price')){ e.preventDefault(); savePrice(e.target.dataset.id); } });
