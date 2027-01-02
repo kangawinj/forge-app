@@ -400,13 +400,13 @@ export function mountProductsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="card lib-page" id="libPage">
-      <div class="material-search" style="display:flex;gap:8px;align-items:center;">
+    <div class="card lib-page page-flat" id="libPage">
+      <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Product List</h1>
         <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnRenameProductCodes" style="display:none;" title="Change the PD codes to PL26-">Change codes to PL</button>
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddProduct">${icon('plus', 14)} Add Product</button>
+        <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddProduct">${icon('plus', 14)} <span class="page-new-long">Add Product</span><span class="page-new-short">New</span></button>
       </div>
       <div class="material-add-form" id="productAddForm" style="display:none;">
         <div class="card-title" id="productFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Product</div>

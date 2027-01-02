@@ -347,7 +347,7 @@ export function mountMemosView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="card" id="memoCard"></div>
+    <div class="card page-flat" id="memoCard"></div>
   `;
   editing = null;
   renderMemoList();
@@ -368,12 +368,12 @@ function renderMemoList(){
     .filter(m => !q || [m.topic, m.companyName, m.companyAddress, m.participants, m.author, m.detail, m.fileName, memoDateText(m.date)].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   card.innerHTML = `
-    <div class="memo-toolbar">
+    <div class="memo-toolbar page-bar">
       <h1 class="page-title">Memo</h1>
       <input type="search" class="memo-search" id="memoSearch" aria-label="Search memos" placeholder="Search memos (topic, company, participants, detail…)" value="${escapeHtml(memoSearch)}" autocomplete="off">
       <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
       <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
-      <button class="btn btn-primary btn-sm" data-role="memo-new">${icon('plus', 14)} New Memo</button>
+      <button class="btn btn-primary btn-sm page-new" data-role="memo-new">${icon('plus', 14)} <span class="page-new-long">New Memo</span><span class="page-new-short">New</span></button>
     </div>
     <div id="memoSyncNote"></div>
     ${folderPanelOpen ? `<div class="memo-folder-panel">
@@ -388,7 +388,7 @@ function renderMemoList(){
     ${!memosLoaded ? '<div class="overview-empty">Loading memos…</div>' : (list.length ? `
       <div style="overflow-x:auto;">
         <table class="compare-table memo-table">
-          <colgroup><col style="width:105px;"><col><col style="width:16%;"><col style="width:90px;"><col style="width:110px;"></colgroup>
+          <colgroup><col style="width:105px;"><col><col style="width:16%;"><col style="width:90px;"><col style="width:254px;"></colgroup>
           <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th></th></tr></thead>
           <tbody>${list.map(m => `
             <tr data-memo-id="${escapeHtml(m.id)}">
@@ -398,7 +398,7 @@ function renderMemoList(){
               <td>${escapeHtml(m.author || '')}</td>
               <td class="memo-row-actions">
                 <button class="btn btn-sm" data-role="memo-preview-row" title="See the memo as it is saved, laid out like the Word file">${icon('eye', 14)} Preview</button>
-                ${m.fileName ? `<button class="btn btn-sm" data-role="memo-word" title="Open ${escapeHtml(m.fileName)} in Word to edit it (from OneDrive)">${icon('file-text', 14)} Word</button>` : ''}
+                ${m.fileName ? `<button class="btn btn-sm" data-role="memo-word" title="Open ${escapeHtml(m.fileName)} in Word to edit it (from OneDrive)">${icon('file-text', 14)} Word</button>` : '<span class="memo-btn-gap" aria-hidden="true"></span>'}
                 <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
               </td>
             </tr>`).join('')}</tbody>

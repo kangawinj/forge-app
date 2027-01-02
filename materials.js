@@ -235,13 +235,13 @@ export function mountMaterialsView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="card lib-page" id="libPage">
-      <div class="material-search" style="display:flex;gap:8px;align-items:center;">
+    <div class="card lib-page page-flat" id="libPage">
+      <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Ingredient Library</h1>
         <input type="text" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnMaterialDataCheck">Incomplete data</button>
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnShowAddMaterial">${icon('plus', 14)} Add Ingredient</button>
+        <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddMaterial">${icon('plus', 14)} <span class="page-new-long">Add Ingredient</span><span class="page-new-short">New</span></button>
       </div>
       <div class="material-add-form" id="materialAddForm" style="display:none;">
         <div class="card-title" id="materialFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Ingredient</div>

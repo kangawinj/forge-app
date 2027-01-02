@@ -4622,7 +4622,7 @@
 
   /* ---------- Home dashboard v2: greeting / search / stats / action list ---------- */
   .hd2-greeting{margin-bottom:16px;}
-  .hd2-hello{font-size:20px;font-weight:var(--w-bold,700);color:var(--primary-dark);line-height:1.2;}
+  .hd2-hello{font-size:20px;font-weight:600;color:var(--primary-dark);line-height:1.2;}
   .hd2-sub{font-size:13px;color:var(--text-dim);margin-top:4px;}
   .hd2-searchrow{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
   .hd2-search{
@@ -5622,7 +5622,6 @@
     .card{padding:18px 16px;}
     .home-dashboard{max-width:100%;}
     .hd2-greeting{margin-bottom:14px;}
-    .hd2-hello{font-size:24px;}
     .hd2-searchrow{gap:8px;margin-bottom:14px;}
     .hd2-stat-card{min-width:0;min-height:82px;padding:12px;gap:8px;}
     .hd2-stat-arrow{display:none;}
@@ -6077,7 +6076,7 @@
 
 /* ===================== BD Pricing Workspace (bd-pricing.js) ===================== */
 .bdp-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
-.bdp-header .section-title-display{font-size:20px;font-weight:var(--w-heavy,800);color:var(--primary-dark);}
+.bdp-header .section-title-display{font-size:20px;font-weight:600;color:var(--primary-dark);}
 .bdp-sub{color:var(--text-dim);font-size:14px;margin-top:2px;}
 .bdp-header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .bdp-btn-primary{display:inline-flex;align-items:center;gap:6px;background:var(--accent);border:1px solid var(--accent);color:var(--text);font-weight:var(--w-bold,700);padding:10px 18px;border-radius:var(--radius);cursor:pointer;font-size:14px;}
@@ -7125,7 +7124,10 @@
 .mp-photos figcaption{font-style:italic;font-size:14pt;}
 .memo-word-edited{margin-top:4px;font-size:11.5px;font-weight:600;color:#b45309;background:#fef3c7;border-radius:6px;padding:3px 7px;}
 .memo-row-actions{white-space:nowrap;text-align:right;vertical-align:top;}
-.memo-row-actions .btn{display:flex;align-items:center;gap:4px;margin:0 0 6px auto;}
+.memo-row-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:76px;margin:0 0 0 6px;}
+.memo-btn-gap{display:inline-block;width:76px;margin-left:6px;}
+.memo-table td{vertical-align:middle !important;}
+@media (max-width:700px){ .memo-btn-gap{display:none;} }
 .memo-table{table-layout:fixed;width:100%;}
 .memo-table td.memo-topic a{line-height:1.45;}
 .memo-form-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
@@ -7739,7 +7741,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .ssub-activity{margin:24px 0 0;font-size:13px;color:#5b6473;}
 @media print{.ssub-side, .ssub-head-actions{display:none !important;}.ssub-layout{display:block;}}
 /* The name of a page sits in the first row of its card, beside the search box and buttons */
-.page-title{flex:none;margin:0 12px 0 0;font-size:20px;line-height:1.3;font-weight:var(--w-bold,700);color:var(--primary-dark);}
+.page-title{flex:none;margin:0 12px 0 0;font-size:20px;line-height:1.3;font-weight:600;color:var(--primary-dark);}
 .proj-actions-row > .page-title, .ssub-toolbar > .page-title{margin-right:auto;}
 .reflist-tabs{margin-top:0;}
 .card > .page-title{margin-bottom:14px;}
@@ -7842,11 +7844,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #projPage[data-record] :is(.proj-actions-row, .proj-tabs, #projectsToolbar, #projectsDashboard, #shareLinkPanel, #pendingSubmissionsPanel, #newProjectPanel){display:none;}
 #projectsToolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;}
 #projectsToolbar [hidden]{display:none;}
-#projectsToolbar .btn{height:34px;padding:0 12px;font-size:13px;}
+#projectsToolbar .btn{height:36px;padding:0 12px;font-size:13px;}
 #projectsToolbar > .col-toggle-wrap{margin-left:auto;}
 .proj-search-box{position:relative;flex:0 1 360px;min-width:200px;margin:0;}
-.proj-search-box input{box-sizing:border-box;height:34px;padding:0 28px 0 12px;font-size:13px;}
-.proj-pick{height:34px;max-width:210px;padding:0 8px;border:1px solid #cdd3dd;border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;}
+.proj-search-box input{box-sizing:border-box;height:36px;padding:0 28px 0 12px;font-size:13px;}
+.proj-pick{height:36px;max-width:210px;padding:0 8px;border:1px solid #cdd3dd;border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;}
 .proj-pick.active{border-color:var(--primary);background:var(--primary-light);font-weight:600;}
 #projPage #projectsDashboard > .dash-card:not(.proj-card-full){margin:0;padding:0;border:0;}
 #projPage .proj-edit-hint{margin-left:8px;}
@@ -7961,9 +7963,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   .lib-page{box-sizing:border-box;min-height:100vh;margin:0;padding:0;border:0;border-radius:0;}
   .lib-page > .material-search{box-sizing:border-box;height:64px;margin:0;padding:0 24px;border-bottom:1px solid var(--border);}
   .lib-page .material-search .page-title{font-size:20px;}
-  .lib-page .material-search > input{flex:0 1 420px !important;height:34px;padding:0 12px;font-size:13px;}
-  .lib-page .material-search > input + .btn{margin-left:auto;}
-  .lib-page .material-search > .btn{height:34px;padding:0 12px;font-size:13px;}
+  .lib-page .material-search > input{flex:0 1 420px !important;height:36px;margin-right:auto;padding:0 12px;font-size:13px;}
+  .lib-page .material-search > .btn{height:36px;padding:0 12px;font-size:13px;}
   .lib-page > .material-add-form{margin:20px 24px;}
   .lib-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start;}
   .lib-list{padding-bottom:24px;overflow:visible;}
@@ -8884,4 +8885,47 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
   .proj-stages *, .proj-stages *::before{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .proj-tile .project-add{display:inline !important;font-size:0;border:0;padding:0;background:none;}
   .proj-tile .project-add::after{content:'-';font-size:13px;color:#000;}
+}
+
+/* ===== One page frame: list pages are a full white page with the same gutters and the same spot for the title ===== */
+.page-new-short{display:none;}
+@media screen and (min-width:701px){ .main:has(> .home-dashboard), .main:has(> .bdp-header){padding-left:32px;padding-right:32px;} }
+@media screen and (min-width:701px){
+  .main:has(> .page-flat){max-width:none;padding:0;background:var(--panel);}
+  /* 19px on top puts a 20px title 24px down when the row holds 36px controls */
+  .main > .page-flat, .main > #projPage.page-flat{box-sizing:border-box;min-height:100vh;margin:0;padding:19px 32px 60px;border:0;border-radius:0;}
+  .main > .page-flat > .page-title{margin-top:5px;}
+  /* toolbar controls are one height; buttons in a table row are smaller */
+  :is(.page-bar, #projectsToolbar, .reflist-add-row, .compare-saved-bar, .bdp-header-actions) > :is(.btn, input:not([type=checkbox]):not([type=file]), select),
+  :is(.page-bar, #projectsToolbar) :is(.search-box input, .proj-menu > .btn, .view-mode-toggle > .btn, .toolbar > .btn),
+  .reflist-search-row input{box-sizing:border-box;height:36px;min-height:36px;}
+  .memo-table .memo-row-actions .btn, .trial-row-actions .btn{min-height:28px;}
+}
+@media screen and (min-width:1101px){
+  .main > .lib-page.page-flat{padding:0;}
+  .lib-page > .material-search{padding:10px 32px 0;}
+  .lib-page > .material-add-form{margin:20px 32px;}
+  .lib-count{padding-left:32px;}
+  .lib-list :is(th,td):first-child{padding-left:32px;}
+  .lib-page.filtering .pfl-bar{padding-left:32px;padding-right:32px;}
+  /* Sample Submissions keeps its two columns; its name sits where every page name sits */
+  .ssub-layout:not(.side-folded) .ssub-side-head .ssub-fold-btn{height:64px;padding:10px 14px 0 32px;font-size:20px;font-weight:600;}
+  .ssub-layout .btn, .ssub-layout .ssub-side-search{min-height:36px;height:36px;}
+  .ssub-layout .ssub-head-actions .btn{height:auto;min-height:30px;}
+  .ssub-side > .ssub-side-new, .ssub-side > .ssub-side-search, .ssub-side > .ssub-filters, .ssub-side > .ssub-side-foot{margin-left:16px;margin-right:16px;}
+  .ssub-side > .ssub-side-foot{padding:0;}
+  .ssub-main{padding-left:32px;padding-right:32px;}
+}
+@media screen and (max-width:700px){
+  .main:has(> .page-flat){max-width:none;padding:0;background:var(--panel);}
+  .main > .page-flat, .main > #projPage.page-flat{box-sizing:border-box;position:relative;min-height:100vh;margin:0;padding:20px 12px calc(60px + env(safe-area-inset-bottom));border:0;border-radius:0;}
+  .page-flat .page-title.page-title{min-height:36px;display:flex;align-items:center;justify-content:flex-start !important;text-align:left;}
+  .page-flat .material-search > .btn:not(.page-new){flex:0 0 auto;}
+  /* the button that makes something new: always top right, beside the page's name */
+  .page-flat .page-bar > .page-title.page-title{flex:1 0 100% !important;margin-right:0;}
+  :is(.page-bar, #projectsToolbar, .reflist-add-row) :is(.btn, input:not([type=checkbox]):not([type=file]), select), .reflist-search-row input{box-sizing:border-box;min-height:44px;}
+  .page-flat .page-new.page-new{position:absolute;top:16px;right:12px;width:auto;flex:none !important;height:44px;min-height:44px;margin:0 !important;padding:0 14px;z-index:2;}
+  .page-new-long{display:none;}
+  .page-new-short{display:inline;}
+  .ssub-toolbar{justify-content:flex-start !important;}
 }

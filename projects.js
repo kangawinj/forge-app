@@ -505,12 +505,12 @@ export function mountProjectsView(){
   main.classList.remove('trials-a4-width');
   main.classList.add('main-wide');
   main.innerHTML = `
-    <div class="card" id="projPage">
-      <div class="proj-actions-row">
+    <div class="card page-flat" id="projPage">
+      <div class="proj-actions-row page-bar">
       <h1 class="page-title">Projects</h1>
       <button type="button" class="btn btn-sm" id="btnAssignProjectCodes" style="display:none;" title="Give the projects made before Project Codes existed their PJ-YYMM-NN code (in Request Date order)">Give Project Codes</button>
       <div class="proj-views" role="group" aria-label="View">${PROJ_VIEWS.map(([key, label, ic]) => `<button type="button" data-proj-view="${key}" title="${label}">${icon(ic, 14)} ${label}</button>`).join('')}</div>
-      <button class="btn btn-primary" id="btnAddProject">${icon('plus', 14)} New Project</button>
+      <button class="btn btn-primary page-new" id="btnAddProject">${icon('plus', 14)} <span class="page-new-long">New Project</span><span class="page-new-short">New</span></button>
       </div>
       <div id="shareLinkPanel"></div>
       <div id="pendingSubmissionsPanel"></div>

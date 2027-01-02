@@ -267,14 +267,14 @@ export function mountRecipesListView(){
   recipesListExpandedSeries = new Set();
   recipesListAutoExpandedFor = null;   // a fresh visit opens the current recipe's group once again
   main.innerHTML = `
-    <div class="card">
-      <div class="recipes-list-toolbar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+    <div class="card page-flat">
+      <div class="recipes-list-toolbar page-bar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
         <h1 class="page-title">Recipes</h1>
         <div class="search-box" style="margin:0;flex:1;min-width:200px;">
           <input type="text" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name…">
         </div>
         <button class="btn btn-sm" id="btnCompareFromRecipesList">${icon('scale', 14)} Compare Recipes</button>
-        <button class="btn btn-primary btn-sm" id="btnNewFromRecipesList">${icon('plus', 14)} New Recipe</button>
+        <button class="btn btn-primary btn-sm page-new" id="btnNewFromRecipesList">${icon('plus', 14)} <span class="page-new-long">New Recipe</span><span class="page-new-short">New</span></button>
       </div>
       <div id="recipesListCategoryHeader"></div>
       <div class="recipe-category-grid" id="recipesListCategoryGrid"></div>

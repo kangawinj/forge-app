@@ -32,7 +32,7 @@ export function mountSeriesMigrationView(){
   main.classList.remove('main-wide', 'trials-a4-width');
   dryRunReport = null;
   main.innerHTML = `
-    <div class="card">
+    <div class="card page-flat">
       <h1 class="page-title">Recipe Series Migration</h1>
       <div class="card-title">Find Recipe IDs</div>
       <p class="series-migration-help">

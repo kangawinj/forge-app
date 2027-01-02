@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.12.0", date: "2027-01-02", note: "Ingredients with no allergen information now say \"Allergen not checked\", apart from \"None\" (checked), with a one-press \"No allergens\" button. The Home calendar opens as Week and remembers the view you last chose on this device. Sample Submissions shows where each one stands (Preparing, Sent, Waiting feedback, Feedback received), worked out from what is already filled in, with a \"Waiting feedback\" filter." },
   { version: "3.13.0", date: "2027-01-02", note: "Home: Needs Attention and Sample follow-up now sit at the top, side by side on a computer; \"Do first\" shows the first five with \"Show all\". The Active Projects card counts the same projects as the Active tab on the Projects page (everything not Completed or Cancelled), with the number In Progress underneath, and opens that tab." },
   { version: "3.14.0", date: "2027-01-02", note: "\"Copy link\" on a project page (next to Print) and on a recipe (in More) copies the address of that page, ready to paste into a chat or an email. The person opening it needs a Forge account." },
   { version: "3.15.0", date: "2027-01-02", note: "Home: a My Work / Team Overview switch (My Work shows the projects where you are PD or Owner, with their tasks, reminders and numbers); a Customize button to hide boxes and change their order, saved with your account; the calendar shows one window with the rest folded away; statistics and charts sit in an Analytics section that opens on request; the statistics open their lists, and \"Updated This Week\" shows every one of those items." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.17.1", date: "2027-01-02", note: "Projects: Compact rows in the Table view stay on one line, with long names cut short." },
   { version: "3.17.2", date: "2027-01-02", note: "Phone: the Back button works again on pages showing a long read-only text. Activity entries and notice boxes have an even border all round." },
   { version: "3.17.3", date: "2027-01-02", note: "Phone: Compare Recipes no longer scrolls sideways. Tablet: the Edit and More buttons in Sample Submissions have a normal height. The small column-filter and part arrows are easier to tap." },
+  { version: "3.18.0", date: "2027-01-02", note: "One page layout: list pages are full white pages with the same side margins, page titles are the same size and start at the same spot, and search boxes and toolbar buttons are one height. Memo row buttons sit on one line, and on phones the New/Add button is at the top right beside the page title." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

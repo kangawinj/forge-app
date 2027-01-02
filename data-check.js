@@ -131,8 +131,8 @@ export function mountDataCheckView(){
   const main = document.getElementById('mainArea');
   main.classList.remove('main-wide', 'trials-a4-width');
   main.innerHTML = `
-    <div class="card dc-page">
-      <div class="dc-head">
+    <div class="card dc-page page-flat">
+      <div class="dc-head page-bar">
         <h1 class="page-title">Incomplete data</h1>
         <input type="search" id="dcSearch" placeholder="Search…" aria-label="Search the list" value="${escapeHtml(query)}">
         ${hasModuleAccess('materials') ? '<button type="button" class="btn btn-sm" id="dcLibrary">Ingredient Library</button>' : ''}

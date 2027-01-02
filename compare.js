@@ -103,8 +103,8 @@ export function mountCompareView(){
   const pickersHtml = Array.from({length: startSlots}, (_, i) => pickerColHtml(i, options)).join('');
 
   main.innerHTML = `
-    <div class="card compare-root-card">
-      <div class="main-header">
+    <div class="card compare-root-card page-flat">
+      <div class="main-header page-bar">
         <h1 class="page-title">${compareSeriesPrefilter ? 'Compare Trials' : 'Compare Recipes'}${compareSeriesPrefilter ? ` — ${escapeHtml(seriesKeyDisplay(compareSeriesPrefilter.seriesKey, candidates[0]))}` : ''}</h1>
         <div class="toolbar">
           ${compareSeriesPrefilter ? `<button class="btn btn-sm" id="btnCompareShowAll">Show All Recipes</button>` : ''}

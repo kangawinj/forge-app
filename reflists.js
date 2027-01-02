@@ -66,7 +66,7 @@ export function mountRefListsView(){
   refListEditingId = null;
   refListSearch = '';
   main.innerHTML = `
-    <div class="card">
+    <div class="card page-flat">
       <h1 class="page-title">Reference Lists</h1>
       <div class="reflist-tabs">
         <button class="reflist-tab-btn active" data-key="customers">Company Directory</button>
@@ -84,7 +84,7 @@ export function mountRefListsView(){
       <div id="refListExportHome" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
         <button type="button" class="btn btn-sm" id="btnExportRefListsExcel">${icon('download', 14)} Export Excel</button>
       </div>
-      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm" id="btnCompanyAddOpen">${icon('plus', 14)} Add</button></div>
+      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm page-new" id="btnCompanyAddOpen">${icon('plus', 14)} Add</button></div>
       <div class="reflist-company-form" id="refListCompanyForm" style="display:none;">
         <div class="rcf-head"><span class="rcf-title">New company</span><span class="rcf-sub">Only the name is required -- fill in the rest if you have it.</span></div>
         <div class="rcf-body">
@@ -121,7 +121,7 @@ export function mountRefListsView(){
         <input type="file" id="refListNewImageInput" aria-label="Picture" accept="image/*" style="display:none;max-width:160px;">
         <img id="refListNewImagePreview" src="" alt="" style="display:none;width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--border);">
         <button type="button" class="btn btn-sm" id="refListNewImageRemove" style="display:none;">Remove</button>
-        <button class="btn btn-primary btn-sm" id="btnRefListAdd">${icon('plus', 14)} Add</button>
+        <button class="btn btn-primary btn-sm page-new" id="btnRefListAdd">${icon('plus', 14)} Add</button>
       </div>
       <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
         <input type="text" id="refListNewInput" aria-label="New entry" placeholder="Add a new entry…">
