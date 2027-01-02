@@ -294,7 +294,7 @@ export function mountRecipesListView(){
       <div class="recipes-list-toolbar page-bar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
         <h1 class="page-title">Recipes</h1>
         <div class="search-box" style="margin:0;flex:1;min-width:200px;">
-          <input type="text" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name…">
+          <input type="search" id="recipesListSearchInput" aria-label="Search recipes" placeholder="Search product name…">
         </div>
         <button class="btn btn-sm" id="btnCompareFromRecipesList">${icon('scale', 14)} Compare Recipes</button>
         <button class="btn btn-primary btn-sm page-new" id="btnNewFromRecipesList">${icon('plus', 14)} <span class="page-new-long">New Recipe</span><span class="page-new-short">New</span></button>
@@ -388,6 +388,15 @@ export function renderRecipesListGrid(){
   // be drilled into one at a time rather than all listed loose together.
   if(q){
     renderRecipeCards(listEl, query, null);
+    if(!listEl.children.length){
+      listEl.innerHTML = `<div class="search-none">No recipes match "${escapeHtml(q)}"<div><button type="button" class="btn btn-sm">Clear search</button></div></div>`;
+      listEl.querySelector('button').addEventListener('click', () => {
+        const input = document.getElementById('recipesListSearchInput');
+        input.value = '';
+        renderRecipesListGrid();
+        input.focus();
+      });
+    }
   } else {
     renderCategoryRecipeList(listEl, recipesListCategoryFilter);
   }

@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.22.0", date: "2027-01-02", note: "Excel import now reads Companies and Contacts. Recipe page: breadcrumb, and it waits for its lists after a reload or a copied link instead of showing blank Product Type and Project. Company edit form buttons moved to the bottom. Security: Content-Security-Policy added in report-only mode." },
   { version: "3.22.1", date: "2027-01-02", note: "Content-Security-Policy (report-only) now allows the PDF attachment preview." },
   { version: "3.22.2", date: "2027-01-02", note: "Security: the Content-Security-Policy is now enforced -- the browser blocks code from places Forge does not use." },
   { version: "3.22.3", date: "2027-01-02", note: "Reference Lists, Contacts (screen and Excel export): sorted A-Z by real name instead of nickname." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.24.0", date: "2027-01-02", note: "Home has a + Update button that opens the Monthly Update box directly (a Monthly Update now counts for this month); Ingredients shows the mostly used columns with a Columns menu; smallest text is 12px; Ctrl K shown beside Search" },
   { version: "3.24.1", date: "2027-01-02", note: "The last small notes on BD Pricing are 12px too" },
   { version: "3.24.2", date: "2027-01-02", note: "Fixed: what you typed in a project you are editing no longer disappears when a Monthly Update, cooking step or other row is added" },
+  { version: "3.24.3", date: "2027-01-02", note: "Filters and search: a search with no match now says so and offers to clear it on Recipes, Projects (Photos and Monthly updates), Ingredients and Products; the Ingredients and Products side panel no longer shows a record that is not in the list; the search boxes on Recipes, Ingredients and Products have a clear button and Esc; the PD filter shows Everyone or My projects when nothing is chosen." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

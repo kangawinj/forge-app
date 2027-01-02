@@ -944,9 +944,13 @@ function renderProjectWhoFilter(){
     <div class="proj-col-filter-menu${projectWhoMenuOpen ? ' open' : ''}" id="projectWhoMenu">
       ${allValues.length ? `
       <label class="proj-col-filter-item proj-col-filter-selectall">
-        <input type="checkbox" id="projectWhoSelectAll" ${allSelected ? 'checked' : ''}>
-        <b>(Select All)</b>
+        <input type="checkbox" id="projectWhoNone" ${projectVisibilityWho.size ? '' : 'checked'}>
+        <b>${seesAllByDefault ? 'Everyone' : 'My projects'}</b>
       </label>
+      ${seesAllByDefault ? '' : `<label class="proj-col-filter-item proj-col-filter-selectall">
+        <input type="checkbox" id="projectWhoSelectAll" ${allSelected ? 'checked' : ''}>
+        (Select All)
+      </label>`}
       <div class="proj-col-filter-values">
         ${namedOptions.map(w => `
           <label class="proj-col-filter-item">
@@ -961,7 +965,6 @@ function renderProjectWhoFilter(){
           </label>
         ` : ''}
       </div>
-      ${projectVisibilityWho.size ? `<button type="button" class="btn btn-sm" id="projectClearWhoFilters" style="margin-top:6px;width:100%;">Clear${seesAllByDefault ? ' filter' : ''}</button>` : ''}
       ` : `<div class="dash-empty" style="padding:4px;">No PD assigned yet</div>`}
     </div>
   `;
@@ -990,7 +993,7 @@ function renderProjectWhoFilter(){
     renderProjectWhoFilter();
     renderProjectsList();
   });
-  document.getElementById('projectClearWhoFilters')?.addEventListener('click', () => {
+  document.getElementById('projectWhoNone')?.addEventListener('change', () => {   // unticking it with nobody chosen just ticks it again
     projectVisibilityWho.clear();
     renderProjectWhoFilter();
     renderProjectsList();
@@ -2706,13 +2709,13 @@ function drawProjectsList(){
   }
 
   if(!openId && projView !== 'table'){
+    if(dashboardContainer) wireShowAllProjects(dashboardContainer);
     container.innerHTML = '';
     activeProjScrollbarProxySync = null;
     return;
   }
   if(sorted.length === 0){
     const q = document.getElementById('projectSearchInput').value.trim();
-    const label = q ? `No projects match "${escapeHtml(q)}"` : 'No projects match the selected filters';
     const hasColumnFilters = Object.keys(projectColumnFilters).length > 0 || projColFilters.has('priority') || projColFilters.has('category') || projStatusTab !== 'All';
     // Zero matches means the table (and with it, every column's own "▾"
     // filter button, the only other place a filter can be cleared from)
@@ -2720,17 +2723,8 @@ function drawProjectsList(){
     // anywhere, there was no way back to a non-empty view short of
     // reloading the page. A blanket "Clear filters" right here covers
     // both filter kinds (column filters and the search box) at once.
-    container.innerHTML = `
-      <div class="overview-empty">
-        ${label}
-        ${(q || hasColumnFilters) ? `<div style="margin-top:10px;"><button type="button" class="btn btn-sm" id="btnClearAllProjectFilters">Show all projects</button></div>` : ''}
-      </div>
-    `;
-    document.getElementById('btnClearAllProjectFilters')?.addEventListener('click', () => {
-      clearProjectFilters();
-      projStatusTab = 'All';
-      renderProjectsList();
-    });
+    container.innerHTML = noProjectsHtml(q || hasColumnFilters);
+    wireShowAllProjects(container);
     return;
   }
 
@@ -5273,8 +5267,22 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
     </div>
   `;
 }
+// Nothing left after searching or filtering; one button shows everything again
+function noProjectsHtml(withButton){
+  const q = document.getElementById('projectSearchInput').value.trim();
+  return `<div class="overview-empty">${q ? `No projects match "${escapeHtml(q)}"` : 'No projects match the selected filters'}${withButton ? '<div style="margin-top:10px;"><button type="button" class="btn btn-sm" id="btnClearAllProjectFilters">Show all projects</button></div>' : ''}</div>`;
+}
+function wireShowAllProjects(root){
+  root.querySelector('#btnClearAllProjectFilters')?.addEventListener('click', () => {
+    clearProjectFilters();
+    projStatusTab = 'All';
+    renderProjectsList();
+  });
+}
 function renderStatusBarList(groups, viewMode, selectedMonth){
-  if(!groups.length) return '<div class="dash-empty">No data yet</div>';
+  // an empty list with nothing searched or filtered means there is nothing yet
+  if(!groups.length) return projectVisibilityWho.size || document.getElementById('projectSearchInput').value.trim() || projects.some(p => isProjectCurrentlyVisible(p))
+    ? noProjectsHtml(true) : '<div class="dash-empty">No data yet</div>';
   projXlRowNo = 0;
   // Category first (in the order chosen under the Category column heading), then the status groups inside each
   const sections = projectsByCategoryThenStatus(projects.filter(p => isProjectCurrentlyVisible(p) && projectMatchesCategoryFilter(p)));

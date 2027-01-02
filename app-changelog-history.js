@@ -1184,4 +1184,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.20.1", date: "2027-01-02", note: "Reference Lists: the \"used in\" warning also counts memos." },
   { version: "3.21.0", date: "2027-01-02", note: "Reference Lists: lists sit in three groups (one drop-down on a phone), Companies and Contacts are compact rows that unfold with an Edit button, contact fields are labelled, a missing country can be added from the company form, and tap targets are larger on phones" },
   { version: "3.21.1", date: "2027-01-02", note: "Trash: a recipe removed for good now takes its Version History with it. Reference Lists: the \"used in\" warning also counts BD Pricing proposals" },
+  { version: "3.22.0", date: "2027-01-02", note: "Excel import now reads Companies and Contacts. Recipe page: breadcrumb, and it waits for its lists after a reload or a copied link instead of showing blank Product Type and Project. Company edit form buttons moved to the bottom. Security: Content-Security-Policy added in report-only mode." },
 ];

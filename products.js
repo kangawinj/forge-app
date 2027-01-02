@@ -296,11 +296,7 @@ const productFilters = recordFilters({
     ['photo', 'No photo', p => !p.rmImage && !p.ideaMenuImage],
     ['allergen', 'Recipe allergen not listed', p => !!allergenStatus(p.recipeId, listedAllergens(p.allergens))?.missing.length]
   ],
-  render: () => renderProductTable(),
-  reselect: () => {   // the panel on the right shows a product that is still in the list
-    const chosen = productList.find(x => x.id === selectedProductId), first = document.querySelector('[data-view-product]');
-    if(chosen && first && !productFilters.matches(chosen)){ selectedProductId = first.dataset.viewProduct; showProductSide(); }
-  }
+  render: () => renderProductTable()
 });
 
 export function renderProductTable(){
@@ -316,8 +312,18 @@ export function renderProductTable(){
   filtered.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
 
   if(filtered.length === 0){
-    body.innerHTML = `<tr><td colspan="8"><div class="material-empty">${productList.length === 0 ? 'No products in the list yet — add the first one above' : 'No matching products found'}</div></td></tr>`;
+    const search = document.getElementById('productSearchInput'), q = search.value.trim();
+    const none = q ? `No products match "${escapeHtml(q)}"` : 'No products match the selected filters';
+    body.innerHTML = `<tr><td colspan="8"><div class="material-empty">${productList.length === 0 ? 'No products in the list yet — add the first one above' : `${none}<div><button type="button" class="btn btn-sm" data-clear-search>Clear search and filters</button></div>`}</div></td></tr>`;
+    body.querySelector('[data-clear-search]')?.addEventListener('click', () => {
+      search.value = '';
+      productFilters.reset();
+      renderProductTable();
+      search.focus();
+    });
     document.getElementById('productCount').textContent = '';
+    const side = document.getElementById('productSide');
+    if(side) side.innerHTML = '<div class="material-empty">No product selected</div>';
     return;
   }
 
@@ -361,7 +367,7 @@ export function renderProductTable(){
     window.getSelection()?.removeAllRanges();
     startEditProduct(p);
   }));
-  if(!productList.some(x => x.id === selectedProductId)) selectedProductId = filtered[0].id;   // nothing chosen yet (or it was deleted)
+  if(!filtered.some(x => x.id === selectedProductId)) selectedProductId = filtered[0].id;   // the panel only shows what is in the list
   showProductSide();
 }
 
@@ -403,7 +409,7 @@ export function mountProductsView(){
     <div class="card lib-page page-flat" id="libPage">
       <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Products</h1>
-        <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory…" style="flex:1;">
+        <input type="search" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnRenameProductCodes" style="display:none;" title="Change the PD codes to PL26-">Change codes to PL</button>
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddProduct">${icon('plus', 14)} <span class="page-new-long">New Product</span><span class="page-new-short">New</span></button>

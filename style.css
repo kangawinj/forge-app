@@ -705,7 +705,7 @@
     border-radius:6px;
   }
   .password-toggle-btn:hover{background:var(--primary-light);color:var(--primary);}
-  input[type=text], input[type=number], input[type=date], input[type=email], input[type=password], input[type=tel], textarea{
+  input[type=text], input[type=number], input[type=date], input[type=email], input[type=password], input[type=tel], .search-box > input, .material-search > input, textarea{
     width:100%;
     padding:9px 10px;
     border:1px solid var(--border);
@@ -9073,3 +9073,8 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
 /* Home: "+ Update" goes straight to the Monthly Update box */
 .action-quick-btn{background:var(--primary-light);border-color:var(--primary);font-weight:600;}
 small{font-size:max(12px,.83em);}   /* the browser would go down to 10px */
+/* nothing matches the search */
+.search-box > input[type=search], .material-search > input[type=search]{-webkit-appearance:none;appearance:none;}
+.search-none{padding:40px 12px;text-align:center;color:var(--text-dim);font-size:13px;}
+.search-none .btn, .material-empty .btn{margin-top:10px;}
+.proj-mu-hscroll .overview-empty{position:sticky;left:0;width:min(100%, 90vw);box-sizing:border-box;}

@@ -193,11 +193,7 @@ const materialFilters = recordFilters({
     ['allergens', 'No allergen info', m => !getAllergens(m.allergens).length],
     ['photo', 'No photo', m => !m.image]
   ],
-  render: () => renderMaterialTable(),
-  reselect: () => {   // the panel on the right shows an ingredient that is still in the list
-    const chosen = ingredientMaster.find(x => x.id === selectedMaterialId), first = document.querySelector('[data-view-material]');
-    if(chosen && first && !materialFilters.matches(chosen)){ selectedMaterialId = first.dataset.viewMaterial; showMaterialSide(); }
-  }
+  render: () => renderMaterialTable()
 });
 
 export function renderMaterialTable(){
@@ -210,8 +206,18 @@ export function renderMaterialTable(){
   filtered.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
 
   if(filtered.length === 0){
-    body.innerHTML = `<tr><td colspan="9"><div class="material-empty">${ingredientMaster.length === 0 ? 'No ingredients in the library yet — add the first one above' : 'No matching ingredients found'}</div></td></tr>`;
+    const search = document.getElementById('materialSearchInput'), q = search.value.trim();
+    const none = q ? `No ingredients match "${escapeHtml(q)}"` : 'No ingredients match the selected filters';
+    body.innerHTML = `<tr><td colspan="9"><div class="material-empty">${ingredientMaster.length === 0 ? 'No ingredients in the library yet — add the first one above' : `${none}<div><button type="button" class="btn btn-sm" data-clear-search>Clear search and filters</button></div>`}</div></td></tr>`;
+    body.querySelector('[data-clear-search]')?.addEventListener('click', () => {
+      search.value = '';
+      materialFilters.reset();
+      renderMaterialTable();
+      search.focus();
+    });
     document.getElementById('materialCount').textContent = '';
+    const side = document.getElementById('materialSide');
+    if(side) side.innerHTML = '<div class="material-empty">No ingredient selected</div>';
     return;
   }
 
@@ -256,7 +262,7 @@ export function renderMaterialTable(){
     window.getSelection()?.removeAllRanges();
     startEditMaterial(m);
   }));
-  if(!ingredientMaster.some(x => x.id === selectedMaterialId)) selectedMaterialId = filtered[0].id;   // nothing chosen yet (or it was deleted)
+  if(!filtered.some(x => x.id === selectedMaterialId)) selectedMaterialId = filtered[0].id;   // the panel only shows what is in the list
   showMaterialSide();
 }
 
@@ -267,7 +273,7 @@ export function mountMaterialsView(){
     <div class="card lib-page page-flat" id="libPage">
       <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Ingredients</h1>
-        <input type="text" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes…" style="flex:1;">
+        <input type="search" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes…" style="flex:1;">
         <details class="col-pick" id="materialColPick"><summary class="btn btn-sm">Columns ${icon('chevron-down', 12)}</summary><div class="col-pick-menu"></div></details>
         <button type="button" class="btn btn-sm" id="btnMaterialDataCheck">Incomplete data</button>
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
