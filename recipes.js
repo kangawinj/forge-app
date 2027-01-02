@@ -748,7 +748,7 @@ export function renderRecipeEditor(r){
         </div>
         <div class="field">
           <label>Cooking Guideline</label>
-          <input type="text" id="f-cookingMethod" list="cookingMethodDatalist" placeholder="Pick a Cooking Method (Reference Lists) to fill in its steps below" style="margin-bottom:6px;">
+          <input type="text" id="f-cookingMethod" list="cookingMethodDatalist" placeholder="Pick Cooking Instructions (Reference Lists) to fill in its steps below" style="margin-bottom:6px;">
           <div class="desc-points-list" id="cookingGuidelineList"></div>
           <button class="btn btn-sm add-row-btn" type="button" id="btnAddCookingStep">+ Add Step</button>
         </div>

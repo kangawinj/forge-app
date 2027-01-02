@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.17.0", date: "2027-01-02", note: "Projects: a project's page now shows its development stage (Request to Launch, press a step to set it), the next action, target date and people in charge at the top, with Folder, Print, Copy link and Delete under More. In the Table view, drag a column's edge to resize it and choose Comfortable or Compact rows." },
   { version: "3.17.1", date: "2027-01-02", note: "Projects: Compact rows in the Table view stay on one line, with long names cut short." },
   { version: "3.17.2", date: "2027-01-02", note: "Phone: the Back button works again on pages showing a long read-only text. Activity entries and notice boxes have an even border all round." },
   { version: "3.17.3", date: "2027-01-02", note: "Phone: Compare Recipes no longer scrolls sideways. Tablet: the Edit and More buttons in Sample Submissions have a normal height. The small column-filter and part arrows are easier to tap." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.19.1", date: "2027-01-02", note: "Month headings read year first too (2027 January). The Excel export keeps its month names as before." },
   { version: "3.19.2", date: "2027-01-02", note: "Sample Evaluation: each test shows only Edit and Export Excel. Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete are hidden for now." },
   { version: "3.19.3", date: "2027-01-02", note: "Sample Evaluation: each test shows Edit, Export Excel and a \"...\" button that holds Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete." },
+  { version: "3.20.0", date: "2027-01-02", note: "Reference Lists: renaming or deleting an entry now says where its name is used (projects, tests, sample submissions, recipes, products, ingredients, companies, contacts) -- those records keep the name; unsaved add or edit input asks before it is discarded, and typing is kept when a location is added. Clearer category names: Companies, Contacts, Countries, Cooking Instructions, Storage Conditions, Sensory Attributes, Trial Code Format, Allergens by Country, Priority Levels." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

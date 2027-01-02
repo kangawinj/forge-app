@@ -583,7 +583,7 @@ export function renderTrialsList(){
       ${criteriaPickOptionsHtml ? `
       <div class="project-add-row" style="margin-top:8px;">
         <select class="trial-criteria-pick-select">
-          <option value="">Pick a Criteria (Reference Lists)…</option>
+          <option value="">Pick a Sensory Attribute (Reference Lists)…</option>
           ${criteriaPickOptionsHtml}
         </select>
       </div>

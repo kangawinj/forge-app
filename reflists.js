@@ -13,6 +13,7 @@ import {
   readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeSelectHtml, locationIsCustom, bindLocationTypes
 } from './reflists-company-profile.js';
 import { askConfirm, tell } from './dialogs.js';
+import { refListUsage } from './reflists-usage.js';
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
@@ -53,6 +54,33 @@ let refListEditingNote = '';
 // open; cleared on switching tabs and on remount.
 let refListSearch = '';
 let refListEditingNoteAdded = false;
+// the id of the entry whose edit row has been typed in; it only counts while that row is still open
+let refListDirtyId = null;
+let refListClearForms = () => {};   // set on mount: empties and folds the "New" forms
+
+export function refListHasUnsavedChanges(){
+  if(!document.getElementById('refListItems')) return false;
+  if(refListEditingId) return refListDirtyId === refListEditingId;
+  const filled = selector => [...document.querySelectorAll(selector)].some(el => el.type === 'checkbox' ? el.checked : el.value.trim());
+  if(companyAddOpen) return filled('#refListCompanyForm input, #refListCompanyForm textarea, #refListCompanyForm select') || !!document.querySelector('#rcfLogoBox img');
+  if(contactAddOpen) return refListActiveTab === 'salesReps' ? filled('#refListContactFields input, #refListContactFields select') || !!refListNewContactPhoto : filled('#refListSimpleFields input');
+  return false;
+}
+function discardRefListChanges(){
+  refListEditingId = null; refListDirtyId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false;
+  refListClearForms();
+}
+// true = nothing to lose, or the user chose to discard it
+export async function leaveRefListEdit(){
+  if(refListHasUnsavedChanges() && !await askConfirm('Your changes are not saved yet. Discard them?', { title: 'Unsaved changes', ok: 'Discard', cancel: 'Keep editing', danger: true })) return false;
+  discardRefListChanges();
+  return true;
+}
+window.addEventListener('beforeunload', e => {
+  if(!refListHasUnsavedChanges()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 
 // Phone: the list names are one row that slides; keep the open one in sight.
 function showRefListTab(btn){
@@ -69,17 +97,17 @@ export function mountRefListsView(){
     <div class="card page-flat">
       <h1 class="page-title">Reference Lists</h1>
       <div class="reflist-tabs">
-        <button class="reflist-tab-btn active" data-key="customers">Company Directory</button>
-        <button class="reflist-tab-btn" data-key="salesReps">Contact Directory</button>
-        <button class="reflist-tab-btn" data-key="destinationCountries">Destination Countries</button>
+        <button class="reflist-tab-btn active" data-key="customers">Companies</button>
+        <button class="reflist-tab-btn" data-key="salesReps">Contacts</button>
+        <button class="reflist-tab-btn" data-key="destinationCountries">Countries</button>
         <button class="reflist-tab-btn" data-key="productTypes">Product Types</button>
         <button class="reflist-tab-btn" data-key="units">Units</button>
-        <button class="reflist-tab-btn" data-key="cookingMethods">Cooking Method</button>
-        <button class="reflist-tab-btn" data-key="storageConditions">Storage Condition</button>
-        <button class="reflist-tab-btn" data-key="evaluationCriteria">Evaluation Criteria</button>
-        <button class="reflist-tab-btn" data-key="codeGuide">Code Format</button>
-        <button class="reflist-tab-btn" data-key="foodAllergens">Food Allergens</button>
-        <button class="reflist-tab-btn" data-key="projectPriority">Project Priority</button>
+        <button class="reflist-tab-btn" data-key="cookingMethods">Cooking Instructions</button>
+        <button class="reflist-tab-btn" data-key="storageConditions">Storage Conditions</button>
+        <button class="reflist-tab-btn" data-key="evaluationCriteria">Sensory Attributes</button>
+        <button class="reflist-tab-btn" data-key="codeGuide">Trial Code Format</button>
+        <button class="reflist-tab-btn" data-key="foodAllergens">Allergens by Country</button>
+        <button class="reflist-tab-btn" data-key="projectPriority">Priority Levels</button>
       </div>
       <div id="refListExportHome" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
         <button type="button" class="btn btn-sm" id="btnExportRefListsExcel">${icon('download', 14)} Export Excel</button>
@@ -97,7 +125,7 @@ export function mountRefListsView(){
             <div class="field"><label for="rcfName">Company name <span class="rcf-req">*</span></label><input type="text" id="rcfName" placeholder="Full company name" autocomplete="off"></div>
             <div class="field"><label for="rcfAbbr">Abbreviation</label><input type="text" id="rcfAbbr" maxlength="20" placeholder="e.g. UHQ" autocomplete="off"></div>
             <div class="field"><label for="rcfCountry">Country</label>
-              <div class="rcf-country"><input type="text" id="rcfCountry" aria-label="Country" list="destinationDatalist" placeholder="Pick from Destination Countries" autocomplete="off"><span class="rcf-flag" id="rcfFlag"></span></div>
+              <div class="rcf-country"><input type="text" id="rcfCountry" aria-label="Country" list="destinationDatalist" placeholder="Pick from Countries" autocomplete="off"><span class="rcf-flag" id="rcfFlag"></span></div>
             </div>
           </div>
         </div>
@@ -205,7 +233,8 @@ export function mountRefListsView(){
   document.querySelectorAll('.reflist-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.key === refListActiveTab);
     if(btn.dataset.key === refListActiveTab) showRefListTab(btn);
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
+      if(!await leaveRefListEdit()) return;
       document.querySelectorAll('.reflist-tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       showRefListTab(btn);
@@ -222,8 +251,23 @@ export function mountRefListsView(){
   updateAddRowFields();
   document.getElementById('refListSearchInput').addEventListener('input', e => {
     refListSearch = e.target.value;
+    if(refListEditingId && refListDirtyId === refListEditingId){
+      const q = refListSearch.trim().toLowerCase();
+      document.querySelectorAll('#refListItems .reflist-item').forEach(row => {
+        row.style.display = row.dataset.id === refListEditingId || row.textContent.toLowerCase().includes(q) || [...row.querySelectorAll('input')].some(i => i.value.toLowerCase().includes(q)) ? '' : 'none';
+      });
+      return;
+    }
     renderRefListItems();
   });
+  // anything typed, picked, added or removed inside the open edit row counts as unsaved (a contact photo is saved at once)
+  const markDirty = e => {
+    if(!refListEditingId || !e.target.closest('.reflist-item')?.matches(`[data-id="${CSS.escape(refListEditingId)}"]`)) return;
+    if(e.target.closest('.contact-photo-edit')) return;
+    if(e.type === 'click' && !e.target.closest('[data-role^="add-"], [data-role^="remove-"], [data-role^="move-"], .rce button:not([data-role])')) return;
+    refListDirtyId = refListEditingId;
+  };
+  ['input', 'change', 'click'].forEach(type => document.getElementById('refListItems').addEventListener(type, markDirty, true));
   // Cooking Method: its steps can be typed in the add form, before Save. The boxes themselves hold the text.
   const newStepsBox = document.getElementById('refListNewSteps');
   const newStepValues = () => [...newStepsBox.querySelectorAll('.reflist-new-step-input')].map(i => i.value);
@@ -262,12 +306,12 @@ export function mountRefListsView(){
     if(refListActiveTab === 'cookingMethods'){
       const name = input.value.trim();
       if(!name){ tell('Please enter the cooking method name.'); input.focus(); return; }
-      if(metaLists.cookingMethods.some(m => metaItemName(m) === name)){ tell(`"${name}" is already in the Cooking Method list.`); input.focus(); return; }
+      if(metaLists.cookingMethods.some(m => metaItemName(m) === name)){ tell(`"${name}" is already in Cooking Instructions.`); input.focus(); return; }
       extra = { steps: newStepValues().map(v => v.trim()).filter(Boolean) };
     }else if(refListActiveTab === 'customers'){
       const country = countryInput.value.trim();
       if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
-        tell(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
+        tell(`"${country}" is not in Countries yet. Please add it there first, then pick it here.`);
         return;
       }
       const abbr = document.getElementById('refListNewAbbrInput').value.trim();
@@ -289,7 +333,7 @@ export function mountRefListsView(){
       const full = [document.getElementById('contactNewFirstName').value.trim(), document.getElementById('contactNewLastName').value.trim()].filter(Boolean).join(' ');
       input.value = nick || full;
       if(!input.value){ tell('Please fill in at least the Nickname or the First name.'); return; }
-      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ tell(`"${input.value}" is already in the Contact Directory -- use a different Nickname.`); return; }
+      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ tell(`"${input.value}" is already in Contacts -- use a different Nickname.`); return; }
       extra = {
         prefix: document.getElementById('contactNewPrefix').value,
         firstName: document.getElementById('contactNewFirstName').value.trim(),
@@ -372,6 +416,11 @@ export function mountRefListsView(){
     document.querySelectorAll('.rcf-type-cb').forEach(cb => { cb.checked = false; });
     rcfSetLogo('');
   };
+  refListClearForms = () => {
+    rcfReset();
+    document.querySelectorAll('#refListSimpleFields input, #refListContactFields input, #refListContactFields select').forEach(el => { el.value = ''; });
+    setNewContactPhoto('');
+  };
   bindLocationTypes(document.getElementById('rcfLocList'));
   document.getElementById('rcfAddLoc').addEventListener('click', () => {
     const row = rcfLocRow();
@@ -401,10 +450,10 @@ export function mountRefListsView(){
   document.getElementById('rcfSubmit').addEventListener('click', () => {
     const name = document.getElementById('rcfName').value.trim();
     if(!name){ tell('Please enter the company name.'); document.getElementById('rcfName').focus(); return; }
-    if(metaLists.customers.some(c => metaItemName(c) === name)){ tell(`"${name}" is already in the Company Directory.`); return; }
+    if(metaLists.customers.some(c => metaItemName(c) === name)){ tell(`"${name}" is already in Companies.`); return; }
     const country = document.getElementById('rcfCountry').value.trim();
     if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
-      tell(`"${country}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
+      tell(`"${country}" is not in Countries yet. Please add it there first, then pick it here.`);
       return;
     }
     const abbr = document.getElementById('rcfAbbr').value.trim();
@@ -633,6 +682,9 @@ export function renderRefListItems(){
     wireTypeChips();
     return;
   }
+  // a redraw while typing (a location or step added or removed, a teammate's change) keeps what was typed
+  const openRow = refListEditingId && refListDirtyId === refListEditingId ? container.querySelector(`.reflist-item[data-id="${CSS.escape(refListEditingId)}"]`) : null;
+  const typed = ['name', 'abbr', 'country'].map(k => [`.reflist-item-${k}-input`, openRow?.querySelector(`.reflist-item-${k}-input`)?.value]);
   container.innerHTML = typeChips + shown.map(item => {
     const isEditing = item.id === refListEditingId;
     const activity = [];
@@ -749,7 +801,7 @@ export function renderRefListItems(){
           <div class="rce-fields">
             <div class="field rce-name"><label>Company name</label><input type="text" aria-label="Company name" class="reflist-item-name-input" value="${escapeHtml(item.name)}" placeholder="Full company name"></div>
             <div class="field"><label>Abbreviation</label><input type="text" aria-label="Abbreviation" class="reflist-item-abbr-input" placeholder="e.g. UHQ" maxlength="20" value="${escapeHtml(item.abbr || '')}" title="Short name of the company -- offered in Projects as the Initiated by choices"></div>
-            <div class="field"><label>Country</label><input type="text" aria-label="Country" class="reflist-item-country-input" list="destinationDatalist" placeholder="Pick from Destination Countries" value="${escapeHtml(item.country || '')}"></div>
+            <div class="field"><label>Country</label><input type="text" aria-label="Country" class="reflist-item-country-input" list="destinationDatalist" placeholder="Pick from Countries" value="${escapeHtml(item.country || '')}"></div>
             <div class="field rce-type"><label>Type</label>${companyTypesEditHtml(item)}</div>
           </div>
         </div>
@@ -909,10 +961,16 @@ export function renderRefListItems(){
     });
   });
 
+  if(openRow) typed.forEach(([selector, value]) => {
+    const input = container.querySelector(`.reflist-item[data-id="${CSS.escape(refListEditingId)}"] ${selector}`);
+    if(input && value !== undefined) input.value = value;
+  });
   container.querySelectorAll('[data-role="edit"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const focusCountry = btn.dataset.focus === 'country';
-      refListEditingId = btn.closest('.reflist-item').dataset.id;
+      const nextId = btn.closest('.reflist-item').dataset.id;
+      if(!await leaveRefListEdit()) return;
+      refListEditingId = nextId;
       if(focusCountry) setTimeout(() => document.querySelector('.rce .reflist-item-country-input')?.focus(), 0);
       const editingItem = metaLists[refListActiveTab].find(x => x.id === refListEditingId);
       refListEditingCustomerImage = editingItem ? (editingItem.image || '') : '';
@@ -928,7 +986,7 @@ export function renderRefListItems(){
       if(inp){ inp.focus(); inp.select(); }
     });
   });
-  const saveEdit = row => {
+  const saveEdit = async row => {
     const id = row.dataset.id;
     const item = metaLists[refListActiveTab].find(x => x.id === id);
     let newVal = row.querySelector('.reflist-item-name-input').value.trim();
@@ -978,7 +1036,7 @@ export function renderRefListItems(){
       ? [...row.querySelectorAll('.reflist-criteria-sub-input')].map(el => el.value.trim()).filter(Boolean)
       : undefined;
     if(isCustomers && newCountry && !metaLists.destinationCountries.some(x => metaItemName(x) === newCountry)){
-      tell(`"${newCountry}" is not in Destination Countries yet. Please add it there first, then pick it here.`);
+      tell(`"${newCountry}" is not in Countries yet. Please add it there first, then pick it here.`);
       return; // stay in edit mode so the country can be fixed
     }
     if(isCustomers && [...row.querySelectorAll('.reflist-location-edit-row')].some(r =>
@@ -1004,6 +1062,9 @@ export function renderRefListItems(){
     if(!newVal || (newVal === item.name && (!isCustomers || (newCountry === (item.country || '') && newAbbr === (item.abbr || ''))) && imageUnchanged && profileUnchanged && contactUnchanged && locationsUnchanged && stepsUnchanged && noteUnchanged && subsUnchanged)){
       refListEditingId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false; renderRefListItems(); return;
     }
+    const taken = metaLists[refListActiveTab].some(x => x.id !== id && metaItemName(x) === newVal);
+    const usedIn = newVal !== item.name && !taken ? refListUsage(refListActiveTab, item, metaLists) : '';
+    if(usedIn && !await askConfirm(`"${item.name}" is used in ${usedIn}. Renaming does not change them: they keep the old name.`, { title: 'Rename anyway?', ok: 'Rename' })) return;
     if(!renameMetaListItem(refListActiveTab, id, newVal, extra)){
       tell(`"${newVal}" is already in this list.`);
       return; // stay in edit mode so the name can be fixed
@@ -1113,8 +1174,9 @@ export function renderRefListItems(){
     });
   });
   container.querySelectorAll('[data-role="duplicate"]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id = btn.closest('.reflist-item').dataset.id;
+      if(!await leaveRefListEdit()) return;
       duplicateMetaListItem(refListActiveTab, id);
       renderRefListItems();
     });
@@ -1124,7 +1186,8 @@ export function renderRefListItems(){
       const id = btn.closest('.reflist-item').dataset.id;
       const item = metaLists[refListActiveTab].find(x => x.id === id);
       if(!item) return;
-      if(!await askConfirm(`Delete "${item.name}"? This cannot be undone.`, { title: 'Delete from the list?', ok: 'Delete', danger: true })) return;
+      const usedIn = refListUsage(refListActiveTab, item, metaLists);
+      if(!await askConfirm(`Delete "${item.name}"?${usedIn ? ` It is used in ${usedIn}; they keep the name.` : ''} This cannot be undone.`, { title: 'Delete from the list?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',
         `Enter your password to delete "${item.name}" from the list.`,
@@ -1143,7 +1206,7 @@ export function renderRefListItems(){
    fields (contact info, region, etc.) can be added per entry later without
    another data migration. */
 let metaLists = { customers: [], destinationCountries: [], salesReps: [], productTypes: [], units: [], cookingMethods: [], storageConditions: [], evaluationCriteria: [] };
-const META_LIST_LABELS = { customers: 'Company Directory', salesReps: 'Contact Directory', destinationCountries: 'Destination Countries', productTypes: 'Product Types', units: 'Units', cookingMethods: 'Cooking Method', storageConditions: 'Storage Condition', evaluationCriteria: 'Evaluation Criteria' };
+const META_LIST_LABELS = { customers: 'Companies', salesReps: 'Contacts', destinationCountries: 'Countries', productTypes: 'Product Types', units: 'Units', cookingMethods: 'Cooking Instructions', storageConditions: 'Storage Conditions', evaluationCriteria: 'Sensory Attributes' };
 // Seeded into metaLists.units the first time it's ever missing from the
 // saved doc (see attachMetaListsListener) — the exact same values every
 // Portion Weight/Packing/MOQ/Flavor-per unit dropdown used to be hardcoded

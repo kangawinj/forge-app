@@ -44,14 +44,14 @@ function activityText(item){
 // -- `columns` always ends with Added/Edited, appended automatically.
 const SHEETS = [
   {
-    title: 'Company Directory', key: 'customers',
+    title: 'Companies', key: 'customers',
     columns: [{ header: 'Name', width: 26 }, { header: 'Abbreviation', width: 14 }, { header: 'Country', width: 16 }, { header: 'Locations', width: 30 }, { header: 'Type', width: 20 }, { header: 'Main contact', width: 22 }, { header: 'Employees', width: 18 }, { header: 'Certifications', width: 24 }, { header: 'Product range', width: 36 }, { header: 'Capacity and equipment', width: 36 }, { header: 'Strengths', width: 36 }, { header: 'Challenges', width: 36 }],
     row: item => [metaItemName(item), item.abbr || '', item.country || '', (item.locations || []).map((loc, i) => { const a = (item.locationAddresses || [])[i]; return a ? `${loc} - ${a}` : loc; }).join('; '),
       (item.types || []).join(', '), (item.factory || {}).mainContact || '', (item.factory || {}).employees || '', ((item.factory || {}).certifications || []).join(', '), (item.factory || {}).productRange || '',
       (item.factory || {}).capacity || '', (item.factory || {}).strengths || '', (item.factory || {}).challenges || '']
   },
   {
-    title: 'Contact Directory', key: 'salesReps',
+    title: 'Contacts', key: 'salesReps',
     columns: [
       { header: 'Name', width: 22 }, { header: 'Title', width: 8 }, { header: 'First Name', width: 16 }, { header: 'Last Name', width: 16 }, { header: 'Nickname', width: 12 }, { header: 'Contact Type', width: 16 }, { header: 'Company', width: 20 },
       { header: 'Country', width: 16 }, { header: 'Job Title', width: 18 }, { header: 'Department', width: 16 },
@@ -60,7 +60,7 @@ const SHEETS = [
     row: item => [metaItemName(item), item.prefix || '', item.firstName || '', item.lastName || '', item.nickname || '', item.contactType || '', item.company || '', item.country || '', item.jobTitle || '', item.department || '', item.email || '', item.phone || '']
   },
   {
-    title: 'Destination Countries', key: 'destinationCountries',
+    title: 'Countries', key: 'destinationCountries',
     columns: [{ header: 'Country', width: 26 }],
     row: item => [metaItemName(item)]
   },
@@ -75,17 +75,17 @@ const SHEETS = [
     row: item => [metaItemName(item)]
   },
   {
-    title: 'Cooking Method', key: 'cookingMethods',
+    title: 'Cooking Instructions', key: 'cookingMethods',
     columns: [{ header: 'Method', width: 22 }, { header: 'Steps', width: 34 }, { header: 'Note', width: 26 }],
     row: item => [metaItemName(item), (item.steps || []).map((s,i) => `${i+1}. ${s}`).join('\n'), item.note || '']
   },
   {
-    title: 'Storage Condition', key: 'storageConditions',
+    title: 'Storage Conditions', key: 'storageConditions',
     columns: [{ header: 'Condition', width: 30 }],
     row: item => [metaItemName(item)]
   },
   {
-    title: 'Evaluation Criteria', key: 'evaluationCriteria',
+    title: 'Sensory Attributes', key: 'evaluationCriteria',
     columns: [{ header: 'Criteria', width: 22 }, { header: 'Sub-items', width: 30 }],
     row: item => [metaItemName(item), (item.subs || []).join(', ')]
   }

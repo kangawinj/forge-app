@@ -518,16 +518,16 @@ function participantsHtml(){
     return `
       <div class="memo-pgroup" data-gi="${gi}">
         <div class="memo-pgroup-head">
-          <input type="text" class="memo-pcompany" list="customerDatalist" autocomplete="off" placeholder="Company (pick from the Company Directory or type)" value="${escapeHtml(g.company)}">
+          <input type="text" class="memo-pcompany" list="customerDatalist" autocomplete="off" placeholder="Company (pick from Companies or type)" value="${escapeHtml(g.company)}">
           <button type="button" class="btn btn-sm" data-role="memo-gdel" title="Remove this company and its people">Remove</button>
         </div>
-        ${g.company && !contacts.length ? '<div class="memo-file-meta">No people of this company in the Contact Directory yet -- type them below</div>' : ''}
+        ${g.company && !contacts.length ? '<div class="memo-file-meta">No people of this company in Contacts yet -- type them below</div>' : ''}
         <datalist id="memoContacts-${gi}">${contacts.map(c => `<option value="${escapeHtml(personText(c))}"></option>`).join('')}</datalist>
         <ol class="memo-people">${g.people.map((p, pi) => `
           <li data-pi="${pi}">
             <input type="text" class="memo-pname" list="memoContacts-${gi}" autocomplete="off" placeholder="${contacts.length ? 'Name -- pick from the list or type' : 'Name (e.g. Mr. …)'}" value="${escapeHtml(personText(p))}">
             ${(() => { const c = contactOfPerson(contacts, p); return c && c.position
-              ? `<input type="text" class="memo-ppos memo-ppos-linked" value="${escapeHtml(c.position)}" readonly title="Position from the Contact Directory">`
+              ? `<input type="text" class="memo-ppos memo-ppos-linked" value="${escapeHtml(c.position)}" readonly title="Position from Contacts">`
               : `<input type="text" class="memo-ppos" autocomplete="off" placeholder="Position" value="${escapeHtml(p.position)}">`; })()}
             <button type="button" class="proj-extra-thumb-x memo-pdel" data-role="memo-pdel" title="Remove">&times;</button>
           </li>`).join('')}</ol>
@@ -758,7 +758,7 @@ function renderMemoForm(loadingPhotos){
       <div style="grid-column:span 2;">
         <div class="field"><label>Address</label>
           <select class="memo-loc-select" data-role="memo-loc" style="${companyLocations(editing.companyName).length > 1 ? '' : 'display:none;'}">${locationOptionsHtml(editing.companyName, editing.companyAddress)}</select>
-          <textarea data-memo-field="companyAddress" rows="2" placeholder="Company address (filled from the Company Directory when the company has one)">${escapeHtml(editing.companyAddress || '')}</textarea>
+          <textarea data-memo-field="companyAddress" rows="2" placeholder="Company address (filled from Companies when the company has one)">${escapeHtml(editing.companyAddress || '')}</textarea>
         </div>
       </div>
       <div style="grid-column:span 4;" class="field"><label>Participants</label><div id="memoParticipants">${participantsHtml()}</div></div>

@@ -9,6 +9,7 @@ import { EMPTY, formatDateShort,
   moveToTrash, bangkokMonthStr, bangkokTodayStr, formatMonthYear, formatDocMonth, previousMonthStr,
   wireModalOverlayClose, appSettingsCol, canDeleteRecord, deleteNotAllowedMessage
 } from './app.js';
+import { refListHasUnsavedChanges, leaveRefListEdit } from './reflists.js';
 import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
 import { addGrip, colWidth, setColWidth, clampWidth, wireTableColumns } from './col-resize.js';
@@ -1464,6 +1465,7 @@ function hasUnsavedProjectEdit(){
 let pendingGuardedNavigation = null;
 export function guardNavigation(action){
   if(memoHasUnsavedChanges()){ leaveMemoForm().then(left => { if(left) guardNavigation(action); }); return; }
+  if(refListHasUnsavedChanges()){ leaveRefListEdit().then(left => { if(left) guardNavigation(action); }); return; }
   if(!hasUnsavedProjectEdit()){ action(); return; }
   pendingGuardedNavigation = action;
   document.getElementById('unsavedChangesModalOverlay').classList.add('open');

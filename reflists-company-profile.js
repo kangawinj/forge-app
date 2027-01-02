@@ -127,7 +127,7 @@ function contactPickerHtml(value, contacts, nameOf){
         <option value="other"${other ? ' selected' : ''}>Other…</option>
       </select>
       <input type="text" aria-label="Contact name" class="rcp-in rcp-contact-name" data-rcp="mainContact" value="${escapeHtml(value)}" placeholder="Name of the contact person" autocomplete="off"${other ? '' : ' hidden'}>
-      ${contacts.length ? '' : '<div class="rcp-contact-empty">No one in Contact Directory has this company yet. Add them there to pick from this list.</div>'}
+      ${contacts.length ? '' : '<div class="rcp-contact-empty">No one in Contacts has this company yet. Add them there to pick from this list.</div>'}
       ${contacts.map(info).join('')}
     </div>`;
 }
