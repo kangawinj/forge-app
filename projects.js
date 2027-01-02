@@ -6,7 +6,7 @@ import { EMPTY, formatDateShort,
   renderBarList, openRecipeFromDashboard, metaLists, metaItemName, projectsCol, PROJECT_STAGES,
   showCloudError, trialStringListHtml, canSeeAllProjects, isCurrentUserAdmin,
   pendingSubmissionsCol, myProfile, activityEventsCol, projectMatchesName, myLinkedName, namesMatch,
-  moveToTrash, bangkokMonthStr, bangkokTodayStr, formatMonthYear, previousMonthStr,
+  moveToTrash, bangkokMonthStr, bangkokTodayStr, formatMonthYear, formatDocMonth, previousMonthStr,
   wireModalOverlayClose, appSettingsCol, canDeleteRecord, deleteNotAllowedMessage
 } from './app.js';
 import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
@@ -2621,7 +2621,7 @@ export function renderProjectsList(){
       const withData = [...new Set(exportList.flatMap(p => (p.monthlySummaries || []).map(ms => migrateMonthlySummary(ms).month)))]
         .filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
       const months = withData.length ? monthsBackFrom(withData[0], monthsBetween(withData[withData.length - 1], withData[0]) + 1) : projMuMonths(projectsByStatusMonth);
-      const headers = [...PROJ_XL_COLS.map(c => c.label), ...months.map(m => `Summary of ${formatMonthYear(m)} (${m.slice(5, 7)})`)];
+      const headers = [...PROJ_XL_COLS.map(c => c.label), ...months.map(m => `Summary of ${formatDocMonth(m)} (${m.slice(5, 7)})`)];
       const widths = [...PROJ_XL_COLS.map(c => Math.max(6, Math.round(c.w / 7.2))), ...months.map(() => 48)];
       const groups = projectsByCategoryThenStatus(exportList).map(c => ({
         label: `${c.heading} (${c.count})`,
@@ -2642,7 +2642,7 @@ export function renderProjectsList(){
         }))
       }));
       const stamp = new Date().toISOString().slice(0, 10);
-      exportProjectsStatusTableToExcel({ title: `Projects by Status — ${formatMonthYear(projectsByStatusMonth)}`, headers, widths, groups, fileName: `Projects by Status ${stamp}` });
+      exportProjectsStatusTableToExcel({ title: `Projects by Status — ${formatDocMonth(projectsByStatusMonth)}`, headers, widths, groups, fileName: `Projects by Status ${stamp}` });
     });
   }
 

@@ -50,7 +50,7 @@ export function sideListHtml(list, { selectedId, editingId, search, waitingOnly 
   let month = null;
   return found.map(s => {
     const m = dateParts(s.presentDate);
-    const title = m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : 'No date yet';
+    const title = m ? `${m[1]} ${MONTHS[+m[2] - 1]}` : 'No date yet';
     const head = title === month ? '' : `${month === null ? '' : '</div>'}<h2>${title}</h2><div class="ssub-side-group">`;
     month = title;
     return `${head}

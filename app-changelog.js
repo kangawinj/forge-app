@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.15.0", date: "2027-01-02", note: "Home: a My Work / Team Overview switch (My Work shows the projects where you are PD or Owner, with their tasks, reminders and numbers); a Customize button to hide boxes and change their order, saved with your account; the calendar shows one window with the rest folded away; statistics and charts sit in an Analytics section that opens on request; the statistics open their lists, and \"Updated This Week\" shows every one of those items." },
   { version: "3.16.0", date: "2027-01-02", note: "Projects: the table now remembers your columns, filters and sorting with your account, and they follow you to another computer; PD, Owner and factory sales rep names no longer break in the middle of a word" },
   { version: "3.16.1", date: "2027-01-02", note: "Projects on a phone: the search box in the Table view has its own line again, so there is room to type" },
   { version: "3.17.0", date: "2027-01-02", note: "Projects: a project's page now shows its development stage (Request to Launch, press a step to set it), the next action, target date and people in charge at the top, with Folder, Print, Copy link and Delete under More. In the Table view, drag a column's edge to resize it and choose Comfortable or Compact rows." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.18.0", date: "2027-01-02", note: "One page layout: list pages are full white pages with the same side margins, page titles are the same size and start at the same spot, and search boxes and toolbar buttons are one height. Memo row buttons sit on one line, and on phones the New/Add button is at the top right beside the page title." },
   { version: "3.18.1", date: "2027-01-02", note: "Projects list view: the Monthly updates and Export buttons are now the same height as the other toolbar controls." },
   { version: "3.19.0", date: "2027-01-02", note: "Dates now read year first (2027 Jan 2). Recipes lists the ten recipes edited last. Home: Incomplete data and Recent Activity sit under Sample follow-up. One look for what is selected, one mark for empty values, + Add and + Add country where something is missing, the same words on New and Export Excel buttons, and page titles that match the menu. Excel, Word and printed customer documents are unchanged." },
+  { version: "3.19.1", date: "2027-01-02", note: "Month headings read year first too (2027 January). The Excel export keeps its month names as before." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

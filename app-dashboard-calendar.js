@@ -77,7 +77,7 @@ function calHeaderLabel(viewDate, mode){
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
     return `${formatYmd(start)} – ${start.getMonth() === end.getMonth() ? end.getDate() : formatYmd(end)}`;
   }
-  return viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return `${viewDate.getFullYear()} ${viewDate.toLocaleDateString('en-US', { month: 'long' })}`;
 }
 // Shared by Month/Week views -- one day's worth of event chips, each
 // opening the project's Activities Updates on click, with a hover

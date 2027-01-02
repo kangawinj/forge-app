@@ -1439,7 +1439,12 @@ export function formatMonthYear(monthStr){
   if(!monthStr) return '-';
   const [y, m] = monthStr.split('-').map(Number);
   if(!y || !m) return monthStr;
-  return new Date(Date.UTC(y, m - 1, 1, 12)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `${y} ${new Date(Date.UTC(y, m - 1, 1, 12)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}`;
+}
+// "January 2027", the form the Excel export keeps
+export function formatDocMonth(monthStr){
+  const [y, name] = formatMonthYear(monthStr).split(' ');
+  return name ? `${name} ${y}` : y;
 }
 // "2026-09" -> "2026-08", "2027-01" -> "2026-12" -- plain string month
 // arithmetic (no Date object involved) so it can never be thrown off by
