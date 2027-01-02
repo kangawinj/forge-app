@@ -15,6 +15,7 @@ import {
 import { paperZoom } from './paper-zoom.js';
 import { buildMemoDocx, memoFileName, memoDateText, memoPreviewHtml, paginateMemoPreview, readMemoDocx } from './memos-docx.js';
 import { askConfirm, askText, tell } from './dialogs.js';
+import { wireMoreMenu } from './sampleSubmissions-read.js';
 
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
@@ -215,7 +216,7 @@ async function syncFromWord(m, file){
   }
 }
 async function markWordEdits(card){
-  for(const tr of card.querySelectorAll('tr[data-memo-id]')){
+  for(const tr of card.querySelectorAll('.memo-item')){
     const m = memos.find(x => x.id === tr.dataset.memoId);
     const info = await wordFileInfo(m, false);
     if(!tr.isConnected) continue;
@@ -261,7 +262,7 @@ let rechecking = false;
 async function recheckWordFiles(){
   if(rechecking || mainFeatureView !== 'memos' || editing || document.hidden) return;
   const card = document.getElementById('memoCard');
-  if(!card || !card.querySelector('tr[data-memo-id]')) return;
+  if(!card || !card.querySelector('.memo-item')) return;
   rechecking = true;
   try{ await markWordEdits(card); }finally{ rechecking = false; }
 }
@@ -360,6 +361,34 @@ async function folderLabel(){
   return h ? `Word files are saved into the folder: <b>${escapeHtml(h.name)}</b> (remembered on this computer; if the browser asks, choose <b>Allow on every visit</b>)` : 'No folder chosen yet -- the first Save asks for the Memo folder';
 }
 
+// one row per memo, under its month (year first); the list arrives newest first
+function memoListHtml(list){
+  const months = new Map();
+  for(const m of list){
+    const key = (m.date || '').slice(0, 7);
+    if(!months.has(key)) months.set(key, []);
+    months.get(key).push(m);
+  }
+  const monthDate = key => new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, 1);
+  const monthName = (key, style) => key ? monthDate(key).toLocaleDateString('en-US', { month: style }) : '';
+  return [...months].map(([key, rows]) => `
+    <h2 class="memo-month">${key ? `${key.slice(0, 4)} ${monthName(key, 'long')}` : 'No date'} <span>${rows.length}</span></h2>
+    ${rows.map(m => `
+      <div class="memo-item" data-memo-id="${escapeHtml(m.id)}">
+        <span class="memo-date" title="${escapeHtml(formatDateShort(m.date))}"><b>${key ? +m.date.slice(8, 10) : '–'}</b><span>${monthName(key, 'short')}</span></span>
+        <div class="memo-topic">
+          <a href="#" class="memo-link" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a>
+          <div class="memo-sub">${[m.companyName, m.author].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+          ${sharedWordEdit(m) ? wordEditNote(sharedWordEdit(m), false) : ''}
+        </div>
+        <div class="memo-row-actions">
+          <button class="btn btn-sm" data-role="memo-preview-row" title="See the memo as it is saved, laid out like the Word file">${icon('eye', 14)} Preview</button>
+          ${m.fileName ? `<button class="btn btn-sm" data-role="memo-word" title="Open ${escapeHtml(m.fileName)} in Word to edit it (from OneDrive)">${icon('file-text', 14)} Word</button>` : '<span class="memo-btn-gap" aria-hidden="true"></span>'}
+          <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
+        </div>
+      </div>`).join('')}`).join('');
+}
+
 function renderMemoList(){
   const card = document.getElementById('memoCard');
   if(!card) return;
@@ -369,10 +398,16 @@ function renderMemoList(){
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   card.innerHTML = `
     <div class="memo-toolbar page-bar">
-      <h1 class="page-title">Memo</h1>
+      <h1 class="page-title">Memo${memosLoaded ? `<span class="memo-count">${list.length}</span>` : ''}</h1>
       <input type="search" class="memo-search" id="memoSearch" aria-label="Search memos" placeholder="Search memos (topic, company, participants, detail…)" value="${escapeHtml(memoSearch)}" autocomplete="off">
-      <button type="button" class="btn btn-sm memo-tool-btn" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
-      <button type="button" class="btn btn-sm memo-tool-btn${folderPanelOpen ? ' active' : ''}" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 14)} Folder settings</button>
+      <button type="button" class="btn btn-sm memo-tool-btn memo-tool-open" data-role="memo-web-open" title="Open the Memo folder on OneDrive in a new tab">${icon('folder', 14)} Open folder</button>
+      <div class="ssub-more">
+        <button type="button" class="btn" data-role="more" aria-label="More" aria-haspopup="menu" aria-expanded="false" title="More">${icon('ellipsis', 18)}</button>
+        <div class="ssub-more-menu" role="menu" hidden>
+          <button type="button" role="menuitem" class="memo-menu-open" data-role="memo-web-open">${icon('folder', 15)} Open folder</button>
+          <button type="button" role="menuitem" data-role="memo-folder-settings" title="Where the Word files are saved, and the folder's link on OneDrive">${icon('sliders-horizontal', 15)} ${folderPanelOpen ? 'Hide folder settings' : 'Folder settings'}</button>
+        </div>
+      </div>
       <button class="btn btn-primary btn-sm page-new" data-role="memo-new">${icon('plus', 14)} <span class="page-new-long">New Memo</span><span class="page-new-short">New</span></button>
     </div>
     <div id="memoSyncNote"></div>
@@ -385,25 +420,7 @@ function renderMemoList(){
         <button type="button" class="btn btn-sm" data-role="memo-folder">Change</button>
       </div>
     </div>` : ''}
-    ${!memosLoaded ? '<div class="overview-empty">Loading memos…</div>' : (list.length ? `
-      <div style="overflow-x:auto;">
-        <table class="compare-table memo-table">
-          <colgroup><col style="width:105px;"><col><col style="width:16%;"><col style="width:90px;"><col style="width:254px;"></colgroup>
-          <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th></th></tr></thead>
-          <tbody>${list.map(m => `
-            <tr data-memo-id="${escapeHtml(m.id)}">
-              <td style="white-space:nowrap;">${escapeHtml(formatDateShort(m.date))}</td>
-              <td class="memo-topic"><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a>${sharedWordEdit(m) ? wordEditNote(sharedWordEdit(m), false) : ''}</td>
-              <td>${escapeHtml(m.companyName || '')}</td>
-              <td>${escapeHtml(m.author || '')}</td>
-              <td class="memo-row-actions">
-                <button class="btn btn-sm" data-role="memo-preview-row" title="See the memo as it is saved, laid out like the Word file">${icon('eye', 14)} Preview</button>
-                ${m.fileName ? `<button class="btn btn-sm" data-role="memo-word" title="Open ${escapeHtml(m.fileName)} in Word to edit it (from OneDrive)">${icon('file-text', 14)} Word</button>` : '<span class="memo-btn-gap" aria-hidden="true"></span>'}
-                <button class="btn btn-sm" data-role="memo-open">${icon('pencil', 14)} Edit</button>
-              </td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>` : `<div class="overview-empty">${q ? 'No memos match the search' : 'No memos yet -- click "+ New Memo" to write the first one'}</div>`)}
+    ${!memosLoaded ? '<div class="overview-empty">Loading memos…</div>' : (list.length ? memoListHtml(list) : `<div class="overview-empty">${q ? 'No memos match the search' : 'No memos yet -- click "+ New Memo" to write the first one'}</div>`)}
   `;
   folderLabel().then(t => { const n = document.getElementById('memoFolderNote'); if(n) n.innerHTML = t; });
   memoSyncNotice();
@@ -414,7 +431,8 @@ function renderMemoList(){
     if(n) n.innerHTML = f ? `On OneDrive: <b>${escapeHtml(f.path.split('/').pop())}</b> (${escapeHtml(f.origin.replace(/^https:\/\//, ''))}) -- for Open folder and the Word buttons` : 'Not linked to OneDrive yet (Open folder and the Word buttons need it)';
   });
   card.querySelector('[data-role="memo-new"]').addEventListener('click', () => openMemoForm(null));
-  card.querySelector('[data-role="memo-web-open"]').addEventListener('click', () => openWebFolder());
+  card.querySelectorAll('[data-role="memo-web-open"]').forEach(b => b.addEventListener('click', () => openWebFolder()));
+  wireMoreMenu(card);
   card.querySelector('[data-role="memo-folder-settings"]').addEventListener('click', () => { folderPanelOpen = !folderPanelOpen; renderMemoList(); });
   card.querySelector('[data-role="memo-web-link"]')?.addEventListener('click', async e => { e.preventDefault(); if(await askWebFolder() !== null) renderMemoList(); });
   // one Change: the folder on this computer, then its OneDrive link only when none is set or it names another folder
@@ -438,7 +456,7 @@ function renderMemoList(){
       if(again){ again.focus(); const n = again.value.length; try{ again.setSelectionRange(n, n); }catch(e){ /* not a text box */ } }
     }, 200);
   });
-  card.querySelectorAll('tr[data-memo-id]').forEach(tr => {
+  card.querySelectorAll('.memo-item').forEach(tr => {
     const m = memos.find(x => x.id === tr.dataset.memoId);
     tr.querySelectorAll('[data-role="memo-open"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openMemoForm(m); }));
     tr.querySelector('[data-role="memo-word"]')?.addEventListener('click', () => openInWord(m));

@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.19.2", date: "2027-01-02", note: "Sample Evaluation: each test shows only Edit and Export Excel. Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete are hidden for now." },
   { version: "3.19.3", date: "2027-01-02", note: "Sample Evaluation: each test shows Edit, Export Excel and a \"...\" button that holds Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete." },
   { version: "3.20.0", date: "2027-01-02", note: "Reference Lists: renaming or deleting an entry now says where its name is used (projects, tests, sample submissions, recipes, products, ingredients, companies, contacts) -- those records keep the name; unsaved add or edit input asks before it is discarded, and typing is kept when a location is added. Clearer category names: Companies, Contacts, Countries, Cooking Instructions, Storage Conditions, Sensory Attributes, Trial Code Format, Allergens by Country, Priority Levels." },
   { version: "3.20.1", date: "2027-01-02", note: "Reference Lists: the \"used in\" warning also counts memos." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.22.1", date: "2027-01-02", note: "Content-Security-Policy (report-only) now allows the PDF attachment preview." },
   { version: "3.22.2", date: "2027-01-02", note: "Security: the Content-Security-Policy is now enforced -- the browser blocks code from places Forge does not use." },
   { version: "3.22.3", date: "2027-01-02", note: "Reference Lists, Contacts (screen and Excel export): sorted A-Z by real name instead of nickname." },
+  { version: "3.23.0", date: "2027-01-02", note: "Memo list redesigned: memos grouped by month as rows with a date block instead of a wide table (the Edit button no longer falls off the screen), Folder settings moved into the ... menu, and on phones Open folder is in that menu too." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

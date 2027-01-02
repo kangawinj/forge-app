@@ -3,7 +3,7 @@
 // 2. A table that still scrolls sideways says so.
 // 3. One button in the top bar takes the place of the tab bar: it shows the name of the open page and lists every page.
 const PHONE = window.matchMedia('(max-width:700px)');
-const CARD_TABLES = '.material-table, .dash-projects-table, .proj-overview-table, .ssub-sample-grid, .ssub-customs-table, .memo-table, .flavor-table-edit, .pf-composition-table, #subIngredientsTable';
+const CARD_TABLES = '.material-table, .dash-projects-table, .proj-overview-table, .ssub-sample-grid, .ssub-customs-table, .flavor-table-edit, .pf-composition-table, #subIngredientsTable';
 
 function headingText(th){
   return (th.querySelector('.proj-th-label') || th).textContent.trim();
