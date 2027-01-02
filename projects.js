@@ -343,6 +343,7 @@ async function importSubmission(){
     otherField.style.display = cert.other ? '' : 'none';
   }
   completeSubmissionImport(submissionId);
+  newProjectDirty = true;   // filled in from the submission, not saved yet
   document.getElementById('newProjectPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -711,6 +712,7 @@ let muEditModalAttachments = [];
 let projectExpandedIds = new Set();
 let editingProjectImage = ''; // staged photo as a data URL for whichever project is being edited
 let newProjectOpen = false; // whether the "+ New Project" entry panel is showing, below the button
+let newProjectDirty = false; // something was typed or picked in it since it was opened
 let newProjectImage = ''; // staged photo as a data URL for the not-yet-saved new-project draft
 // Up to 3 extra pictures per project in each of two groups -- Idea Image (the idea / reference pictures) and Product Image (the actual
 // product): file box, previews with a remove (x) each, used by both the New Project form and a project's own edit form. `state` is the
@@ -1466,7 +1468,7 @@ let activeProjScrollbarProxySync = null;
    navbar/sidebar click that can navigate away while Projects is open. */
 function hasUnsavedProjectEdit(){
   if(projectEditingId) return true;
-  if(newProjectOpen && document.getElementById('newProjName')?.value.trim()) return true;
+  if(newProjectOpen && newProjectDirty && document.getElementById('newProjName')) return true;
   return false;
 }
 let pendingGuardedNavigation = null;
@@ -1489,9 +1491,10 @@ export function initUnsavedChangesGuard(){
   // plain click() dispatch runs the exact same handler a manual click would.
   document.getElementById('btnUnsavedSave').addEventListener('click', () => {
     document.querySelector('[data-role="save-project"]')?.click();
-    document.getElementById('btnSaveNewProject')?.click();
+    if(newProjectDirty) document.getElementById('btnSaveNewProject')?.click();
     const action = pendingGuardedNavigation;
     closeUnsavedChangesModal();
+    if(newProjectOpen && newProjectDirty) return;   // the new project could not be saved (no name yet): stay on the form
     action?.();
   });
   document.getElementById('btnUnsavedDiscard').addEventListener('click', () => {
@@ -1678,8 +1681,17 @@ function renderNewProjectPanel(){
   if(!panel) return;
   if(!newProjectOpen){
     panel.innerHTML = '';
+    newProjectDirty = false;
     return;
   }
+  const boxes = 'input[id]:not([type=file]), select[id], textarea[id]';
+  const kept = panel.firstElementChild && {
+    open: [...panel.querySelectorAll('details.form-sec')].map(d => d.open),
+    values: [...panel.querySelectorAll(boxes)].map(c => [c.id, c.value]),
+    certificate: panel.querySelector('.proj-cert-wrap'),
+  };
+  if(!kept) newProjectDirty = false;
+  panel.oninput = panel.onchange = () => { newProjectDirty = true; };
   panel.innerHTML = `
     <div class="card" style="margin:0 0 16px;background:var(--bg);">
       <details class="form-sec" open><summary>Basics</summary><div class="form-sec-body">
@@ -1889,6 +1901,12 @@ function renderNewProjectPanel(){
       </div>
     </div>
   `;
+
+  if(kept){
+    panel.querySelectorAll('details.form-sec').forEach((d, i) => { d.open = !!kept.open[i]; });
+    kept.values.forEach(([id, value]) => { const c = document.getElementById(id); if(c) c.value = value; });
+    if(kept.certificate) panel.querySelector('.proj-cert-wrap')?.replaceWith(kept.certificate);
+  }
 
   const imageInput = document.getElementById('newProjImageInput');
   const imagePreview = document.getElementById('newProjImagePreview');
