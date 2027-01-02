@@ -9072,3 +9072,4 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
 }
 /* Home: "+ Update" goes straight to the Monthly Update box */
 .action-quick-btn{background:var(--primary-light);border-color:var(--primary);font-weight:600;}
+small{font-size:max(12px,.83em);}   /* the browser would go down to 10px */
