@@ -8079,10 +8079,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   #projPage .compact .proj-row > td{height:30px;padding:2px 8px;}
   #projPage .compact .proj-row .material-thumb{width:24px;height:24px;}
   #projPage .compact .proj-row > td[data-col="photo"]{width:24px;}
-  #projPage .compact .proj-row .proj-open{display:inline;}
-  #projPage .compact .proj-row .proj-row-code{display:inline;margin-left:8px;white-space:nowrap;}
-  /* one line a row: a table that gets wider than the page scrolls sideways (.too-wide) */
-  #projPage .compact .proj-row > td:not(:nth-child(3)){white-space:nowrap;}
+  /* one line a row: long names are cut with "..." (the full name shows on hover); a table still too wide scrolls sideways */
+  #projPage .compact .proj-row > td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #projPage .compact:not(.cols-set) .proj-row > td:nth-child(3){max-width:16vw;}
+  #projPage .compact:not(.cols-set) .proj-row > td:is([data-col="customerName"],[data-col="factoryName"]){max-width:9vw;}
+  #projPage .compact .proj-row .proj-open{display:inline-block;max-width:calc(100% - 46px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;}
+  #projPage .compact .proj-row .proj-row-code{display:inline;margin-left:8px;vertical-align:middle;}
   #projPage .compact .proj-row .proj-prio{width:18px;height:18px;line-height:18px;font-size:11px;}
   #projPage .compact .proj-row .icon-btn{width:26px;height:26px;min-height:0;}
 }
@@ -8091,7 +8093,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .proj-overview-table.cols-set .proj-th-label{display:inline-block;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;}
 /* people's names are never shortened with dots: a pixel or two short runs into the cell's own padding */
 .proj-overview-table.cols-set .proj-row > td:is([data-col="responsiblePerson"], [data-col="ownerSalesRep"], [data-col="factorySalesRep"]){text-overflow:clip;}
-#projPage .proj-overview-table.compact.cols-set .proj-row > td{white-space:nowrap;}
 @media screen and (max-width:1100px){ .proj-overview-table .col-grip{display:none;} }
 #projPage[data-view="list"] .proj-search-box{flex:0 1 230px;min-width:150px;}
 #projPage .proj-mu-tools .btn, #projPage .proj-mu-tools .proj-pick{height:34px;padding:0 12px;font-size:13px;white-space:nowrap;}
