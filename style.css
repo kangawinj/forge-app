@@ -8964,3 +8964,7 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
   .rcp-recent-open{min-height:44px;}
   .rcp-recent th, .rcp-recent td{padding-inline:4px;}
 }
+
+/* Sample Evaluation: a test keeps Edit (Save while editing) and Export Excel. The other actions are only hidden for now;
+   delete this rule to bring them back. */
+.trial-row-actions .btn:is([data-role="start-evaluation"],[data-role="open-trial-share"],[data-role="open-trial-summary"],[data-role="print-trial"],[data-role="delete-trial"]){display:none !important;}
