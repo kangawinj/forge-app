@@ -9,11 +9,12 @@ import {
 import { renderTrialCodeGuide, renderFoodAllergensChart, renderProjectPriorityGuide, FOOD_ALLERGEN_COLUMNS } from './reflists-charts.js';
 import { exportRefListsToExcel } from './reflists-excel.js';
 import {
-  COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyTypeChipsHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
+  COMPANY_TYPES, companyTypes, companyTypeFilterHtml, companyProfileViewHtml, companyTypesEditHtml, companyFactoryEditHtml, companyContacts,
   readCompanyProfile, companyProfileExtra, companyProfileUnchanged, startCompanyDraft, clearCompanyDraft, bindCompanyProfile, locationTypeSelectHtml, locationIsCustom, bindLocationTypes
 } from './reflists-company-profile.js';
 import { askConfirm, tell } from './dialogs.js';
 import { refListUsage } from './reflists-usage.js';
+import { contactPersonLabel } from './sampleSubmissions-data.js';
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
@@ -56,6 +57,8 @@ let refListSearch = '';
 let refListEditingNoteAdded = false;
 // the id of the entry whose edit row has been typed in; it only counts while that row is still open
 let refListDirtyId = null;
+const refListOpenIds = new Set();   // companies and contacts whose row is unfolded
+let refListAddedCountry = '';       // the country just added from a company form, to say so under the box
 let refListClearForms = () => {};   // set on mount: empties and folds the "New" forms
 
 export function refListHasUnsavedChanges(){
@@ -69,6 +72,66 @@ export function refListHasUnsavedChanges(){
 function discardRefListChanges(){
   refListEditingId = null; refListDirtyId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false;
   refListClearForms();
+}
+const TAB_GROUPS = [
+  ['Directory', ['customers', 'salesReps', 'destinationCountries']],
+  ['Form Options', ['productTypes', 'units', 'cookingMethods', 'storageConditions', 'evaluationCriteria']],
+  ['Guides', ['codeGuide', 'foodAllergens', 'projectPriority']]
+];
+const GUIDE_LABELS = { codeGuide: 'Trial Code Format', foodAllergens: 'Allergens by Country', projectPriority: 'Priority Levels' };
+const groupOf = key => TAB_GROUPS.find(g => g[1].includes(key))[0];
+function tabNavHtml(){
+  const label = key => META_LIST_LABELS[key] || GUIDE_LABELS[key];
+  const count = key => META_LIST_LABELS[key] ? ` <span class="reflist-tab-count" data-count-for="${key}"></span>` : '';
+  return `
+      <div class="reflist-groups">${TAB_GROUPS.map(([g]) => `<button type="button" class="reflist-group-btn" data-group="${g}">${g}</button>`).join('')}</div>
+      <div class="reflist-tabs">${TAB_GROUPS.flatMap(([g, keys]) => keys.map(key => `<button type="button" class="reflist-tab-btn" data-key="${key}" data-group="${g}">${label(key)}${count(key)}</button>`)).join('')}</div>
+      <select class="reflist-tab-select" id="refListTabSelect" aria-label="List">${TAB_GROUPS.map(([g, keys]) => `<optgroup label="${g}">${keys.map(key => `<option value="${key}">${label(key)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+}
+function paintTabNav(){
+  const group = groupOf(refListActiveTab);
+  document.querySelectorAll('.reflist-group-btn').forEach(b => { const on = b.dataset.group === group; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  document.querySelectorAll('.reflist-tab-btn').forEach(b => { b.hidden = b.dataset.group !== group; b.classList.toggle('active', b.dataset.key === refListActiveTab); });
+  const select = document.getElementById('refListTabSelect');
+  if(select) select.value = refListActiveTab;
+}
+function paintTabCounts(){
+  document.querySelectorAll('[data-count-for]').forEach(el => { el.textContent = (metaLists[el.dataset.countFor] || []).length; });
+  document.querySelectorAll('#refListTabSelect option').forEach(o => {
+    if(META_LIST_LABELS[o.value]) o.textContent = `${META_LIST_LABELS[o.value]} (${(metaLists[o.value] || []).length})`;
+  });
+}
+const contactFieldHtml = (label, control) => `<label class="rf-field"><span class="rf-label">${label}</span>${control}</label>`;
+// Under a company's Country box: a country that is not in Countries can be added from right here.
+function wireCountryHint(input){
+  const field = input.closest('.field');
+  let box = field.querySelector('.rf-country-hint');
+  if(!box){ box = document.createElement('div'); box.className = 'rf-country-hint'; box.setAttribute('aria-live', 'polite'); field.append(box); }
+  const names = () => metaLists.destinationCountries.map(metaItemName);
+  let shown = '';
+  const paint = typing => {
+    const value = input.value.trim(), low = value.toLowerCase();
+    const known = names().some(n => n.toLowerCase() === low);
+    const stillChoosing = typing && names().some(n => n.toLowerCase().startsWith(low));
+    let html = '';
+    if(value && known && value === refListAddedCountry) html = '<span class="rf-country-done">Added to Countries</span>';
+    else if(value && !known && !stillChoosing) html = `<span class="rf-country-missing">Not in Countries yet</span><button type="button" class="btn btn-sm" data-add-country>+ Add “${escapeHtml(value)}” to Countries</button>`;
+    if(html !== shown){ shown = html; box.innerHTML = html; }   // rewriting an unchanged button on blur would swallow the click
+  };
+  input.addEventListener('input', () => paint(true));
+  input.addEventListener('change', () => {
+    const hit = names().find(n => n.toLowerCase() === input.value.trim().toLowerCase());
+    if(hit) input.value = hit;
+    paint(false);
+  });
+  box.addEventListener('click', e => {
+    if(!e.target.closest('[data-add-country]')) return;
+    refListAddedCountry = input.value.trim();
+    addMetaListValue('destinationCountries', refListAddedCountry);
+    input.dispatchEvent(new Event('input', { bubbles: true }));   // the flag follows
+    paint(false);
+  });
+  paint(false);
 }
 // true = nothing to lose, or the user chose to discard it
 export async function leaveRefListEdit(){
@@ -93,28 +156,18 @@ export function mountRefListsView(){
   main.classList.remove('main-wide', 'trials-a4-width');
   refListEditingId = null;
   refListSearch = '';
+  refListOpenIds.clear();
+  refListAddedCountry = '';
   main.innerHTML = `
     <div class="card page-flat">
       <h1 class="page-title">Reference Lists</h1>
-      <div class="reflist-tabs">
-        <button class="reflist-tab-btn active" data-key="customers">Companies</button>
-        <button class="reflist-tab-btn" data-key="salesReps">Contacts</button>
-        <button class="reflist-tab-btn" data-key="destinationCountries">Countries</button>
-        <button class="reflist-tab-btn" data-key="productTypes">Product Types</button>
-        <button class="reflist-tab-btn" data-key="units">Units</button>
-        <button class="reflist-tab-btn" data-key="cookingMethods">Cooking Instructions</button>
-        <button class="reflist-tab-btn" data-key="storageConditions">Storage Conditions</button>
-        <button class="reflist-tab-btn" data-key="evaluationCriteria">Sensory Attributes</button>
-        <button class="reflist-tab-btn" data-key="codeGuide">Trial Code Format</button>
-        <button class="reflist-tab-btn" data-key="foodAllergens">Allergens by Country</button>
-        <button class="reflist-tab-btn" data-key="projectPriority">Priority Levels</button>
-      </div>
+      ${tabNavHtml()}
       <div id="refListExportHome" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
         <button type="button" class="btn btn-sm" id="btnExportRefListsExcel">${icon('download', 14)} Export Excel</button>
       </div>
       <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm page-new" id="btnCompanyAddOpen">${icon('plus', 14)} New</button></div>
       <div class="reflist-company-form" id="refListCompanyForm" style="display:none;">
-        <div class="rcf-head"><span class="rcf-title">New company</span><span class="rcf-sub">Only the name is required -- fill in the rest if you have it.</span></div>
+        <div class="rcf-head"><span class="rcf-title">New company</span><span class="rcf-sub">Only the name is required. Fill in the rest if you have it.</span></div>
         <div class="rcf-body">
           <div class="rcf-logo">
             <div class="rcf-logo-box" id="rcfLogoBox"><span class="rcf-logo-empty">Logo</span></div>
@@ -134,7 +187,7 @@ export function mountRefListsView(){
           <span class="rcf-types-hint">Tick Factory, then Edit the company to fill in its factory profile.</span>
         </div>
         <div class="rcf-locations">
-          <label class="rcf-loc-label">Locations (optional) -- offices, kitchens, factories</label>
+          <label class="rcf-loc-label">Locations (optional): offices, kitchens, factories</label>
           <div id="rcfLocList"></div>
           <button type="button" class="btn btn-sm add-row-btn" id="rcfAddLoc">+ Add location</button>
         </div>
@@ -164,17 +217,17 @@ export function mountRefListsView(){
           <label class="btn btn-sm">Upload photo<input type="file" accept="image/*" id="contactNewPhotoInput" hidden></label>
           <button type="button" class="btn btn-sm" id="contactNewPhotoRemove" style="display:none;">Remove photo</button>
         </div>
-        <select id="contactNewPrefix" title="Title"><option value="">Title (Mr./Ms.)</option>${CONTACT_PREFIXES.map(p => `<option value="${p}">${p}</option>`).join('')}</select>
-        <input type="text" id="contactNewFirstName" aria-label="First name" placeholder="First name">
-        <input type="text" id="contactNewLastName" aria-label="Last name" placeholder="Last name">
-        <input type="text" id="contactNewNickname" aria-label="Nickname" placeholder="Nickname (e.g. BAZZ)">
-        <input type="text" id="contactNewType" aria-label="Contact type" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)">
-        <input type="text" id="contactNewCompany" aria-label="Company or organization" list="customerDatalist" placeholder="Company / Organization">
-        <input type="text" id="contactNewCountry" aria-label="Country or location" list="destinationDatalist" placeholder="Country / Location">
-        <input type="text" id="contactNewJobTitle" aria-label="Job title or position" placeholder="Job Title / Position">
-        <input type="text" id="contactNewDepartment" aria-label="Department" placeholder="Department">
-        <input type="email" id="contactNewEmail" aria-label="Email" placeholder="Email">
-        <input type="tel" id="contactNewPhone" aria-label="Phone number" placeholder="Phone Number">
+        ${contactFieldHtml('Title', `<select id="contactNewPrefix"><option value="">Select</option>${CONTACT_PREFIXES.map(p => `<option value="${p}">${p}</option>`).join('')}</select>`)}
+        ${contactFieldHtml('First name', '<input type="text" id="contactNewFirstName">')}
+        ${contactFieldHtml('Last name', '<input type="text" id="contactNewLastName">')}
+        ${contactFieldHtml('Nickname', '<input type="text" id="contactNewNickname" placeholder="e.g. BAZZ">')}
+        ${contactFieldHtml('Contact type', '<input type="text" id="contactNewType" list="contactTypeDatalist" placeholder="e.g. Internal, Customer">')}
+        ${contactFieldHtml('Company', '<input type="text" id="contactNewCompany" list="customerDatalist">')}
+        ${contactFieldHtml('Country', '<input type="text" id="contactNewCountry" list="destinationDatalist">')}
+        ${contactFieldHtml('Job title', '<input type="text" id="contactNewJobTitle">')}
+        ${contactFieldHtml('Department', '<input type="text" id="contactNewDepartment">')}
+        ${contactFieldHtml('Email', '<input type="email" id="contactNewEmail">')}
+        ${contactFieldHtml('Phone', '<input type="tel" id="contactNewPhone">')}
         <div class="contact-add-actions">
           <button type="button" class="btn btn-primary btn-sm" id="contactNewSave">Save</button>
           <button type="button" class="btn btn-sm" id="contactNewCancel">Cancel</button>
@@ -230,24 +283,26 @@ export function mountRefListsView(){
     else if(refListActiveTab === 'evaluationCriteria') newInput.placeholder = 'e.g. Appearance, Texture, Sweetness…';
     else newInput.placeholder = isDestinationsTab ? 'Search world countries…' : 'Add a new entry…';
   };
-  document.querySelectorAll('.reflist-tab-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.key === refListActiveTab);
-    if(btn.dataset.key === refListActiveTab) showRefListTab(btn);
-    btn.addEventListener('click', async () => {
-      if(!await leaveRefListEdit()) return;
-      document.querySelectorAll('.reflist-tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      showRefListTab(btn);
-      refListActiveTab = btn.dataset.key;
-      refListEditingId = null;
+  const goToTab = async key => {
+    if(key !== refListActiveTab && await leaveRefListEdit()){
+      refListActiveTab = key;
       contactAddOpen = false;
       companyAddOpen = false;
       refListSearch = '';
       document.getElementById('refListSearchInput').value = '';
       updateAddRowFields();
       renderRefListItems();
-    });
-  });
+      paintTabNav();
+      showRefListTab(document.querySelector(`.reflist-tab-btn[data-key="${key}"]`));
+    }else paintTabNav();   // kept editing: the phone list goes back to where it was
+  };
+  document.querySelectorAll('.reflist-tab-btn').forEach(btn => btn.addEventListener('click', () => goToTab(btn.dataset.key)));
+  document.querySelectorAll('.reflist-group-btn').forEach(btn => btn.addEventListener('click', () => {
+    if(btn.dataset.group !== groupOf(refListActiveTab)) goToTab(TAB_GROUPS.find(g => g[0] === btn.dataset.group)[1][0]);
+  }));
+  document.getElementById('refListTabSelect').addEventListener('change', e => goToTab(e.target.value));
+  paintTabNav();
+  showRefListTab(document.querySelector(`.reflist-tab-btn[data-key="${refListActiveTab}"]`));
   updateAddRowFields();
   document.getElementById('refListSearchInput').addEventListener('input', e => {
     refListSearch = e.target.value;
@@ -311,7 +366,7 @@ export function mountRefListsView(){
     }else if(refListActiveTab === 'customers'){
       const country = countryInput.value.trim();
       if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
-        tell(`"${country}" is not in Countries yet. Please add it there first, then pick it here.`);
+        tell(`"${country}" is not in Countries yet. Press "+ Add" under the Country box, or pick one from the list.`);
         return;
       }
       const abbr = document.getElementById('refListNewAbbrInput').value.trim();
@@ -333,7 +388,7 @@ export function mountRefListsView(){
       const full = [document.getElementById('contactNewFirstName').value.trim(), document.getElementById('contactNewLastName').value.trim()].filter(Boolean).join(' ');
       input.value = nick || full;
       if(!input.value){ tell('Please fill in at least the Nickname or the First name.'); return; }
-      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ tell(`"${input.value}" is already in Contacts -- use a different Nickname.`); return; }
+      if(metaLists.salesReps.some(c => metaItemName(c).toLowerCase() === input.value.toLowerCase())){ tell(`"${input.value}" is already in Contacts. Use a different Nickname.`); return; }
       extra = {
         prefix: document.getElementById('contactNewPrefix').value,
         firstName: document.getElementById('contactNewFirstName').value.trim(),
@@ -412,6 +467,8 @@ export function mountRefListsView(){
   const rcfReset = () => {
     ['rcfName', 'rcfAbbr', 'rcfCountry'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('rcfFlag').innerHTML = '';
+    refListAddedCountry = '';
+    document.getElementById('rcfCountry').dispatchEvent(new Event('input'));
     document.getElementById('rcfLocList').innerHTML = '';
     document.querySelectorAll('.rcf-type-cb').forEach(cb => { cb.checked = false; });
     rcfSetLogo('');
@@ -422,6 +479,7 @@ export function mountRefListsView(){
     setNewContactPhoto('');
   };
   bindLocationTypes(document.getElementById('rcfLocList'));
+  wireCountryHint(document.getElementById('rcfCountry'));
   document.getElementById('rcfAddLoc').addEventListener('click', () => {
     const row = rcfLocRow();
     document.getElementById('rcfLocList').appendChild(row);
@@ -453,7 +511,7 @@ export function mountRefListsView(){
     if(metaLists.customers.some(c => metaItemName(c) === name)){ tell(`"${name}" is already in Companies.`); return; }
     const country = document.getElementById('rcfCountry').value.trim();
     if(country && !metaLists.destinationCountries.some(item => metaItemName(item) === country)){
-      tell(`"${country}" is not in Countries yet. Please add it there first, then pick it here.`);
+      tell(`"${country}" is not in Countries yet. Press "+ Add" under the Country box, or pick one from the list.`);
       return;
     }
     const abbr = document.getElementById('rcfAbbr').value.trim();
@@ -535,6 +593,58 @@ export function mountRefListsView(){
 
   renderRefListItems();
   playContentTransition(main);
+}
+
+// A company or a contact while only being read: two lines, the whole row unfolds the rest.
+function compactRowHtml(item, isContacts, activity){
+  const open = refListOpenIds.has(item.id);
+  const detail = (label, html) => html ? `<div class="rcp-row"><span class="rcp-k">${label}</span><span class="rcp-v">${html}</span></div>` : '';
+  const name = metaItemName(item);
+  let lead, title, sub, details;
+  if(isContacts){
+    const has = s => String(s || '').trim();
+    const full = [item.firstName, item.lastName].some(has) ? [item.prefix, item.firstName, item.lastName].filter(has).join(' ') : '';
+    const nick = has(item.nickname) || name;
+    lead = contactAvatarHtml(item);
+    title = `<span class="reflist-row-name">${escapeHtml(full || nick)}</span>${full ? `<span class="contact-card-nick">${escapeHtml(nick)}</span>` : ''}${item.contactType ? `<span class="contact-card-type">${escapeHtml(item.contactType)}</span>` : ''}`;
+    sub = [item.jobTitle, item.company].filter(Boolean).map(escapeHtml).join(' · ')
+      || ([full, item.department, item.email, item.phone, item.country].some(Boolean) ? '' : 'No details yet');
+    details = detail('Department', escapeHtml(item.department || ''))
+      + detail('Email', item.email ? `<a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a>` : '')
+      + detail('Phone', escapeHtml(item.phone || ''))
+      + detail('Country', escapeHtml(item.country || ''));
+  }else{
+    const abbr = (item.abbr || '').trim();
+    const country = (item.country || '').trim();
+    lead = item.image ? `<span class="reflist-company-logo"><img src="${escapeHtml(item.image)}" alt=""></span>`
+      : `<span class="reflist-row-initials" aria-hidden="true">${escapeHtml(name.split(/\s+/).map(w => w.charAt(0)).join('').slice(0, 2).toUpperCase())}</span>`;
+    title = `<span class="reflist-row-name">${escapeHtml(name)}${abbr ? ` (${escapeHtml(abbr)})` : ''}</span>`;
+    sub = [country ? `${countryFlagBadgeHtml(country)} ${escapeHtml(country)}` : '<span class="reflist-row-missing">No country</span>', escapeHtml(companyTypes(item).join(', '))].filter(Boolean).join(' · ');
+    const locations = (item.locations || []).map((loc, i) => {
+      const address = (item.locationAddresses || [])[i] || '';
+      return `<div class="reflist-location-item"><span class="reflist-location-chip">${escapeHtml(loc)}</span>${address ? `<span class="reflist-location-address">${escapeHtml(address)}</span>` : ''}</div>`;
+    }).join('');
+    const contacts = companyContacts(item, metaLists.salesReps, metaItemName);
+    details = (locations ? `<div class="reflist-company-locations rcp-locs">${locations}</div>` : '')
+      + companyProfileViewHtml(item, contacts, metaItemName)
+      + detail('Contacts', contacts.map(c => escapeHtml(contactPersonLabel(c))).join(', '));
+  }
+  return `
+    <div class="reflist-item reflist-row${open ? ' open' : ''}" data-id="${escapeHtml(item.id)}">
+      <button type="button" class="reflist-row-head" data-role="toggle" aria-expanded="${open}">
+        ${lead}
+        <span class="reflist-row-text"><span class="reflist-row-title">${title}</span>${sub ? `<span class="reflist-row-sub">${sub}</span>` : ''}</span>
+        ${icon('chevron-down')}
+      </button>
+      <div class="reflist-row-body"${open ? '' : ' hidden'}>
+        ${details}
+        <div class="reflist-row-foot">
+          <div class="reflist-item-meta">${activity.join('<br>')}</div>
+          ${!isContacts && !(item.country || '').trim() ? '<button type="button" class="project-add reflist-add-country" data-role="edit" data-focus="country">+ Add country</button>' : ''}
+          <button type="button" class="btn btn-sm" data-role="edit">${icon('pencil', 14)} Edit</button>
+        </div>
+      </div>
+    </div>`;
 }
 
 // The Contact Directory's fields beyond Full Name (which just reuses the
@@ -632,6 +742,7 @@ function squarePhotoFile(file, size){
 export function renderRefListItems(){
   const container = document.getElementById('refListItems');
   if(!container) return;
+  paintTabCounts();
   container.classList.toggle('reflist-cols', refListActiveTab === 'customers');   // two a line on a wide screen
   if(refListActiveTab === 'codeGuide'){
     renderTrialCodeGuide(container);
@@ -678,7 +789,7 @@ export function renderRefListItems(){
   const shown = isCustomers && companyTypeFilter !== 'all' ? items.filter(i => i.id === refListEditingId || companyTypes(i).includes(companyTypeFilter)) : items;
   const wireTypeChips = () => container.querySelectorAll('[data-rcp-filter]').forEach(b => b.addEventListener('click', () => { companyTypeFilter = b.dataset.rcpFilter; renderRefListItems(); }));
   if(shown.length === 0){
-    container.innerHTML = typeChips + `<div class="overview-empty">No ${escapeHtml(companyTypeFilter)} companies${searchText ? ' match the search' : ' yet -- tick the type when you add or edit a company'}</div>`;
+    container.innerHTML = typeChips + `<div class="overview-empty">No ${escapeHtml(companyTypeFilter)} companies${searchText ? ' match the search' : ' yet. Tick the type when you add or edit a company'}</div>`;
     wireTypeChips();
     return;
   }
@@ -690,19 +801,6 @@ export function renderRefListItems(){
     const activity = [];
     if(item.createdBy) activity.push(`Added by ${escapeHtml(item.createdBy)}${item.createdAt ? ' · ' + escapeHtml(formatActivityDateTime(item.createdAt)) : ''}`);
     if(item.updatedBy && item.updatedAt !== item.createdAt) activity.push(`Edited by ${escapeHtml(item.updatedBy)}${item.updatedAt ? ' · ' + escapeHtml(formatActivityDateTime(item.updatedAt)) : ''}`);
-    // Compact summary line: Position — Company — Contact Type — Email/Phone
-    // (email preferred, phone as a fallback) — Country and Department are
-    // still there, just not worth cluttering this one-line summary with;
-    // both are editable in the full grid below once you click Edit.
-    const contactFull = [item.firstName, item.lastName].filter(s => String(s || '').trim()).length ? [item.prefix, item.firstName, item.lastName].filter(s => String(s || '').trim()).join(' ') : '';
-    const contactNick = String(item.nickname || '').trim() || metaItemName(item);
-    const contactSummaryHtml = isContacts && !isEditing ? `
-      <div class="contact-card">${contactAvatarHtml(item)}<div class="contact-card-body">
-        <div class="contact-card-title"><span class="contact-card-name">${escapeHtml(contactFull || contactNick)}</span>${contactFull ? `<span class="contact-card-nick">${escapeHtml(contactNick)}</span>` : ''}${item.contactType ? `<span class="contact-card-type">${escapeHtml(item.contactType)}</span>` : ''}</div>
-        ${[item.jobTitle, item.department, item.company].some(Boolean) ? `<div class="contact-card-line">${[item.jobTitle, item.department].filter(Boolean).map(escapeHtml).join(' · ')}${(item.jobTitle || item.department) && item.company ? ' &nbsp;—&nbsp; ' : ''}${item.company ? `<b>${escapeHtml(item.company)}</b>` : ''}</div>` : ''}
-        ${[item.email, item.phone, item.country].some(Boolean) ? `<div class="contact-card-line contact-card-dim">${[item.email ? `<a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a>` : '', item.phone ? escapeHtml(item.phone) : '', item.country ? escapeHtml(item.country) : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>` : ''}
-        ${!contactFull && ![item.jobTitle, item.department, item.company, item.email, item.phone].some(Boolean) ? '<div class="reflist-contact-summary-empty contact-card-dim">No details yet — click Edit to add</div>' : ''}
-      </div></div>` : '';
     const contactEditGridHtml = isContacts && isEditing ? `
       <div class="contact-photo-edit">
         ${contactAvatarHtml(item, true)}
@@ -711,17 +809,16 @@ export function renderRefListItems(){
         <span class="contact-card-dim">The photo is saved right away</span>
       </div>
       <div class="reflist-contact-grid">
-        <select class="reflist-contact-prefix-input" title="Title"><option value="">Title (Mr./Ms.)</option>${[...CONTACT_PREFIXES, ...(item.prefix && !CONTACT_PREFIXES.includes(item.prefix) ? [item.prefix] : [])].map(p => `<option value="${escapeHtml(p)}"${item.prefix === p ? ' selected' : ''}>${escapeHtml(p)}</option>`).join('')}</select>
-        <input type="text" class="reflist-contact-firstname-input" aria-label="First name" placeholder="First name" value="${escapeHtml(item.firstName || '')}">
-        <input type="text" class="reflist-contact-lastname-input" aria-label="Last name" placeholder="Last name" value="${escapeHtml(item.lastName || '')}">
-        <input type="text" class="reflist-contact-nickname-input" aria-label="Nickname" placeholder="Nickname (e.g. BAZZ)" value="${escapeHtml(item.nickname || '')}">
-        <input type="text" class="reflist-contact-type-input" aria-label="Contact type" list="contactTypeDatalist" placeholder="Contact Type (e.g. Internal, Customer)" value="${escapeHtml(item.contactType || '')}">
-        <input type="text" class="reflist-contact-company-input" aria-label="Company or organization" list="customerDatalist" placeholder="Company / Organization" value="${escapeHtml(item.company || '')}">
-        <input type="text" class="reflist-contact-country-input" aria-label="Country or location" list="destinationDatalist" placeholder="Country / Location" value="${escapeHtml(item.country || '')}">
-        <input type="text" class="reflist-contact-jobtitle-input" aria-label="Job title or position" placeholder="Job Title / Position" value="${escapeHtml(item.jobTitle || '')}">
-        <input type="text" class="reflist-contact-department-input" aria-label="Department" placeholder="Department" value="${escapeHtml(item.department || '')}">
-        <input type="email" class="reflist-contact-email-input" aria-label="Email" placeholder="Email" value="${escapeHtml(item.email || '')}">
-        <input type="tel" class="reflist-contact-phone-input" aria-label="Phone number" placeholder="Phone Number" value="${escapeHtml(item.phone || '')}">
+        ${contactFieldHtml('Title', `<select class="reflist-contact-prefix-input"><option value="">Select</option>${[...CONTACT_PREFIXES, ...(item.prefix && !CONTACT_PREFIXES.includes(item.prefix) ? [item.prefix] : [])].map(p => `<option value="${escapeHtml(p)}"${item.prefix === p ? ' selected' : ''}>${escapeHtml(p)}</option>`).join('')}</select>`)}
+        ${[['firstname', 'First name', 'firstName'], ['lastname', 'Last name', 'lastName'], ['nickname', 'Nickname', 'nickname', 'text', 'e.g. BAZZ'], ['type', 'Contact type', 'contactType', 'text', 'e.g. Internal, Customer', 'contactTypeDatalist'],
+          ['company', 'Company', 'company', 'text', '', 'customerDatalist'], ['country', 'Country', 'country', 'text', '', 'destinationDatalist'], ['jobtitle', 'Job title', 'jobTitle'], ['department', 'Department', 'department'], ['email', 'Email', 'email', 'email'], ['phone', 'Phone', 'phone', 'tel']]
+          .map(([cls, label, key, type = 'text', hint = '', list = '']) => contactFieldHtml(label, `<input type="${type}" class="reflist-contact-${cls}-input"${list ? ` list="${list}"` : ''}${hint ? ` placeholder="${hint}"` : ''} value="${escapeHtml(item[key] || '')}">`)).join('')}
+        <div class="contact-add-actions contact-edit-actions">
+          <button type="button" class="btn btn-sm" data-role="duplicate">Duplicate</button>
+          <button type="button" class="btn btn-sm btn-danger contact-edit-delete" data-role="delete">Delete</button>
+          <button type="button" class="btn btn-primary btn-sm" data-role="save">Save</button>
+          <button type="button" class="btn btn-sm" data-role="cancel">Cancel</button>
+        </div>
       </div>
     ` : '';
     // Steps (Cooking Method only). While editing, an ordered add/remove-
@@ -775,20 +872,7 @@ export function renderRefListItems(){
         `
         : ((item.subs || []).length ? `<div class="reflist-company-locations">${item.subs.map(s => `<span class="reflist-location-chip">${escapeHtml(s)}</span>`).join('')}</div>` : ''))
       : '';
-    // Company Directory's optional logo — a plain preview circle when not
-    // editing, or a small upload/remove control (reading from
-    // refListEditingCustomerImage, staged the same way editingProjectImage
-    // is on the Projects side) when this row is the one being edited.
     const companyLogoImg = isEditing ? refListEditingCustomerImage : item.image;
-    const companyLogoHtml = isCustomers && !isEditing && item.image
-      ? `<span class="reflist-company-logo"><img src="${escapeHtml(item.image)}" alt=""></span>`
-      : '';
-    // Company Directory's leading column: the logo on top and the country flag below it; when only one of
-    // the two exists it sits alone, centered in the row.
-    const companyFlagHtml = isCustomers && item.country ? countryFlagBadgeHtml(item.country) : '';
-    const companyLeadingHtml = isCustomers && !isEditing && (companyLogoHtml || companyFlagHtml)
-      ? `<div class="reflist-leading">${companyLogoHtml}${companyFlagHtml}</div>`
-      : '';
     // Company Directory, editing: a labelled form in sections (logo + name/abbreviation/country, type, locations, factory profile)
     const companyEditHtml = isCustomers && isEditing ? `
       <div class="rce">
@@ -820,44 +904,15 @@ export function renderRefListItems(){
         </div>
         ${companyFactoryEditHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)}
       </div>` : '';
+    if((isCustomers || isContacts) && !isEditing) return compactRowHtml(item, isContacts, activity);
     return `
     <div class="reflist-item${isEditing ? ' reflist-item-editing' : ''}" data-id="${escapeHtml(item.id)}">
-      ${companyLeadingHtml}
       ${isDestinations ? countryFlagBadgeHtml(item.name) : ''}
       <div class="reflist-item-main">
         ${companyEditHtml}
         ${companyEditHtml ? '' : `
-        ${isCustomers && isEditing ? '<div class="rcp-name-row">' : ''}
-        <input type="text" aria-label="Name" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly tabindex="-1"'}${isContacts ? ' style="display:none;"' : ''}>
-        ${isCustomers && isEditing ? `<input type="text" aria-label="Abbreviation" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
-        ${isCustomers && isEditing ? '</div>' : ''}
-        ${isCustomers && !isEditing && !(item.country || '').trim() ? `<button type="button" class="project-add reflist-add-country" data-role="edit" data-focus="country">+ Add country</button>` : isCustomers ? `<input type="text" aria-label="Country of ${escapeHtml(item.name)}" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly tabindex="-1"'}>` : ''}
-        ${isCustomers && isEditing ? `
-          <div class="reflist-locations-edit">
-            <label class="reflist-locations-label">Locations (optional)</label>
-            ${refListEditingLocations.map((name, idx) => `
-              <div class="reflist-location-edit-row">
-                <span class="trial-string-list-num">${idx + 1}.</span>
-                <div class="reflist-location-fields">
-                  <input type="text" class="reflist-location-input" aria-label="Location name" value="${escapeHtml(name)}" placeholder="e.g. Office, Kitchen, Factory 1">
-                  <textarea class="reflist-location-address-input" aria-label="Location address" rows="2" placeholder="Address of this location (optional)">${escapeHtml(refListEditingLocationAddrs[idx] || '')}</textarea>
-                </div>
-                <button type="button" class="icon-btn" data-role="remove-company-location" data-idx="${idx}" title="Remove">${icon('x')}</button>
-              </div>`).join('')}
-            <button type="button" class="btn btn-sm add-row-btn" data-role="add-company-location">+ Add</button>
-          </div>
-        ` : ''}
-        ${isCustomers && !isEditing && (item.locations || []).length ? `
-          <div class="reflist-company-locations rcp-locs">
-            ${item.locations.map((loc, i) => {
-              const addr = (item.locationAddresses || [])[i] || '';
-              return `<div class="reflist-location-item"><span class="reflist-location-chip">${escapeHtml(loc)}</span>${addr ? `<span class="reflist-location-address">${escapeHtml(addr)}</span>` : ''}</div>`;
-            }).join('')}
-          </div>
-        ` : ''}
-        ${isCustomers ? (isEditing ? companyProfileEditHtml(item) : companyTypeChipsHtml(item) + companyProfileViewHtml(item, companyContacts(item, metaLists.salesReps, metaItemName), metaItemName)) : ''}
+        <input type="text" aria-label="Name" class="reflist-item-name-input" value="${escapeHtml(item.name)}" ${isEditing ? '' : 'readonly tabindex="-1"'}${isContacts ? ' style="display:none;"' : ''}>
         `}
-        ${contactSummaryHtml}
         ${contactEditGridHtml}
         ${cookingStepsHtml}
         ${cookingNoteHtml}
@@ -866,7 +921,7 @@ export function renderRefListItems(){
       </div>
       ${isProductTypes ? `<span class="reflist-code-badge" data-code-badge>${escapeHtml(item.code || productTypeCode(item.name))}</span>` : ''}
       ${companyEditHtml ? '<div class="rce-actions">' : ''}
-      ${isEditing
+      ${isEditing && isContacts ? '' : isEditing
         ? `<button class="icon-btn" title="Save" data-role="save">${icon('save')}</button><button class="icon-btn" title="Cancel" data-role="cancel">${icon('undo-2')}</button><button class="icon-btn" title="Duplicate" data-role="duplicate">${icon('copy')}</button><button class="icon-btn" title="Delete" data-role="delete">${icon('x')}</button>`
         : `<button class="icon-btn" title="Edit" data-role="edit">${icon('pencil')}</button>`}
       ${companyEditHtml ? '</div>' : ''}
@@ -874,6 +929,14 @@ export function renderRefListItems(){
   `;
   }).join('');
   wireTypeChips();
+  container.querySelectorAll('[data-role="toggle"]').forEach(btn => btn.addEventListener('click', () => {
+    const row = btn.closest('.reflist-item');
+    const open = !row.classList.contains('open');
+    row.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    row.querySelector('.reflist-row-body').hidden = !open;
+    if(open) refListOpenIds.add(row.dataset.id); else refListOpenIds.delete(row.dataset.id);
+  }));
   if(isCustomers){ bindCompanyProfile(container); bindLocationTypes(container); }
   if(isCustomers && container.querySelector('.contact-avatar[data-cid]')){   // the Main Contact's photo, in the company edit form
     watchContactPhotos();
@@ -891,7 +954,8 @@ export function renderRefListItems(){
   // Click a company's logo to see it large (click anywhere or press Esc to close)
   container.querySelectorAll('.reflist-company-logo img, .reflist-company-logo-edit-preview').forEach(img => {
     img.style.cursor = 'zoom-in';
-    img.addEventListener('click', () => {
+    img.addEventListener('click', e => {
+      e.stopPropagation();
       const id = img.closest('.reflist-item')?.dataset.id;
       const company = metaLists.customers.find(c => c.id === id);
       openLogoLightbox(img.src, company ? metaItemName(company) : '');
@@ -927,9 +991,10 @@ export function renderRefListItems(){
     watchContactPhotos();
     container.querySelectorAll('.contact-avatar[data-cid]').forEach(el => {
       paintContactAvatar(el);
-      el.addEventListener('click', () => {
+      el.addEventListener('click', e => {
         const src = contactPhotos.get(el.dataset.cid);
         const c = metaLists.salesReps.find(x => x.id === el.dataset.cid);
+        if(src) e.stopPropagation();
         if(src) openLogoLightbox(src, c ? metaItemName(c) : '');
       });
     });
@@ -965,12 +1030,15 @@ export function renderRefListItems(){
     const input = container.querySelector(`.reflist-item[data-id="${CSS.escape(refListEditingId)}"] ${selector}`);
     if(input && value !== undefined) input.value = value;
   });
+  container.querySelectorAll('.rce .reflist-item-country-input').forEach(wireCountryHint);
   container.querySelectorAll('[data-role="edit"]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const focusCountry = btn.dataset.focus === 'country';
       const nextId = btn.closest('.reflist-item').dataset.id;
       if(!await leaveRefListEdit()) return;
       refListEditingId = nextId;
+      refListOpenIds.add(nextId);   // still unfolded after Save or Cancel
+      refListAddedCountry = '';
       if(focusCountry) setTimeout(() => document.querySelector('.rce .reflist-item-country-input')?.focus(), 0);
       const editingItem = metaLists[refListActiveTab].find(x => x.id === refListEditingId);
       refListEditingCustomerImage = editingItem ? (editingItem.image || '') : '';
@@ -1036,7 +1104,7 @@ export function renderRefListItems(){
       ? [...row.querySelectorAll('.reflist-criteria-sub-input')].map(el => el.value.trim()).filter(Boolean)
       : undefined;
     if(isCustomers && newCountry && !metaLists.destinationCountries.some(x => metaItemName(x) === newCountry)){
-      tell(`"${newCountry}" is not in Countries yet. Please add it there first, then pick it here.`);
+      tell(`"${newCountry}" is not in Countries yet. Press "+ Add" under the Country box, or pick one from the list.`);
       return; // stay in edit mode so the country can be fixed
     }
     if(isCustomers && [...row.querySelectorAll('.reflist-location-edit-row')].some(r =>

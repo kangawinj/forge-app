@@ -44,10 +44,6 @@ export function companyTypeFilterHtml(items, active){
 /* ---------- reading (not editing) ---------- */
 // one "label: value" line of the company card (value is already safe HTML)
 const cardRow = (label, value) => `<div class="rcp-row"><span class="rcp-k">${label}</span><span class="rcp-v">${value}</span></div>`;
-export function companyTypeChipsHtml(item){
-  const t = companyTypes(item);
-  return t.length ? cardRow('Type', escapeHtml(t.join(', '))) : '';
-}
 
 // contacts: the Contact Directory entries whose Company is this company
 export function companyContacts(item, contactList, nameOf){
@@ -87,7 +83,7 @@ function certPickerHtml(list){
   return `
     <div class="field rcp-cert-field"><label>Certifications</label>
       <details class="rcp-cert-dd">
-        <summary><span class="rcp-cert-picked">${escapeHtml(list.join(', ') || '- Select -')}</span></summary>
+        <summary><span class="rcp-cert-picked">${escapeHtml(list.join(', ') || 'Select')}</span></summary>
         <div class="rcp-cert-menu">
           <div class="rcp-cert-opts">${COMMON_CERTIFICATIONS.map(k => `<label class="rcp-cert-opt"><input type="checkbox" class="rcp-cert-cb" value="${escapeHtml(k)}" ${list.some(c => sameText(k, c)) ? 'checked' : ''}> ${escapeHtml(k)}</label>`).join('')}</div>
           <input type="text" aria-label="Other certifications" class="rcp-cert-other" value="${escapeHtml(list.filter(c => !known(c)).join(', '))}" placeholder="Other (separate with commas)">
@@ -122,7 +118,7 @@ function contactPickerHtml(value, contacts, nameOf){
   return `
     <div class="field rcp-wide rcp-contact-field"><label>Main Contact</label>
       <select class="rcp-contact-select" aria-label="Main Contact">
-        <option value="">- Select -</option>
+        <option value="">Select</option>
         ${contacts.map((c, i) => `<option value="${i}"${i === picked ? ' selected' : ''}>${escapeHtml(contactLabel(c, nameOf))}</option>`).join('')}
         <option value="other"${other ? ' selected' : ''}>Other…</option>
       </select>
@@ -149,7 +145,7 @@ function bindCertPicker(field){
   const sync = () => {
     out.value = [...[...field.querySelectorAll('.rcp-cert-cb:checked')].map(c => c.value),
       ...field.querySelector('.rcp-cert-other').value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)].join(', ');
-    field.querySelector('.rcp-cert-picked').textContent = out.value || '- Select -';
+    field.querySelector('.rcp-cert-picked').textContent = out.value || 'Select';
     out.dispatchEvent(new Event('input', { bubbles: true }));
   };
   field.querySelectorAll('.rcp-cert-cb').forEach(c => c.addEventListener('change', sync));
@@ -246,7 +242,7 @@ export const locationIsCustom = value => !!String(value || '').trim() && !locati
 export const locationTypeSelectHtml = value => {
   const picked = locationType(value) || (locationIsCustom(value) ? 'other' : '');
   const option = (v, label) => `<option value="${v}"${v === picked ? ' selected' : ''}>${label}</option>`;
-  return `<select class="loc-type" aria-label="Location type">${option('', '- Select type -')}${LOCATION_TYPES.map(t => option(t, t)).join('')}${option('other', 'Other…')}</select>`;
+  return `<select class="loc-type" aria-label="Location type">${option('', 'Select type')}${LOCATION_TYPES.map(t => option(t, t)).join('')}${option('other', 'Other…')}</select>`;
 };
 // bound once on a list that stays put while its rows are redrawn or added
 export function bindLocationTypes(root){

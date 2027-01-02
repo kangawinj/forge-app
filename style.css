@@ -8977,3 +8977,65 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
 .trial-more-menu .trial-share-pending-badge{margin-left:auto;}
 .trial-more-menu.from-left{left:0;right:auto;}
 @media screen and (max-width:700px){ .trial-more > .btn{width:44px;padding:0;} .trial-more-menu button{min-height:44px;} }
+
+/* ===== Reference Lists, 3.21 ===== */
+/* three groups of lists, then the group's own tabs with how many each holds; one drop-down on a phone */
+.reflist-groups{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.reflist-group-btn{min-height:32px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--text);font:inherit;font-size:13px;cursor:pointer;}
+.reflist-group-btn.active{background:var(--primary-light);border-color:var(--primary-dark);font-weight:600;}
+.reflist-tabs{display:flex;}
+.reflist-tab-btn{flex:0 0 auto;padding:9px 12px;}
+.reflist-tab-btn[hidden]{display:none;}
+.reflist-tab-count{margin-left:2px;color:var(--text-dim);font-weight:400;}
+.reflist-tab-select{display:none;}
+/* contact form: every box keeps its name above it */
+.reflist-contact-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;}
+.rf-field{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0;}
+.rf-field .rf-label{font-size:12px;font-weight:600;color:var(--text-dim);}
+.reflist-contact-grid select{width:100%;box-sizing:border-box;}
+/* companies and contacts while read: two lines each, the row unfolds the rest */
+.reflist-item.reflist-row{display:block;padding:0;}
+.reflist-row.open{border-color:var(--primary-dark);}
+.reflist-row-head{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 14px;border:0;border-radius:var(--radius);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+.reflist-row-head:hover{background:var(--bg);}
+.reflist-row-head:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.reflist-row-head .reflist-company-logo, .reflist-row-head .contact-avatar, .reflist-row-initials{flex:none;width:36px;height:36px;font-size:12px;}
+.reflist-row-initials{display:flex;align-items:center;justify-content:center;border-radius:var(--radius);background:var(--primary-light);color:var(--primary);font-weight:700;}
+.reflist-row-text{display:flex;flex-direction:column;flex:1;min-width:0;}
+.reflist-row-title{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:13.5px;font-weight:600;}
+.reflist-row-name, .reflist-row-sub{min-width:0;overflow-wrap:anywhere;}
+.reflist-row-sub{font-size:12px;color:var(--text-dim);}
+.reflist-row-sub .reflist-flag-badge{display:inline-flex;width:14px;height:14px;margin-right:2px;vertical-align:-2px;}
+.reflist-row-missing{color:var(--accent-text);}
+.reflist-row-head > .lucide-icon{flex:none;color:var(--text-dim);}
+.reflist-row.open > .reflist-row-head > .lucide-icon{transform:rotate(180deg);}
+.reflist-row-body{padding:8px 14px 10px;border-top:1px solid var(--border);}
+.reflist-row-body[hidden]{display:none;}
+.reflist-row-body .rcp-row{margin:0;}
+.reflist-row-body .rcp-details{margin:6px 0;}
+.reflist-row-body .reflist-company-locations.rcp-locs{margin:0;padding:0;}
+.reflist-row-foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;gap:8px 12px;margin-top:8px;}
+.reflist-row-foot .reflist-item-meta{flex:1 1 220px;margin:0;padding:0;line-height:1.7;}
+#refListItems.reflist-cols{align-items:start;}
+/* a company form offers to add a country that is not in Countries */
+.rf-country-hint:not(:empty){display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:6px;font-size:12px;}
+.rf-country-hint .btn{white-space:normal;text-align:left;}
+.rf-country-missing{color:var(--accent-text);}
+.rf-country-done{color:var(--text-dim);}
+@media screen and (max-width:900px){ .reflist-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media screen and (max-width:700px){
+  .reflist-groups, .reflist-tabs{display:none;}
+  .reflist-tab-select{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-bottom:16px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--text);font:inherit;font-size:16px;}
+  .reflist-contact-grid{grid-template-columns:minmax(0,1fr);}
+  /* fingers: at least 44px to tap */
+  .rcp-filter-chip{min-height:44px;padding:0 14px;}
+  .reflist-item .icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;}
+  button.reflist-add-country, .reflist-row-foot .btn, .rf-country-hint .btn{min-height:44px;}
+  .reflist-item .phone-full-text{border:0;background:none;padding:2px 0;}
+}
+/* editing a contact: the form takes the whole card and its buttons close it */
+.reflist-item-editing:has(.reflist-contact-grid) .reflist-item-main{flex:1 1 100%;max-width:none;}
+.contact-edit-actions{flex-wrap:wrap;margin-top:4px;}
+
+.contact-edit-actions .contact-edit-delete{margin-right:auto;}
+@media screen and (max-width:700px){ .contact-edit-actions .btn{min-height:44px;} }
