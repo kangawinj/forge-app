@@ -15,6 +15,7 @@ import { recipeAllergens } from './recipes-overview.js';
 
 // The filters panel of the full-page view, the same one as Ingredients and Products. Made on first use.
 let recipeFilters = null;
+const recipeOf = r => r.seriesId || r.id;
 const makeRecipeFilters = () => recordFilters({
   noun: 'recipe',
   searchId: 'recipesListSearchInput', listId: 'recipeFilterList', barId: 'recipeFilterBar', toggleId: 'btnRecipeFilters', openKey: 'forgeRecipeFiltersOpen',
@@ -29,6 +30,7 @@ const makeRecipeFilters = () => recordFilters({
     { key: 'allergen', title: 'Allergen', of: r => recipeAllergens(allIngredientsInRecipe(r)).allergens.map(a => a.name) }
   ],
   missing: [],
+  unit: recipeOf,   // a recipe and its Trials count once
   render: () => renderRecipesListGrid()
 });
 
@@ -269,7 +271,7 @@ function renderCategoryRecipeList(container, category, keep = () => true){
     recipesListAutoExpandedFor = current.id;
     recipesListExpandedSeries.add(current.seriesId);
   }
-  const categoryRecipes = recipes.filter(r => ((r.productType||'').trim() || 'Uncategorized') === category && keep(r));
+  const categoryRecipes = recipes.filter(r => (!category || ((r.productType||'').trim() || 'Uncategorized') === category) && keep(r));
   const entries = groupRecipesBySeries(categoryRecipes);
 
   container.innerHTML = '';
@@ -385,7 +387,7 @@ export function renderRecipesListGrid(){
   const listEl = document.getElementById('recipesListGrid');
 
   const matching = recipes.filter(r => recipeFilters.matches(r));
-  recipeFilters.draw(matching.length);
+  recipeFilters.draw(new Set(matching.map(recipeOf)).size);
   const filtering = document.getElementById('libPage').classList.contains('filtering');
   const showingCategoryTiles = !q && !filtering && !recipesListCategoryFilter;
   catGridEl.style.display = showingCategoryTiles ? '' : 'none';
@@ -414,11 +416,12 @@ export function renderRecipesListGrid(){
   if(backBtn) backBtn.addEventListener('click', () => { recipesListCategoryFilter = null; renderRecipesListGrid(); });
 
   // Typing a search query stays a flat filtered list across every recipe
-  // (matches the sidebar's own search behavior), and so does filtering from
-  // the category tiles; inside a category its recipes stay grouped by Series,
-  // so a Series' Trials can be drilled into one at a time.
-  if(!q && recipesListCategoryFilter){
-    renderCategoryRecipeList(listEl, recipesListCategoryFilter, r => recipeFilters.matches(r));
+  // (matches the sidebar's own search behavior). Inside a category, and whenever
+  // filters are on, recipes are grouped by Series -- one entry per recipe, as the
+  // numbers count them -- and a Series' Trials can be drilled into one at a time.
+  const inCategory = !q && recipesListCategoryFilter;
+  if(filtering || inCategory){
+    renderCategoryRecipeList(listEl, inCategory || null, r => recipeFilters.matches(r));
   } else {
     listEl.innerHTML = '';
     [...matching].sort((x, y) => y.updatedAt - x.updatedAt).forEach(r => appendRecipeItemEl(listEl, r));

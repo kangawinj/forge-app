@@ -338,7 +338,7 @@ export function wireRecordPanel(panel, { edit, copy }){
 // applied with a button and combined with the search box. Within a group any tick is enough; every group with a tick must match.
 // The numbers count what a tick would find, so they follow the other groups. Not saved: the page always opens with every record.
 // groups: { key, title, none, of(record) -> a value or a list of values }; missing: [key, label, test] under "Missing info".
-export function recordFilters({ noun, groups, missing, records, matchesText, searchId, listId, barId, toggleId, openKey, render }){
+export function recordFilters({ noun, groups, missing, records, matchesText, searchId, listId, barId, toggleId, openKey, render, unit = r => r }){
   const chosen = new Map(), draft = new Map();   // group -> Set of values: what filters the list, and what is ticked in the panel
   const opened = new Set(), full = new Set(), queries = new Map();
   const all = [...groups, { key: 'missing', title: 'Missing info' }];
@@ -359,6 +359,7 @@ export function recordFilters({ noun, groups, missing, records, matchesText, sea
   };
   const reset = () => { chosen.clear(); draft.clear(); };
   const changed = () => all.some(g => { const a = picked(chosen, g.key), b = picked(draft, g.key); return a.size !== b.size || [...a].some(v => !b.has(v)); });
+  const count = records => new Set(records.map(unit)).size;
   const nameOf = (g, v) => g.of ? (v || g.none) : missing.find(m => m[0] === v)[1];
   // badges and buttons follow the ticks without redrawing the panel
   const states = box => {
@@ -390,12 +391,12 @@ export function recordFilters({ noun, groups, missing, records, matchesText, sea
       let rows;
       if(g.of){
         const counts = new Map();
-        list.forEach(r => valuesOf(g, r).forEach(v => counts.set(v, 0)));
-        pool.forEach(r => new Set(valuesOf(g, r)).forEach(v => counts.set(v, counts.get(v) + 1)));
-        draft.get(g.key)?.forEach(v => counts.has(v) || counts.set(v, 0));
+        list.forEach(r => valuesOf(g, r).forEach(v => counts.set(v, new Set())));
+        pool.forEach(r => valuesOf(g, r).forEach(v => counts.get(v).add(unit(r))));
+        draft.get(g.key)?.forEach(v => counts.has(v) || counts.set(v, new Set()));
         if(!g.none) counts.delete('');
-        rows = [...counts].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => [v, nameOf(g, v), n]);
-      }else rows = missing.map(([v, label, test]) => [v, label, pool.filter(test).length]);
+        rows = [...counts].sort((a, b) => (a[0] === '') - (b[0] === '') || b[1].size - a[1].size || a[0].localeCompare(b[0])).map(([v, units]) => [v, nameOf(g, v), units.size]);
+      }else rows = missing.map(([v, label, test]) => [v, label, count(pool.filter(test))]);
       rows = rows.filter(([v, , n]) => n || picked(chosen, g.key).has(v) || picked(draft, g.key).has(v));
       if(!rows.length) return '';
       const id = `${listId}-${g.key}`, long = rows.length > LONG;
@@ -440,7 +441,7 @@ export function recordFilters({ noun, groups, missing, records, matchesText, sea
     const active = all.flatMap(g => [...picked(chosen, g.key)].map(v => [g, v]));
     const bar = document.getElementById(barId);
     document.getElementById('libPage').classList.toggle('filtering', active.length > 0);
-    bar.innerHTML = active.length ? `<span aria-live="polite">${shown} of ${list.length} ${noun}s</span>`
+    bar.innerHTML = active.length ? `<span aria-live="polite">${shown} of ${count(list)} ${noun}s</span>`
       + active.map(([g, v]) => `<button type="button" class="pfl-chip" data-key="${g.key}" data-value="${escapeHtml(v)}" title="Remove this filter">${g.title}: <b>${escapeHtml(nameOf(g, v))}</b> <span aria-hidden="true">×</span></button>`).join('')
       + (active.length > 1 ? '<button type="button" class="pfl-clear">Clear all</button>' : '') : '';
     bar.querySelectorAll('.pfl-chip').forEach(chip => chip.addEventListener('click', () => {

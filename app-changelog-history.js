@@ -1187,4 +1187,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.22.0", date: "2027-01-02", note: "Excel import now reads Companies and Contacts. Recipe page: breadcrumb, and it waits for its lists after a reload or a copied link instead of showing blank Product Type and Project. Company edit form buttons moved to the bottom. Security: Content-Security-Policy added in report-only mode." },
   { version: "3.22.1", date: "2027-01-02", note: "Content-Security-Policy (report-only) now allows the PDF attachment preview." },
   { version: "3.22.2", date: "2027-01-02", note: "Security: the Content-Security-Policy is now enforced -- the browser blocks code from places Forge does not use." },
+  { version: "3.22.3", date: "2027-01-02", note: "Reference Lists, Contacts (screen and Excel export): sorted A-Z by real name instead of nickname." },
 ];
