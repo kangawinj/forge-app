@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.18.1", date: "2027-01-02", note: "Projects list view: the Monthly updates and Export buttons are now the same height as the other toolbar controls." },
   { version: "3.19.0", date: "2027-01-02", note: "Dates now read year first (2027 Jan 2). Recipes lists the ten recipes edited last. Home: Incomplete data and Recent Activity sit under Sample follow-up. One look for what is selected, one mark for empty values, + Add and + Add country where something is missing, the same words on New and Export Excel buttons, and page titles that match the menu. Excel, Word and printed customer documents are unchanged." },
   { version: "3.19.1", date: "2027-01-02", note: "Month headings read year first too (2027 January). The Excel export keeps its month names as before." },
   { version: "3.19.2", date: "2027-01-02", note: "Sample Evaluation: each test shows only Edit and Export Excel. Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete are hidden for now." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.21.0", date: "2027-01-02", note: "Reference Lists: lists sit in three groups (one drop-down on a phone), Companies and Contacts are compact rows that unfold with an Edit button, contact fields are labelled, a missing country can be added from the company form, and tap targets are larger on phones" },
   { version: "3.21.1", date: "2027-01-02", note: "Trash: a recipe removed for good now takes its Version History with it. Reference Lists: the \"used in\" warning also counts BD Pricing proposals" },
   { version: "3.22.0", date: "2027-01-02", note: "Excel import now reads Companies and Contacts. Recipe page: breadcrumb, and it waits for its lists after a reload or a copied link instead of showing blank Product Type and Project. Company edit form buttons moved to the bottom. Security: Content-Security-Policy added in report-only mode." },
+  { version: "3.22.1", date: "2027-01-02", note: "Content-Security-Policy (report-only) now allows the PDF attachment preview." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

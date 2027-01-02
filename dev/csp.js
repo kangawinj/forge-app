@@ -17,8 +17,8 @@ const policy = [
   "font-src 'self' data:",
   `connect-src 'self' data: blob: https://*.googleapis.com ${cdn}`,
   "worker-src 'self' blob: https://cdnjs.cloudflare.com",
-  "frame-src 'self' blob:",
-  "object-src 'none'", "base-uri 'self'", "form-action 'self'"
+  "frame-src 'self' blob: data:",   // data: = the PDF attachment preview
+  "object-src 'self' data: blob:", "base-uri 'self'", "form-action 'self'"
 ].join('; ');
 // Report-Only: nothing is blocked yet, the browser console lists what would be
 const line = `          { "key": "Content-Security-Policy-Report-Only", "value": "${policy}" },`;

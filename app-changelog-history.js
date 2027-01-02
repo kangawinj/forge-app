@@ -1175,4 +1175,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.17.2", date: "2027-01-02", note: "Phone: the Back button works again on pages showing a long read-only text. Activity entries and notice boxes have an even border all round." },
   { version: "3.17.3", date: "2027-01-02", note: "Phone: Compare Recipes no longer scrolls sideways. Tablet: the Edit and More buttons in Sample Submissions have a normal height. The small column-filter and part arrows are easier to tap." },
   { version: "3.18.0", date: "2027-01-02", note: "One page layout: list pages are full white pages with the same side margins, page titles are the same size and start at the same spot, and search boxes and toolbar buttons are one height. Memo row buttons sit on one line, and on phones the New/Add button is at the top right beside the page title." },
+  { version: "3.18.1", date: "2027-01-02", note: "Projects list view: the Monthly updates and Export buttons are now the same height as the other toolbar controls." },
 ];
