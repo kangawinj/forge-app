@@ -20,8 +20,9 @@ const policy = [
   "frame-src 'self' blob: data:",   // data: = the PDF attachment preview
   "object-src 'self' data: blob:", "base-uri 'self'", "form-action 'self'"
 ].join('; ');
-// Report-Only: nothing is blocked yet, the browser console lists what would be
-const line = `          { "key": "Content-Security-Policy-Report-Only", "value": "${policy}" },`;
+// Enforced. To go back to only reporting, rename the key to ...-Report-Only AND change index.html too (the service
+// worker keeps a page's old headers while the file itself is unchanged).
+const line = `          { "key": "Content-Security-Policy", "value": "${policy}" },`;
 const json = fs.readFileSync('firebase.json', 'utf8');
 const old = /^.*"Content-Security-Policy(-Report-Only)?".*$/m;
 fs.writeFileSync('firebase.json', old.test(json) ? json.replace(old, () => line) : json.replace(/^.*"X-Content-Type-Options".*$/m, m => line + '\n' + m));
