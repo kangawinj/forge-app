@@ -8965,6 +8965,15 @@ body.col-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none;}
   .rcp-recent th, .rcp-recent td{padding-inline:4px;}
 }
 
-/* Sample Evaluation: a test keeps Edit (Save while editing) and Export Excel. The other actions are only hidden for now;
-   delete this rule to bring them back. */
-.trial-row-actions .btn:is([data-role="start-evaluation"],[data-role="open-trial-share"],[data-role="open-trial-summary"],[data-role="print-trial"],[data-role="delete-trial"]){display:none !important;}
+/* Sample Evaluation: Edit (Save) and Export Excel stay on the test; the other actions sit behind "..." */
+.trial-more{position:relative;display:flex;}
+.trial-more > .btn{position:relative;min-width:40px;padding-left:10px;padding-right:10px;}
+.trial-more > .btn .trial-share-pending-badge{position:absolute;top:-6px;right:-6px;margin:0;}
+.trial-more-menu{position:absolute;top:calc(100% + 4px);right:0;z-index:30;min-width:240px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 12px 32px rgba(12,24,48,.18);}
+.trial-more-menu[hidden]{display:none;}
+.trial-more-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:14px;text-align:left;white-space:nowrap;cursor:pointer;}
+.trial-more-menu button:hover, .trial-more-menu button:focus-visible{background:var(--bg);}
+.trial-more-menu button.danger{color:var(--danger);}
+.trial-more-menu .trial-share-pending-badge{margin-left:auto;}
+.trial-more-menu.from-left{left:0;right:auto;}
+@media screen and (max-width:700px){ .trial-more > .btn{width:44px;padding:0;} .trial-more-menu button{min-height:44px;} }

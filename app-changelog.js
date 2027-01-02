@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.16.1", date: "2027-01-02", note: "Projects on a phone: the search box in the Table view has its own line again, so there is room to type" },
   { version: "3.17.0", date: "2027-01-02", note: "Projects: a project's page now shows its development stage (Request to Launch, press a step to set it), the next action, target date and people in charge at the top, with Folder, Print, Copy link and Delete under More. In the Table view, drag a column's edge to resize it and choose Comfortable or Compact rows." },
   { version: "3.17.1", date: "2027-01-02", note: "Projects: Compact rows in the Table view stay on one line, with long names cut short." },
   { version: "3.17.2", date: "2027-01-02", note: "Phone: the Back button works again on pages showing a long read-only text. Activity entries and notice boxes have an even border all round." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.19.0", date: "2027-01-02", note: "Dates now read year first (2027 Jan 2). Recipes lists the ten recipes edited last. Home: Incomplete data and Recent Activity sit under Sample follow-up. One look for what is selected, one mark for empty values, + Add and + Add country where something is missing, the same words on New and Export Excel buttons, and page titles that match the menu. Excel, Word and printed customer documents are unchanged." },
   { version: "3.19.1", date: "2027-01-02", note: "Month headings read year first too (2027 January). The Excel export keeps its month names as before." },
   { version: "3.19.2", date: "2027-01-02", note: "Sample Evaluation: each test shows only Edit and Export Excel. Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete are hidden for now." },
+  { version: "3.19.3", date: "2027-01-02", note: "Sample Evaluation: each test shows Edit, Export Excel and a \"...\" button that holds Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

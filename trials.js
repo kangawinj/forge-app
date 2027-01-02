@@ -16,6 +16,7 @@
 // became calls into those files' state instead, since an imported `let`
 // binding is read-only to importers in ES modules.
 import { datedFileName } from './file-names.js';
+import { wireProjectMore } from './project-page.js';
 import { EMPTY, formatDateShort,
   recipes, recipeDisplayLabel, uid, currentUser, escapeHtml, icon, logActivityEvent,
   playContentTransition, projects, findProjectForRecipe, fullCode, formatWeight,
@@ -681,12 +682,17 @@ export function renderTrialsList(){
           </div>
           <div class="trial-row-actions">
             ${isEditing ? `<button class="btn btn-sm" data-role="save-trial">${icon('save')} Save</button>` : `<button class="btn btn-sm" data-role="edit-trial" title="Edit">${icon('pencil')} Edit</button>`}
-            ${combinedCount > 0 ? `<button class="btn btn-sm" data-role="start-evaluation">${icon('clipboard-check')} Perform Evaluation</button>` : ''}
-            ${combinedCount > 0 ? `<button class="btn btn-sm" data-role="open-trial-share" title="Share External Evaluation">${icon('share-2')} Share External Evaluation${trialSharePendingCounts[t.id] ? `<span class="trial-share-pending-badge" title="${trialSharePendingCounts[t.id]} guest response${trialSharePendingCounts[t.id] === 1 ? '' : 's'} waiting for a decision">${trialSharePendingCounts[t.id]}</span>` : ''}</button>` : ''}
-            <button class="btn btn-sm" data-role="open-trial-summary" title="Summary Test">${icon('file-text')} Summary Test</button>
             <button class="btn btn-sm" data-role="export-trial-excel" title="Export Excel">${icon('download')} Export Excel</button>
-            ${isExpanded ? `<button class="btn btn-sm" data-role="print-trial" title="Print">${icon('printer')} Print</button>` : ''}
-            ${isExpanded ? `<button class="btn btn-sm btn-danger" data-role="delete-trial">${icon('x')} Delete</button>` : ''}
+            <div class="trial-more">
+              <button type="button" class="btn btn-sm" data-role="project-more" title="More actions" aria-label="More actions" aria-haspopup="true" aria-expanded="false">${icon('ellipsis')}${combinedCount > 0 && trialSharePendingCounts[t.id] ? `<span class="trial-share-pending-badge">${trialSharePendingCounts[t.id]}</span>` : ''}</button>
+              <div class="trial-more-menu" hidden>
+                ${combinedCount > 0 ? `<button type="button" data-role="start-evaluation">${icon('clipboard-check')} Perform Evaluation</button>` : ''}
+                ${combinedCount > 0 ? `<button type="button" data-role="open-trial-share">${icon('share-2')} Share External Evaluation${trialSharePendingCounts[t.id] ? `<span class="trial-share-pending-badge" title="${trialSharePendingCounts[t.id]} guest response${trialSharePendingCounts[t.id] === 1 ? '' : 's'} waiting for a decision">${trialSharePendingCounts[t.id]}</span>` : ''}</button>` : ''}
+                <button type="button" data-role="open-trial-summary">${icon('file-text')} Summary Test</button>
+                ${isExpanded ? `<button type="button" data-role="print-trial">${icon('printer')} Print</button>` : ''}
+                ${isExpanded ? `<button type="button" class="danger" data-role="delete-trial">${icon('x')} Delete</button>` : ''}
+              </div>
+            </div>
           </div>
         </div>
         <div class="part-body">${!drawBody ? '' : `
@@ -863,6 +869,15 @@ export function renderTrialsList(){
     }
 
     try{ wireTrialSheets(block, t, isEditing, renderTrialsList); }catch(err){ console.error('Forge: could not wire the Excel sheets of test', t.id, err); }
+
+    wireProjectMore(block);
+    // the menu opens leftwards; where the "..." button sits near the left edge of the test, open it rightwards
+    block.querySelector('.trial-more > .btn')?.addEventListener('click', e => {
+      const menu = e.currentTarget.nextElementSibling;
+      if(menu.hidden) return;
+      menu.classList.remove('from-left');
+      menu.classList.toggle('from-left', menu.getBoundingClientRect().left < block.getBoundingClientRect().left);
+    });
 
     block.querySelector('[data-role="start-evaluation"]')?.addEventListener('click', () => {
       if(!currentUser?.email) return;
