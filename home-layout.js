@@ -3,23 +3,27 @@
 import { escapeHtml, icon, currentUser, userProfilesCol, myLinkedName, namesMatch, projects, findProjectForRecipe } from './app.js';
 import { setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// `half`: two of these that follow each other sit side by side on a wide screen
+// `half`: two of these that follow each other sit side by side on a wide screen; with three or more in a row the first takes
+// the left column and the others stack in the right one
 export const HOME_WIDGETS = [
   { key: 'kpi', label: 'KPI cards' },
   { key: 'attention', label: 'Needs Attention', half: true },
   { key: 'followup', label: 'Sample follow-up', half: true },
+  { key: 'alerts', label: 'Incomplete data and price changes', half: true },
+  { key: 'recent', label: 'Recent Activity', half: true },
   { key: 'tasks', label: 'Task Tracking' },
   { key: 'calendar', label: 'Activities Calendar' },
-  { key: 'recent', label: 'Recent Activity', half: true },
-  { key: 'alerts', label: 'Incomplete data and price changes', half: true },
   { key: 'projects', label: 'Active Projects' },
   { key: 'analytics', label: 'Analytics' }
 ];
 const DEFAULT_ORDER = HOME_WIDGETS.map(w => w.key);
+// the order before 3.19.0: saved as it was, it means nobody chose it, so that account moves to the new one
+const OLD_ORDER = 'kpi,attention,followup,tasks,calendar,recent,alerts,projects,analytics';
 
 export function cleanLayout(raw){
   const known = list => [...new Set(Array.isArray(list) ? list : [])].filter(k => DEFAULT_ORDER.includes(k));
-  const order = known(raw?.order);
+  const saved = known(raw?.order);
+  const order = saved.join() === OLD_ORDER ? [] : saved;
   // a box added to Forge later goes in at its usual place for someone who already has an order of their own
   DEFAULT_ORDER.forEach((k, i) => {
     if(order.includes(k)) return;
@@ -50,9 +54,13 @@ export function peekWidget(key){ if(layout.hidden.includes(key)) peeking.add(key
 // parts: widget key -> HTML
 export function arrangeHome(parts){
   let out = '', run = [];
-  const flush = () => { if(run.length){ out += `<div class="home-focus">${run.join('')}</div>`; run = []; } };
+  const flush = () => {
+    if(run.length > 2) out += `<div class="home-focus"><div class="home-col">${run[0]}</div><div class="home-col">${run.slice(1).join('')}</div></div>`;
+    else if(run.length) out += `<div class="home-focus">${run.join('')}</div>`;
+    run = [];
+  };
   layout.order.filter(k => parts[k] && (!layout.hidden.includes(k) || peeking.has(k))).forEach(k => {
-    if(HOME_WIDGETS.find(w => w.key === k).half){ run.push(parts[k]); if(run.length === 2) flush(); }
+    if(HOME_WIDGETS.find(w => w.key === k).half) run.push(parts[k]);
     else{ flush(); out += parts[k]; }
   });
   flush();

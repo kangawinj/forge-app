@@ -1374,15 +1374,32 @@ export function countryFlagBadgeHtml(name){
 }
 
 
+// Dates on screen read "2027 Jan 2": year first, the month as a word so day and month cannot be mixed up.
+// Excel and Word files keep the old forms (formatDocDate / formatDocDateTime).
+export function formatYmd(d){
+  return `${d.getFullYear()} ${d.toLocaleDateString('en-US', { month: 'short' })} ${d.getDate()}`;
+}
+export function formatDateShort(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? formatYmd(new Date(+m[1], +m[2] - 1, +m[3])) : (iso || '');
+}
 export function formatActivityDateTime(ts){
+  if(!ts) return null;
+  const d = new Date(ts);
+  return isNaN(d.getTime()) ? null : `${formatYmd(d)}, ${formatTimeOnly(d)}`;
+}
+export function formatDocDateTime(ts){
   if(!ts) return null;
   return new Date(ts).toLocaleString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
 }
 
-// "10 Aug 2026" style date, for the Activities Updates timeline headers —
-// distinct from formatActivityDateTime's "10/08/2026, 16:24" (used for the
-// created/edited-by lines) since the timeline wants just the day, no time.
+// just the day, no time -- timeline headers, test dates, next-action due dates
 export function formatDateLong(dateStr){
+  if(!dateStr) return '—';
+  const d = new Date(dateStr + 'T00:00:00');
+  return isNaN(d.getTime()) ? dateStr : formatYmd(d);
+}
+export function formatDocDate(dateStr){
   if(!dateStr) return '-';
   const d = new Date(dateStr + 'T00:00:00');
   if(isNaN(d.getTime())) return dateStr;
@@ -1434,6 +1451,8 @@ export function previousMonthStr(monthStr){
   return `${prevY}-${String(prevM).padStart(2, '0')}`;
 }
 
+// the one mark for "nothing here" in tables, lists and detail rows
+export const EMPTY = '<span class="empty-dash">—</span>';
 export function escapeHtml(s){
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -1944,7 +1963,7 @@ async function checkBackupStatus(){
     const ageDays = okAt ? (Date.now() - okAt) / 86400000 : Infinity;
     let msg = '';
     if(!okAt) msg = 'no automatic backup has been recorded yet -- run scripts\\Backup-Forge.ps1 on your PC.';
-    else if(ageDays > 3.5) msg = `the last automatic backup was ${Math.floor(ageDays)} days ago (${new Date(okAt).toLocaleDateString()}) -- check the scheduled task on your PC.`;
+    else if(ageDays > 3.5) msg = `the last automatic backup was ${Math.floor(ageDays)} days ago (${formatYmd(new Date(okAt))}) -- check the scheduled task on your PC.`;
     else if(errAt > okAt) msg = `the last backup attempt failed: ${s.lastError || 'unknown error'}`;
     else if(s.warning) msg = s.warning;
     if(msg) showCloudError('Backup: ' + msg);

@@ -4,7 +4,7 @@
 //
 // Firestore: memos/{id} (the memo) and memoPhotos/{id} (one photo per document, { memoId, dataUrl, caption, order }) -- the
 // photos are kept apart so a memo with several pictures never reaches Firestore's 1 MB per document limit.
-import {
+import { formatDateShort,
   escapeHtml, icon, db, currentUser, uid, logActivityEvent, showCloudError, resizeImageFile, mainFeatureView,
   playContentTransition, requestAuthConfirm, canDeleteRecord, deleteNotAllowedMessage, formatActivityDateTime, bangkokTodayStr,
   metaLists, metaItemName, appSettingsCol
@@ -101,7 +101,7 @@ const syncedAt = m => Math.max(m.fileSavedAt || 0, m.wordSyncedAt || 0);
 // a Word edit seen on any computer is noted on the memo (wordEditedAt), so everyone's list shows it -- not only the computers
 // that can read the Memo folder themselves
 const sharedWordEdit = m => (m && m.wordEditedAt > syncedAt(m) + WORD_EDIT_MARGIN) ? m.wordEditedAt : 0;
-const fmtTime = ms => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtTime = ms => formatActivityDateTime(ms) || '';
 // list: a note under the file of each memo whose Word file was edited after Forge saved it
 const wordEditNote = (at, readable) => `<div class="memo-word-edited">Edited in Word · ${escapeHtml(fmtTime(at))} -- ${readable
   ? 'click Edit to bring the changes into Forge'
@@ -365,7 +365,7 @@ function renderMemoList(){
   if(!card) return;
   const q = memoSearch.trim().toLowerCase();
   const list = memos
-    .filter(m => !q || [m.topic, m.companyName, m.companyAddress, m.participants, m.author, m.detail, m.fileName, memoDateText(m.date)].join(' ').toLowerCase().includes(q))
+    .filter(m => !q || [m.topic, m.companyName, m.companyAddress, m.participants, m.author, m.detail, m.fileName, memoDateText(m.date), formatDateShort(m.date)].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   card.innerHTML = `
     <div class="memo-toolbar page-bar">
@@ -392,7 +392,7 @@ function renderMemoList(){
           <thead><tr><th>Date</th><th>Topic</th><th>Company</th><th>By</th><th></th></tr></thead>
           <tbody>${list.map(m => `
             <tr data-memo-id="${escapeHtml(m.id)}">
-              <td style="white-space:nowrap;">${escapeHtml(memoDateText(m.date))}</td>
+              <td style="white-space:nowrap;">${escapeHtml(formatDateShort(m.date))}</td>
               <td class="memo-topic"><a href="#" data-role="memo-open">${escapeHtml(m.topic || 'Untitled memo')}</a>${sharedWordEdit(m) ? wordEditNote(sharedWordEdit(m), false) : ''}</td>
               <td>${escapeHtml(m.companyName || '')}</td>
               <td>${escapeHtml(m.author || '')}</td>

@@ -3,7 +3,7 @@
 // Pipeline -- plus the "open from a dashboard card" navigation helpers
 // and the top-navbar Home button. Split out of app.js -- see app.js's
 // own top-of-file comment for the overall file split.
-import {
+import { formatYmd,
   escapeHtml, icon, currentUser, uid, mainFeatureView, setMainFeatureView,
   renderMain, renderSidebar, formatActivityDateTime, accountDisplayFromEmail,
   PROJECT_STAGES, countryFlagBadgeHtml, formatDateLong, userProfilesCol,
@@ -437,7 +437,7 @@ export function renderDashboardHome(){
     { label:'Projects', value:d.totalProjects, go:'projects', module:'projects' },
     { label:'Materials', value:d.totalMaterials, go:'materials', module:'materials' },
     { label:'New this month', value:d.newThisMonth, go:'recipes', module:'recipes' },
-    { label:'Avg yield', value:d.avgYield != null ? `${d.avgYield.toFixed(1)}<span class="dm-suffix">%</span>` : '-' },
+    { label:'Avg yield', value:d.avgYield != null ? `${d.avgYield.toFixed(1)}<span class="dm-suffix">%</span>` : '—' },
     { label:'Versions saved', value:d.totalVersions, go:'versions', module:'recipes' }
   ];
 
@@ -458,7 +458,7 @@ export function renderDashboardHome(){
     : '<div class="dash-empty">No saved versions yet</div>';
 
   const { name: greetingName } = accountDisplayFromEmail(currentUser?.email);
-  const todayLabel = new Date().toLocaleDateString('en-US', { day:'numeric', month:'long', year:'numeric' });
+  const todayLabel = formatYmd(new Date());
 
   const doFirstCount = actionItems.filter(x => x.group === 'first').length;
   const mine = isMineScope();

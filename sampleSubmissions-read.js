@@ -1,13 +1,13 @@
 // Sample Submissions on a computer: the list on the left, and the chosen submission shown as plain text (not as a greyed-out
 // form) on the right. The form itself, the samples table and everything that happens on a click stay in sampleSubmissions.js.
-import { escapeHtml, icon, bangkokTodayStr } from './app.js';
+import { EMPTY, escapeHtml, icon, bangkokTodayStr } from './app.js';
 import { sampleIdFor, sampleProductName } from './sampleSubmissions-data.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dateParts = iso => /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
 function fmtDate(iso){
   const m = dateParts(iso);
-  return m ? `${+m[3]} ${MONTHS[+m[2] - 1].slice(0, 3)} ${m[1]}` : '';
+  return m ? `${m[1]} ${MONTHS[+m[2] - 1].slice(0, 3)} ${+m[3]}` : '';
 }
 const countText = n => `${n} sample${n === 1 ? '' : 's'}`;
 
@@ -56,7 +56,7 @@ export function sideListHtml(list, { selectedId, editingId, search, waitingOnly 
     return `${head}
       <button type="button" class="ssub-pick" data-pick-submission="${escapeHtml(s.id)}"${s.id === selectedId ? ' aria-current="true"' : ''}>
         <span class="ssub-pick-name">${escapeHtml(s.customer || 'No customer yet')}</span>
-        <span class="ssub-pick-info"><span>${escapeHtml(s.formNo || 'No number yet')}, ${countText((s.samples || []).length)}</span><span>${s.id === editingId ? '<b>Editing</b>' : (m ? `${+m[3]} ${MONTHS[+m[2] - 1].slice(0, 3)}` : '')}</span></span>
+        <span class="ssub-pick-info"><span>${escapeHtml(s.formNo || 'No number yet')}, ${countText((s.samples || []).length)}</span><span>${s.id === editingId ? '<b>Editing</b>' : (m ? `${MONTHS[+m[2] - 1].slice(0, 3)} ${+m[3]}` : '')}</span></span>
         ${statusChipHtml(s)}
       </button>`;
   }).join('') + '</div>';
@@ -72,7 +72,7 @@ export function headActionsHtml({ isEditing, shipOn, size = '' }){
           <div class="ssub-more-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-role="print-submission">${icon('printer', 15)} Print</button>
             <button type="button" role="menuitem" data-role="duplicate-submission" title="Make a new submission with the same content">${icon('copy', 15)} Duplicate</button>
-            <button type="button" role="menuitem" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 15)} Excel</button>
+            <button type="button" role="menuitem" data-role="excel-submission" title="Download this submission and its samples as an Excel file">${icon('download', 15)} Export Excel</button>
             ${shipOn ? `
             <button type="button" role="menuitem" data-role="ship-doc" data-kind="packing">${icon('clipboard-check', 15)} Packing List</button>
             <button type="button" role="menuitem" data-role="ship-doc" data-kind="invoice">${icon('clipboard-check', 15)} Sample Invoice</button>` : ''}
@@ -120,11 +120,11 @@ export function wireMoreMenu(block){
 function facts(rows){
   return `<dl class="ssub-facts">${rows.map(([label, value, wide]) => {
     const text = String(value ?? '').trim();
-    return `<div class="ssub-fact${wide && text.length > 40 ? ' wide' : ''}"><dt>${label}</dt><dd${text ? '' : ' class="none"'}>${text ? escapeHtml(text) : '–'}</dd></div>`;
+    return `<div class="ssub-fact${wide && text.length > 40 ? ' wide' : ''}"><dt>${label}</dt><dd${text ? '' : ' class="none"'}>${text ? escapeHtml(text) : EMPTY}</dd></div>`;
   }).join('')}</dl>`;
 }
 const signed = (name, date) => [name, fmtDate(date)].filter(v => String(v || '').trim()).join(', ');
-const dateTime = v => dateParts(v) ? `${fmtDate(v)} ${String(v).slice(11, 16)}`.trim() : v;
+const dateTime = v => dateParts(v) ? [fmtDate(v), String(v).slice(11, 16)].filter(Boolean).join(', ') : v;
 
 export function readSectionHtml(ms, { shipOn, activity, samplesTable }){
   const docs = ms.docs, tax = docs.taxInvoiceDetails || {};
@@ -150,8 +150,8 @@ export function readSectionHtml(ms, { shipOn, activity, samplesTable }){
     ])}
     <table class="compare-table ssub-customs-read">
       <thead><tr><th>No.</th><th>Sample ID</th><th>Product</th><th>Qty (bags)</th><th>Unit value for customs (per bag)</th></tr></thead>
-      <tbody>${ms.samples.map((row, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(sampleIdFor(ms, row))}</td><td>${escapeHtml(sampleProductName(row) || '-')}</td>
-        <td>${escapeHtml(String((row.actualQtySent !== '' && row.actualQtySent != null ? row.actualQtySent : row.requestedQty) || '–'))}</td><td>${escapeHtml(String(row.unitValue || '–'))}</td></tr>`).join('')}</tbody>
+      <tbody>${ms.samples.map((row, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(sampleIdFor(ms, row))}</td><td>${escapeHtml(sampleProductName(row)) || EMPTY}</td>
+        <td>${escapeHtml(String((row.actualQtySent !== '' && row.actualQtySent != null ? row.actualQtySent : row.requestedQty) || '—'))}</td><td>${escapeHtml(String(row.unitValue || '—'))}</td></tr>`).join('')}</tbody>
     </table>` : ''}
     ${activity.length ? `<p class="ssub-activity">${activity.join(' &nbsp;·&nbsp; ')}</p>` : ''}`;
 }

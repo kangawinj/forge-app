@@ -16,7 +16,7 @@
 // became calls into those files' state instead, since an imported `let`
 // binding is read-only to importers in ES modules.
 import { datedFileName } from './file-names.js';
-import {
+import { EMPTY, formatDateShort,
   recipes, recipeDisplayLabel, uid, currentUser, escapeHtml, icon, logActivityEvent,
   playContentTransition, projects, findProjectForRecipe, fullCode, formatWeight,
   allIngredientsInRecipe, formatActivityDateTime, PROJECT_STAGES, mainFeatureView,
@@ -344,13 +344,13 @@ export function renderTrialsList(){
       return `
         <div class="compare-info-col">
           <div class="ci-name">${escapeHtml(recipeDisplayLabel(r))}</div>
-          <div class="ci-row"><b>Code:</b> ${escapeHtml(fullCode(r) || '-')}</div>
-          <div class="ci-row trial-print-hide-detail"><b>Date:</b> ${escapeHtml(r.date || '-')}</div>
+          <div class="ci-row"><b>Code:</b> ${escapeHtml(fullCode(r)) || EMPTY}</div>
+          <div class="ci-row trial-print-hide-detail"><b>Date:</b> ${escapeHtml(formatDateShort(r.date) || '—')}</div>
           <div class="ci-row trial-print-hide-detail"><b>Total weight:</b> ${escapeHtml(formatWeight(totalWt))}</div>
           ${link?.project.customerName ? `<div class="ci-row trial-print-hide-detail"><b>Customer:</b> ${escapeHtml(link.project.customerName)}</div>` : ''}
           ${link?.project.destinationCountry ? `<div class="ci-row trial-print-hide-detail"><b>Destination:</b> ${escapeHtml(link.project.destinationCountry)}</div>` : ''}
           ${link?.project.ownerSalesRep ? `<div class="ci-row trial-print-hide-detail"><b>Project Owner:</b> ${escapeHtml(link.project.ownerSalesRep)}</div>` : ''}
-          ${link ? `<div class="ci-row trial-print-hide-detail"><b>Stage:</b> ${escapeHtml(link.product.stage || '-')}</div>` : ''}
+          ${link ? `<div class="ci-row trial-print-hide-detail"><b>Stage:</b> ${escapeHtml(link.product.stage) || EMPTY}</div>` : ''}
           ${trialPhotosHtml(r.id)}
           ${removeBtn}
         </div>
@@ -381,7 +381,7 @@ export function renderTrialsList(){
               <div class="ci-row"><b>${label}:</b> ${
                 datalist === 'select'
                   ? `<select class="tmanual-field" data-field="${field}">
-                      <option value="">-</option>
+                      <option value="">—</option>
                       ${PROJECT_STAGES.map(s => `<option value="${escapeHtml(s)}" ${mp[field] === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
                     </select>`
                   : `<input type="${field === 'date' ? 'date' : 'text'}" class="tmanual-field" data-field="${field}" value="${escapeHtml(mp[field] || '')}" placeholder="-" ${datalist ? `list="${datalist}"` : ''}>`
@@ -493,7 +493,7 @@ export function renderTrialsList(){
     // style.css), so this Note reads with pixel-identical formatting
     // whichever table it's used in (shared by both Sensory Evaluation's
     // and Improvement Guidelines' own Note column below).
-    const printOnlyCriteriaNoteHtml = note => `<div class="teval-criteria-note-print print-only">${escapeHtml(note || '-').replace(/\n/g, '<br>')}</div>`;
+    const printOnlyCriteriaNoteHtml = note => `<div class="teval-criteria-note-print print-only">${escapeHtml(note || '—').replace(/\n/g, '<br>')}</div>`;
     const fixedCriteriaRowsHtml = evaluationCriteria.map((c, ci) => {
       // Two real table rows per criteria now (Comment, then Improvement
       // Guidelines underneath) -- per request, replacing the earlier
@@ -640,7 +640,7 @@ export function renderTrialsList(){
           <div class="teval-overall-comments-title">Comments</div>
           ${emails.map(email => `
             <div class="teval-overall-entry">
-              <div class="teval-overall-entry-text"><b>${escapeHtml(shortEvaluatorName(email))}:</b> ${escapeHtml((comments[email] || '').trim() || '-')}</div>
+              <div class="teval-overall-entry-text"><b>${escapeHtml(shortEvaluatorName(email))}:</b> ${escapeHtml((comments[email] || '').trim()) || EMPTY}</div>
               ${(photosByEmail[email] || []).length ? `
                 <div class="proj-ref-images-grid" style="margin-top:6px;">
                   ${(photosByEmail[email] || []).map(ph => `
@@ -714,10 +714,10 @@ export function renderTrialsList(){
             return `
           <div class="compare-info-col" style="margin-bottom:16px;">
             <div class="trial-project-summary-grid">
-              <div class="ci-row"><b>Destination:</b> ${escapeHtml(linkedProject.destinationCountry || '-')}</div>
-              <div class="ci-row"><b>Project Owner:</b> ${escapeHtml(linkedProject.ownerSalesRep || '-')}</div>
-              <div class="ci-row"><b>Responsible Person (PD):</b> ${escapeHtml(linkedProject.responsiblePerson || '-')}</div>
-              <div class="ci-row"><b>Factory:</b> ${escapeHtml(linkedProject.factoryName || '-')}</div>
+              <div class="ci-row"><b>Destination:</b> ${escapeHtml(linkedProject.destinationCountry) || EMPTY}</div>
+              <div class="ci-row"><b>Project Owner:</b> ${escapeHtml(linkedProject.ownerSalesRep) || EMPTY}</div>
+              <div class="ci-row"><b>Responsible Person (PD):</b> ${escapeHtml(linkedProject.responsiblePerson) || EMPTY}</div>
+              <div class="ci-row"><b>Factory:</b> ${escapeHtml(linkedProject.factoryName) || EMPTY}</div>
             </div>
             ${(() => { const certText = certificateSummaryText(req.certificate); return (req.composition || req.recipe || req.cookingCondition.some(g => g.method || g.steps.length) || req.packagingCondition || certText) ? `
             <div class="trial-project-summary-reqs">

@@ -1,7 +1,7 @@
 // Print view + free-text Description/Concept points and photos. Split out
 // of recipes.js (which grew past 5,200 lines) -- see recipes.js's own
 // top-of-file comment for the overall file split.
-import {
+import { EMPTY,
   escapeHtml, icon, computePrepareWeight, partPrepareWeight,
   readOnlyProcessesHtml
 } from './app.js';
@@ -197,8 +197,8 @@ export function printIngredientTableHtml(parts, totalWeight){
       return `
       <tr class="print-ing-row">
         <td style="padding-left:${12 + (depth+1)*16}px">${escapeHtml(ing.name)}</td>
-        <td class="print-ing-num">–</td>
-        <td>${escapeHtml(ing.note || '').trim() || '–'}</td>
+        <td class="print-ing-num">—</td>
+        <td>${escapeHtml(ing.note || '').trim() || '—'}</td>
         <td class="print-ing-num">${fmtWt(prepareWt)}</td>
         <td class="print-ing-num">${fmtWt(formulaWt)}</td>
         <td class="print-ing-num">${(parseFloat(ing.percent)||0).toFixed(2)}%</td>
@@ -236,7 +236,7 @@ export function renderPrintView(r){
     const totalWt = allIngredientsInRecipe(r).reduce((s,i)=>s+(parseFloat(i.weight)||0),0);
     const link = findProjectForRecipe(r.id);
     const typeCode = recipeProductTypeCode(r);
-    const productTypeLabel = r.productType ? `${r.productType}${typeCode ? ` (${typeCode})` : ''}` : '-';
+    const productTypeLabel = r.productType ? `${r.productType}${typeCode ? ` (${typeCode})` : ''}` : '—';
     const photosHtml = (r.descPhotos || []).length ? `
       <div class="ci-row"><b>Photos:</b></div>
       <div class="trial-photos-row">${r.descPhotos.map((photo, idx) => `
@@ -249,8 +249,8 @@ export function renderPrintView(r){
     // via the shared linkedProjectInfoHtml, not just a cherry-picked subset.
     infoEl.innerHTML = `
       <div class="ci-name">${escapeHtml(r.name || 'Untitled recipe')}</div>
-      <div class="ci-row"><b>Code:</b> ${escapeHtml(fullCode(r) || '-')}</div>
-      <div class="ci-row"><b>Date:</b> ${escapeHtml(r.date || '-')}</div>
+      <div class="ci-row"><b>Code:</b> ${escapeHtml(fullCode(r)) || EMPTY}</div>
+      <div class="ci-row"><b>Date:</b> ${escapeHtml(r.date) || EMPTY}</div>
       <div class="ci-row"><b>Product Type:</b> ${escapeHtml(productTypeLabel)}</div>
       ${(r.samplePreparedBy||'').trim() ? `<div class="ci-row"><b>Sample Prepared By:</b> ${escapeHtml(r.samplePreparedBy)}</div>` : ''}
       ${link ? `<div class="ci-row"><b>Project:</b> ${escapeHtml(link.project.name || 'Untitled project')}</div>${linkedProjectInfoHtml(link)}` : ''}

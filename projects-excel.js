@@ -6,7 +6,7 @@
 // latest entry rather than one column per update, which would make a
 // project with a long history unreadable as a single row.
 import { datedFileName } from './file-names.js';
-import { recipes, recipeDisplayLabel, fullCode, formatActivityDateTime } from './app.js';
+import { recipes, recipeDisplayLabel, fullCode, formatDocDateTime } from './app.js';
 import { getRequirements, certificateSummaryText } from './projects-requirements.js';
 import { PROJECT_STATUS_LABELS, muPlanSummaryLine, migrateMonthlyUpdate } from './projects-data.js';
 import { tell } from './dialogs.js';
@@ -112,7 +112,7 @@ export async function exportProjectsToExcel(projects){
   sorted.forEach(p => {
     const req = getRequirements(p);
     const lastUpdated = (p.updatedBy && p.updatedAt !== p.createdAt)
-      ? `${p.updatedBy}${p.updatedAt ? ' · ' + formatActivityDateTime(p.updatedAt) : ''}`
+      ? `${p.updatedBy}${p.updatedAt ? ' · ' + formatDocDateTime(p.updatedAt) : ''}`
       : '';
     const row = ws.addRow([
       p.projectCode || '',

@@ -6,7 +6,7 @@
 // changes: scenario/mode/recipe/currency switches, extra-cost rows added or
 // removed); every plain keystroke only calls refresh(), which rewrites the
 // computed cells in place, so typing never loses focus.
-import {
+import { EMPTY,
   escapeHtml, icon, recipes, recipeDisplayLabel, currentUser, uid, wireModalOverlayClose,
   bdProposalsCol, canAccessBdPricing, formatActivityDateTime, playContentTransition
 } from './app.js';
@@ -184,7 +184,7 @@ export function mountBdPricingView(){
   main.classList.add('main-wide');
   if(!canAccessBdPricing()){
     main.innerHTML = `
-      <div class="main-header"><div class="section-title-display">BD Pricing Workspace</div></div>
+      <div class="main-header"><div class="section-title-display">BD Pricing</div></div>
       <div class="card"><div class="overview-empty">This page is for the Business Development team. Ask an administrator for access</div></div>`;
     return;
   }
@@ -225,7 +225,7 @@ function renderAll(){
     <h1 class="visually-hidden">BD Pricing</h1>
     <div class="bdp-header">
       <div>
-        <div class="section-title-display">BD Pricing Workspace</div>
+        <div class="section-title-display">BD Pricing</div>
         <div class="bdp-sub">Plan prices and profit for customer proposals</div>
       </div>
       <div class="bdp-header-actions">
@@ -808,7 +808,7 @@ function renderSavedModal(){
         <div class="bdp-saved-main">
           <b>${escapeHtml(p.name || 'Unnamed')}</b>
           <small>${escapeHtml([p.customer, p.project].filter(Boolean).join(' · '))}</small>
-          <small>Last edited by ${escapeHtml(p.updatedBy || p.createdBy || '-')} · ${p.updatedAt ? escapeHtml(formatActivityDateTime(p.updatedAt)) : ''}</small>
+          <small>Last edited by ${escapeHtml(p.updatedBy || p.createdBy) || EMPTY} · ${p.updatedAt ? escapeHtml(formatActivityDateTime(p.updatedAt)) : ''}</small>
         </div>
         <button type="button" class="btn btn-sm" data-act="open-saved" data-id="${escapeHtml(p.id)}">Open</button>
         <button type="button" class="btn btn-sm btn-danger" data-act="delete-saved" data-id="${escapeHtml(p.id)}">Delete</button>

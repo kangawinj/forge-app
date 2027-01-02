@@ -16,7 +16,7 @@
 // getMyEvaluation), untouched by that removal.
 // Split out of trials.js (which grew past 2,600 lines) -- see trials.js's
 // own top-of-file comment for the overall file split.
-import {
+import { EMPTY,
   icon, escapeHtml, currentUser, resizeImageFile, uid
 } from './app.js';
 import {
@@ -158,9 +158,9 @@ function renderEvalWizardReview(t, products, criteria){
           ${criteria.map(c => {
             const comment = sensoryFieldValue(pd, c.id);
             const improve = improvementFieldValue(pd, c.id);
-            return `<div class="eval-wizard-review-row eval-wizard-review-row-3col"><span>${escapeHtml(c.label)}</span><b>${escapeHtml(comment || '-')}</b><span class="eval-wizard-review-note-col">${improve ? escapeHtml(improve) : ''}</span></div>`;
+            return `<div class="eval-wizard-review-row eval-wizard-review-row-3col"><span>${escapeHtml(c.label)}</span><b>${escapeHtml(comment) || EMPTY}</b><span class="eval-wizard-review-note-col">${improve ? escapeHtml(improve) : ''}</span></div>`;
           }).join('')}
-          <div class="eval-wizard-review-row"><span>Test Result</span><b class="${EVAL_WIZARD_RESULT_CLASSES[mine.testResult] || ''}">${escapeHtml(mine.testResult || '-')}</b></div>
+          <div class="eval-wizard-review-row"><span>Test Result</span><b class="${EVAL_WIZARD_RESULT_CLASSES[mine.testResult] || ''}">${escapeHtml(mine.testResult) || EMPTY}</b></div>
         </div>
         `;
       }).join('')}

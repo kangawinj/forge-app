@@ -1,4 +1,4 @@
-import {
+import { EMPTY, formatDateShort,
   recipes, escapeHtml, icon, recipeDisplayLabel, fullCode, allIngredientsInRecipe,
   formatWeight, descriptionListHtml, cookingGuidelineHtml, findMaterialByLabel, openMaterialDetail,
   playContentTransition, compareSetsCol, currentUser, uid
@@ -420,8 +420,8 @@ function renderCompareContent(){
     return `
       <div class="compare-info-col">
         <div class="ci-name">${escapeHtml(r.name || 'Untitled recipe')}</div>
-        <div class="ci-row"><b>Code:</b> ${escapeHtml(fullCode(r) || '-')}</div>
-        <div class="ci-row"><b>Date:</b> ${escapeHtml(r.date || '-')}</div>
+        <div class="ci-row"><b>Code:</b> ${escapeHtml(fullCode(r)) || EMPTY}</div>
+        <div class="ci-row"><b>Date:</b> ${escapeHtml(formatDateShort(r.date) || '—')}</div>
         <div class="ci-row"><b>Total weight:</b> ${formatWeight(totalWt)}</div>
         ${r.customerName ? `<div class="ci-row"><b>Customer:</b> ${escapeHtml(r.customerName)}</div>` : ''}
         ${r.destinationCountry ? `<div class="ci-row"><b>Destination country:</b> ${escapeHtml(r.destinationCountry)}</div>` : ''}
@@ -500,7 +500,7 @@ function renderCompareContent(){
 
   const ingHeaderCells = ids.map((id, idx) => {
     const r = recipes.find(x => x.id === id);
-    return `<th class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '-'}</th>`;
+    return `<th class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '—'}</th>`;
   }).join('');
 
   // With weights on, % and g get their own aligned columns per recipe
@@ -510,7 +510,7 @@ function renderCompareContent(){
     ? `
       <tr><th rowspan="2">Ingredient</th>${ids.map((id, idx) => {
         const r = recipes.find(x => x.id === id);
-        return `<th colspan="2" class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '-'}</th>`;
+        return `<th colspan="2" class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '—'}</th>`;
       }).join('')}</tr>
       <tr>${ids.map((id, idx) => `<th class="col-pct${boundaryClass(idx)}">%</th><th class="col-wt">g</th>`).join('')}</tr>
     `
@@ -524,7 +524,7 @@ function renderCompareContent(){
   // up in their own columns instead of being stacked inside one cell.
   function ingCell(row, id, idx){
     if(!selected.some(r => r.id === id)){
-      return showWeights ? `<td class="${boundaryClass(idx)}">-</td><td>-</td>` : `<td class="${boundaryClass(idx)}">-</td>`;
+      return showWeights ? `<td class="${boundaryClass(idx)}">—</td><td>—</td>` : `<td class="${boundaryClass(idx)}">—</td>`;
     }
     const v = row.values[id];
     if(v === undefined){
@@ -632,7 +632,7 @@ function renderCompareContent(){
     }).join('');
     const recursiveTotals = sectionRecursiveTotals(section);
     const subtotalCells = ids.map((id, idx) => {
-      if(!selected.some(r => r.id === id)) return showWeights ? `<td class="${boundaryClass(idx)}">-</td><td>-</td>` : `<td class="${boundaryClass(idx)}">-</td>`;
+      if(!selected.some(r => r.id === id)) return showWeights ? `<td class="${boundaryClass(idx)}">—</td><td>—</td>` : `<td class="${boundaryClass(idx)}">—</td>`;
       const { pct, wt } = recursiveTotals[id];
       return showWeights
         ? `<td class="col-pct${boundaryClass(idx)}">${pct.toFixed(2)}%</td><td class="col-wt">${formatWeight(wt)}</td>`
@@ -706,7 +706,7 @@ function renderCompareContent(){
 
   const totalCells = ids.map((id, idx) => {
     const r = recipes.find(x => x.id === id);
-    if(!r) return `<td${showWeights ? ' colspan="2"' : ''} class="${boundaryClass(idx)}">-</td>`;
+    if(!r) return `<td${showWeights ? ' colspan="2"' : ''} class="${boundaryClass(idx)}">—</td>`;
     // Summing each ingredient's already-rounded % can drift off 100% (e.g.
     // 99.99%) purely from rounding noise. % is always weight/totalWeight, so
     // the true total is exactly 100% by construction whenever there's any
@@ -735,7 +735,7 @@ function renderCompareContent(){
     });
     grandCost[id] = t;
   });
-  const costDash = idx => `<td class="col-pct cost-amt${boundaryClass(idx)}">-</td><td class="col-wt cost-pct">-</td>`;
+  const costDash = idx => `<td class="col-pct cost-amt${boundaryClass(idx)}">—</td><td class="col-wt cost-pct">—</td>`;
   // the cost column takes the spare width, the % column is a narrow fixed one right next to it (so the two read as a pair)
   const costColgroupHtml = (depth = 0) => `<colgroup><col style="width:${Math.max(120, 220 - depth * 20)}px;">${ids.map(() => '<col><col style="width:64px;">').join('')}</colgroup>`;
   const costMissing = (idx, text) => `<td class="compare-missing${boundaryClass(idx)}" colspan="2">${text}</td>`;
@@ -743,7 +743,7 @@ function renderCompareContent(){
   const costHeaderRowsHtml = `
     <tr><th rowspan="2">Ingredient</th>${ids.map((id, idx) => {
       const r = recipes.find(x => x.id === id);
-      return `<th colspan="2" class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '-'}</th>`;
+      return `<th colspan="2" class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '—'}</th>`;
     }).join('')}</tr>
     <tr>${ids.map((id, idx) => `<th class="col-pct cost-amt${boundaryClass(idx)}">฿</th><th class="col-wt cost-pct" title="Share of the recipe's Total Cost">%</th>`).join('')}</tr>
   `;
@@ -992,7 +992,7 @@ function renderCompareContent(){
     <div style="overflow-x:auto;margin-top:16px;">
       <table class="compare-table">
         ${colgroupHtml(ids.length * (showWeights ? 2 : 1))}
-        <thead><tr><th>Recipe Total</th>${showWeights ? ids.map((id, idx) => { const r = recipes.find(x => x.id === id); return `<th colspan="2" class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '-'}</th>`; }).join('') : ingHeaderCells}</tr></thead>
+        <thead><tr><th>Recipe Total</th>${showWeights ? ids.map((id, idx) => { const r = recipes.find(x => x.id === id); return `<th colspan="2" class="${boundaryClass(idx)}">${r ? recipeColHeaderHtml(r) : '—'}</th>`; }).join('') : ingHeaderCells}</tr></thead>
         <tfoot><tr class="total-row"><td>Total</td>${totalCells}</tr></tfoot>
       </table>
     </div>

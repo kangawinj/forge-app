@@ -43,7 +43,7 @@ export function projectSummaryHtml(p, addBtn){
     </div>`;
   return `<div class="proj-summary">
     ${tile('next', 'Next action',
-      next ? escapeHtml(next.nextAction) : '<button type="button" class="project-add" data-role="add-next-action" aria-label="Add Next action">Add</button>',
+      next ? escapeHtml(next.nextAction) : '<button type="button" class="project-add" data-role="add-next-action" aria-label="Add Next action">+ Add</button>',
       escapeHtml(nextSub))}
     ${tile(left.late ? 'late' : '', 'Target date',
       p.targetEndDate ? escapeHtml(formatDateLong(p.targetEndDate)) : addBtn('Target date', '.proj-target-end-date'),

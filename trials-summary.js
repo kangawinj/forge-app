@@ -4,7 +4,7 @@
 // of trials.js (which grew past 2,600 lines) -- see trials.js's own
 // top-of-file comment for the overall file split.
 import { datedFileName } from './file-names.js';
-import {
+import { EMPTY, formatDocDate,
   icon, escapeHtml, formatDateLong, projects, recipes, fullCode, formatWeight, allIngredientsInRecipe, findProjectForRecipe
 } from './app.js';
 import {
@@ -69,7 +69,7 @@ function renderTrialSummaryModal(){
     if(r){
       const total = allIngredientsInRecipe(r).reduce((s, i) => s + (parseFloat(i.weight) || 0), 0);
       const stage = findProjectForRecipe(r.id)?.product?.stage;
-      parts.push(`Code ${fullCode(r) || '-'}`, r.date ? `Date ${r.date}` : '', total ? `Total weight ${formatWeight(total)}` : '', stage ? `Stage ${stage}` : '');
+      parts.push(`Code ${fullCode(r) || '—'}`, r.date ? `Date ${r.date}` : '', total ? `Total weight ${formatWeight(total)}` : '', stage ? `Stage ${stage}` : '');
     }else if(p.code){
       parts.push(`Code ${p.code}`);
     }
@@ -271,7 +271,7 @@ function buildTrialsSummarySheet(wb, groups){
       const row = ws.addRow([
         i === 0 ? (linkedProject?.name || '-') : '',
         i === 0 ? (linkedProject?.responsiblePerson || '-') : '',
-        t.testDate ? formatDateLong(t.testDate).toUpperCase() : 'NO TEST DATE',
+        t.testDate ? formatDocDate(t.testDate).toUpperCase() : 'NO TEST DATE',
         { richText: runs }
       ]);
       [1, 2, 3, 4].forEach(col => {
@@ -332,10 +332,10 @@ export function renderTrialsSummaryTable(container, sortedTrials){
               <tr>
                 ${i === 0 ? `
                   <td rowspan="${g.trials.length}">
-                    ${escapeHtml(linkedProject?.name || '-')}
+                    ${escapeHtml(linkedProject?.name) || EMPTY}
                     ${linkedProject?.image ? `<img class="trial-summary-project-photo" src="${escapeHtml(linkedProject.image)}" alt="${escapeHtml(linkedProject.name || 'Project photo')}">` : ''}
                   </td>
-                  <td rowspan="${g.trials.length}">${escapeHtml(linkedProject?.responsiblePerson || '-')}</td>
+                  <td rowspan="${g.trials.length}">${escapeHtml(linkedProject?.responsiblePerson) || EMPTY}</td>
                 ` : ''}
                 <td class="trial-table-summary-date-cell">${t.testDate ? escapeHtml(formatDateLong(t.testDate)) : 'No test date'}</td>
                 <td>

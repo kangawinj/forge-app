@@ -3,7 +3,7 @@
 // Improvement Guidelines per criteria, a Note column, Test Result row), the evaluators' Comments (with
 // photos) and the test Note. Split out of trials-summary.js (which keeps the Summary Table export).
 import { datedFileName } from './file-names.js';
-import { escapeHtml, formatDateLong, projects, recipes, fullCode, recipeDisplayLabel, formatWeight, allIngredientsInRecipe, findProjectForRecipe } from './app.js';
+import { escapeHtml, formatDocDate, projects, recipes, fullCode, recipeDisplayLabel, formatWeight, allIngredientsInRecipe, findProjectForRecipe } from './app.js';
 import {
   migrateTrial, getEvaluationCriteria, getCriteriaNotes, trialEvalTargets, getTrialProductData,
   normalizeTrialPhotos, sensoryFieldValue, improvementFieldValue, combinedVerdict,
@@ -109,7 +109,7 @@ async function buildTrialSheet(wb, t, sheetName){
     });
   };
 
-  const dateText = mt.testDate ? formatDateLong(mt.testDate) : 'No test date';
+  const dateText = mt.testDate ? formatDocDate(mt.testDate) : 'No test date';
   ws.mergeCells(1, 1, 1, lastCol);
   const title = ws.getCell(1, 1);
   title.value = `Test Result — ${linkedProject?.name || 'Untitled test'} — ${dateText}`;
@@ -397,7 +397,7 @@ export async function exportProjectTrialsToExcel(projectId){
   const wb = newWorkbook();
   const used = new Set();
   for(const t of list){
-    const base = (t.testDate ? formatDateLong(t.testDate) : 'No test date').replace(/[\[\]:*?\/\\]/g, '-').slice(0, 26);
+    const base = (t.testDate ? formatDocDate(t.testDate) : 'No test date').replace(/[\[\]:*?\/\\]/g, '-').slice(0, 26);
     let name = base, k = 2;
     while(used.has(name.toLowerCase())) name = `${base} (${k++})`;
     used.add(name.toLowerCase());
@@ -421,7 +421,7 @@ export async function exportTrialSummaryToExcel(t){
 
   ws.mergeCells(1, 1, 1, 3);
   const title = ws.getCell(1, 1);
-  title.value = `Test Summary — ${linkedProject?.name || 'Untitled test'}${mt.testDate ? ' — ' + formatDateLong(mt.testDate) : ''}`;
+  title.value = `Test Summary — ${linkedProject?.name || 'Untitled test'}${mt.testDate ? ' — ' + formatDocDate(mt.testDate) : ''}`;
   title.font = { bold: true, size: 13, color: { argb: C.headerText } };
   title.fill = fillOf(C.headerFill);
   title.alignment = { vertical: 'middle', indent: 1 };
@@ -441,7 +441,7 @@ export async function exportTrialSummaryToExcel(t){
   };
   kv('Project', linkedProject?.name || '');
   kv('Customer / Destination', [linkedProject?.customerName, linkedProject?.destinationCountry].filter(Boolean).join(' · '));
-  kv('Tested date', mt.testDate ? formatDateLong(mt.testDate) : '');
+  kv('Tested date', mt.testDate ? formatDocDate(mt.testDate) : '');
   kv('PD / Responsible person', linkedProject?.responsiblePerson || '');
   kv('Test location', mt.testLocation || '');
   kv('Sample prepared by', mt.samplePreparedBy || '');

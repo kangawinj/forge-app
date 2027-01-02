@@ -1,4 +1,4 @@
-import {
+import { EMPTY,
   escapeHtml, icon, requestAuthConfirm,
   DELETE_APPROVER_EMAIL, approverProductsCol, logActivityEvent, currentUser, uid,
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
@@ -86,7 +86,7 @@ function updateCompositionTotal(){
   // a sub-ingredient's figure is already inside the line above it, so only lines with no figure above them are added up
   const top = compositionRowsEditing.filter(r => !compositionRowsEditing.some(o => String(o.pct) !== '' && isUnder(r, o)));
   const figures = top.map(r => parseFloat(r.pct)).filter(n => !Number.isNaN(n));
-  cell.textContent = figures.length ? `${Math.round(figures.reduce((a, b) => a + b, 0) * 100) / 100}%` : '-';
+  cell.textContent = figures.length ? `${Math.round(figures.reduce((a, b) => a + b, 0) * 100) / 100}%` : '—';
 }
 function renderCompositionRows(){
   const body = document.getElementById('pf-compositionRows');
@@ -325,12 +325,12 @@ export function renderProductTable(){
   body.innerHTML = filtered.map(p => `
     <tr data-view-product="${escapeHtml(p.id)}">
       <td>${p.rmImage ? `<img src="${escapeHtml(p.rmImage)}" class="material-thumb" alt="${escapeHtml(p.name)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
-      <td style="white-space:nowrap;">${escapeHtml(p.code || '-')}</td>
+      <td style="white-space:nowrap;">${escapeHtml(p.code) || EMPTY}</td>
       <td>${escapeHtml(p.name)}${linkStatus(p)?.outdated ? ' <span class="prl-badge">Recipe changed</span>' : ''}${allergenStatus(p.recipeId, listedAllergens(p.allergens))?.missing.length ? ' <span class="prl-badge">Allergen missing</span>' : ''}</td>
-      <td>${escapeHtml(p.sampleCode || '-')}</td>
-      <td>${escapeHtml(p.productType || '-')}</td>
-      <td>${escapeHtml(p.factory || '-')}</td>
-      <td>${p.exwPrice !== '' && p.exwPrice != null ? '฿' + escapeHtml(String(p.exwPrice)) : '-'}</td>
+      <td>${escapeHtml(p.sampleCode) || EMPTY}</td>
+      <td>${escapeHtml(p.productType) || EMPTY}</td>
+      <td>${escapeHtml(p.factory) || EMPTY}</td>
+      <td>${p.exwPrice !== '' && p.exwPrice != null ? '฿' + escapeHtml(String(p.exwPrice)) : EMPTY}</td>
       <td>
         <button class="icon-btn" data-edit-product="${escapeHtml(p.id)}" title="Edit this product">${icon('pencil')}</button>
       </td>
@@ -402,14 +402,14 @@ export function mountProductsView(){
   main.innerHTML = `
     <div class="card lib-page page-flat" id="libPage">
       <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
-        <h1 class="page-title">Product List</h1>
+        <h1 class="page-title">Products</h1>
         <input type="text" id="productSearchInput" aria-label="Search products" placeholder="Search name, code, type, factory…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnRenameProductCodes" style="display:none;" title="Change the PD codes to PL26-">Change codes to PL</button>
         <button type="button" class="btn btn-sm" id="btnExportProductsExcel">${icon('download', 14)} Export Excel</button>
-        <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddProduct">${icon('plus', 14)} <span class="page-new-long">Add Product</span><span class="page-new-short">New</span></button>
+        <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddProduct">${icon('plus', 14)} <span class="page-new-long">New Product</span><span class="page-new-short">New</span></button>
       </div>
       <div class="material-add-form" id="productAddForm" style="display:none;">
-        <div class="card-title" id="productFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Product</div>
+        <div class="card-title" id="productFormTitle" style="font-size:13px;margin-bottom:10px;">New Product</div>
         <div class="grid-3">
           <div class="field">
             <label>1. Product Name*</label>
@@ -705,7 +705,7 @@ export function openProductDetail(p){
     ['Allergens', p.allergens]
   ].map(([label, value]) => `
     <dt>${escapeHtml(label)}</dt>
-    <dd>${escapeHtml(value || '-')}</dd>
+    <dd>${escapeHtml(value) || EMPTY}</dd>
   `).join('');
 
   const notesBlock = (label, value) => value ? `
@@ -931,7 +931,7 @@ function cancelEditProduct(){
   document.getElementById('pf-ideaMenuImage').value = '';
   setProductImagePreview('rm', null);
   setProductImagePreview('ideaMenu', null);
-  document.getElementById('productFormTitle').textContent = '+ Add New Product';
+  document.getElementById('productFormTitle').textContent = 'New Product';
   document.getElementById('btnAddProduct').textContent = '+ Add to Product List';
   document.getElementById('btnCancelEditProduct').style.display = 'none';
   document.getElementById('productFormError').textContent = '';

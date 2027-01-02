@@ -7,7 +7,7 @@
 // Allergens are static reference pages, not stored lists, so they're not
 // included.
 import { datedFileName } from './file-names.js';
-import { metaItemName, formatActivityDateTime } from './app.js';
+import { metaItemName, formatDocDateTime } from './app.js';
 import { tell } from './dialogs.js';
 
 function xlArgb(hex){
@@ -35,8 +35,8 @@ function addSectionTitleBar(ws, title, colSpan){
 }
 function activityText(item){
   const parts = [];
-  if(item.createdBy) parts.push(`Added by ${item.createdBy}${item.createdAt ? ' · ' + formatActivityDateTime(item.createdAt) : ''}`);
-  if(item.updatedBy && item.updatedAt !== item.createdAt) parts.push(`Edited by ${item.updatedBy}${item.updatedAt ? ' · ' + formatActivityDateTime(item.updatedAt) : ''}`);
+  if(item.createdBy) parts.push(`Added by ${item.createdBy}${item.createdAt ? ' · ' + formatDocDateTime(item.createdAt) : ''}`);
+  if(item.updatedBy && item.updatedAt !== item.createdAt) parts.push(`Edited by ${item.updatedBy}${item.updatedAt ? ' · ' + formatDocDateTime(item.updatedAt) : ''}`);
   return parts.join('\n');
 }
 

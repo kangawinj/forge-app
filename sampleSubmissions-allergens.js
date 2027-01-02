@@ -6,7 +6,7 @@ import { escapeHtml, icon, FOOD_ALLERGEN_COLUMNS } from './app.js';
 export const splitAllergens = v => String(v || '').split(',').map(a => a.trim()).filter(Boolean);
 export function allergenCellHtml(value, editing){
   const list = splitAllergens(value);
-  return `<div class="ssub-chips">${list.map(a => `<span class="ssub-chip">${escapeHtml(a)}${editing ? `<button type="button" class="ssub-chip-x" data-name="${escapeHtml(a)}" title="Remove">${icon('x', 11)}</button>` : ''}</span>`).join('')}${list.length || editing ? '' : '-'}${editing ? '<button type="button" class="ssub-allergen-add">+ Add</button>' : ''}</div>`;
+  return `<div class="ssub-chips">${list.map(a => `<span class="ssub-chip">${escapeHtml(a)}${editing ? `<button type="button" class="ssub-chip-x" data-name="${escapeHtml(a)}" title="Remove">${icon('x', 11)}</button>` : ''}</span>`).join('')}${list.length || editing ? '' : '—'}${editing ? '<button type="button" class="ssub-allergen-add">+ Add</button>' : ''}</div>`;
 }
 export function closeAllergenPopover(){ document.getElementById('ssubAllergenPop')?.remove(); }
 

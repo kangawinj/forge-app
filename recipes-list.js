@@ -3,7 +3,7 @@
 // past 5,200 lines) -- see recipes.js's own top-of-file comment for the
 // overall file split.
 import {
-  escapeHtml, icon, mainFeatureView, setMainFeatureView, logActivityEvent,
+  escapeHtml, icon, EMPTY, formatActivityDateTime, mainFeatureView, setMainFeatureView, logActivityEvent,
   playContentTransition, renderSidebar, renderMain, guardNavigation, setCompareSeriesPrefilter
 } from './app.js';
 import { blankRecipe, saveRecipeToCloud, fullCode, recipeDisplayLabel, allIngredientsInRecipe, seriesKeyDisplay } from './recipes-data.js';
@@ -28,13 +28,36 @@ function appendRecipeItemEl(container, r){
     <div class="r-name">${escapeHtml(recipeDisplayLabel(r))}</div>
     <div class="r-meta">${codeDisplay ? escapeHtml(codeDisplay)+' · ' : ''}${totalPct.toFixed(1)}% · ${allIngredients.length} ingredients</div>
   `;
-  div.addEventListener('click', () => guardNavigation(() => {
-    openRecipe(r.id);
+  div.addEventListener('click', () => openFromList(r.id));
+  container.appendChild(div);
+}
+function openFromList(id){
+  guardNavigation(() => {
+    openRecipe(id);
     setMainFeatureView(null);
     renderMain();
     renderSidebar();
-  }));
-  container.appendChild(div);
+  });
+}
+
+// under the category tiles: the recipes worked on last, so the usual one is a single press away
+const RECENT_SHOWN = 10;
+function renderRecentRecipes(box){
+  const recent = [...recipes].sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0)).slice(0, RECENT_SHOWN);
+  box.innerHTML = recent.length ? `
+    <h2 class="rcp-recent-title">Recently edited</h2>
+    <table class="rcp-recent">
+      <thead><tr><th>Recipe</th><th class="rcp-recent-cat">Category</th><th class="rcp-recent-by">Edited by</th><th>Edited</th></tr></thead>
+      <tbody>${recent.map(r => `
+        <tr data-id="${escapeHtml(r.id)}">
+          <td><button type="button" class="rcp-recent-open">${escapeHtml(recipeDisplayLabel(r))}</button></td>
+          <td class="rcp-recent-cat">${escapeHtml((r.productType||'').trim() || 'Uncategorized')}</td>
+          <td class="rcp-recent-by">${escapeHtml((r.updatedBy || r.createdBy || '').split('@')[0]) || EMPTY}</td>
+          <td class="rcp-recent-at">${escapeHtml(formatActivityDateTime(r.updatedAt || r.createdAt)) || EMPTY}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : '';
+  box.querySelectorAll('tr[data-id]').forEach(tr => tr.addEventListener('click', () => openFromList(tr.dataset.id)));
 }
 
 // Flat (optionally category-filtered) list — used by the full-page Recipes
@@ -278,6 +301,7 @@ export function mountRecipesListView(){
       </div>
       <div id="recipesListCategoryHeader"></div>
       <div class="recipe-category-grid" id="recipesListCategoryGrid"></div>
+      <div id="recipesListRecent"></div>
       <div class="recipe-list" id="recipesListGrid"></div>
     </div>
   `;
@@ -329,6 +353,8 @@ export function renderRecipesListGrid(){
   const showingCategoryTiles = !q && !recipesListCategoryFilter;
   catGridEl.style.display = showingCategoryTiles ? '' : 'none';
   listEl.style.display = showingCategoryTiles ? 'none' : '';
+  const recentEl = document.getElementById('recipesListRecent');
+  recentEl.style.display = showingCategoryTiles ? '' : 'none';
 
   if(showingCategoryTiles){
     headerEl.innerHTML = '';
@@ -339,6 +365,7 @@ export function renderRecipesListGrid(){
         renderRecipesListGrid();
       });
     });
+    renderRecentRecipes(recentEl);
     return;
   }
 

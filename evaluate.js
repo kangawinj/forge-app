@@ -232,12 +232,12 @@ function reviewHtml(products, criteria){
               return `
               <div class="eval-wizard-review-row eval-wizard-review-row-3col">
                 <span>${escapeHtml(c.label)}</span>
-                <b>${escapeHtml(comment || '-')}</b>
+                <b>${escapeHtml(comment || '—')}</b>
                 <span class="eval-wizard-review-note-col">${escapeHtml(improve)}</span>
               </div>
             `;
             }).join('')}
-            <div class="eval-wizard-review-row"><span>Test Result</span><b class="${EVAL_WIZARD_RESULT_CLASSES[ans.testResult] || ''}">${escapeHtml(ans.testResult || '-')}</b></div>
+            <div class="eval-wizard-review-row"><span>Test Result</span><b class="${EVAL_WIZARD_RESULT_CLASSES[ans.testResult] || ''}">${escapeHtml(ans.testResult || '—')}</b></div>
           </div>
         `;
       }).join('')}
@@ -275,7 +275,7 @@ function render(data){
   rootEl.innerHTML = `
     <div class="card" style="margin-bottom:16px;">
       <div class="dash-card-title">${escapeHtml(data.trialLabel || 'Sensory Evaluation')}</div>
-      ${data.testDate ? `<div style="font-size:12px;color:var(--text-dim);margin-top:4px;">Tested ${escapeHtml(data.testDate)}</div>` : ''}
+      ${data.testDate ? `<div style="font-size:12px;color:var(--text-dim);margin-top:4px;">Tested ${escapeHtml(String(data.testDate).replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, d) => `${y} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${+d}`))}</div>` : ''}
       <div class="field" style="margin-top:16px;margin-bottom:0;">
         <label>Your Name</label>
         <input type="text" id="fGuestName" placeholder="e.g. John (Customer)">

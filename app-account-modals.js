@@ -57,7 +57,7 @@ function userAdminRowHtml(item, isPendingSection){
         </label>
         <label class="user-admin-permission-toggle">
           <input type="checkbox" data-role="toggle-bd-pricing" data-uid="${escapeHtml(item.id)}" ${item.bdPricingAccess ? 'checked' : ''}>
-          <b>BD Pricing Workspace</b>
+          <b>BD Pricing</b>
         </label>
         ${MODULE_PERMISSIONS.map(m => `
           <label class="user-admin-permission-toggle">

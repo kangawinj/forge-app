@@ -84,7 +84,7 @@ export function mountRefListsView(){
       <div id="refListExportHome" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
         <button type="button" class="btn btn-sm" id="btnExportRefListsExcel">${icon('download', 14)} Export Excel</button>
       </div>
-      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm page-new" id="btnCompanyAddOpen">${icon('plus', 14)} Add</button></div>
+      <div class="reflist-add-row" id="refListCompanyAddRow" style="display:none;"><button class="btn btn-primary btn-sm page-new" id="btnCompanyAddOpen">${icon('plus', 14)} New</button></div>
       <div class="reflist-company-form" id="refListCompanyForm" style="display:none;">
         <div class="rcf-head"><span class="rcf-title">New company</span><span class="rcf-sub">Only the name is required -- fill in the rest if you have it.</span></div>
         <div class="rcf-body">
@@ -121,7 +121,7 @@ export function mountRefListsView(){
         <input type="file" id="refListNewImageInput" aria-label="Picture" accept="image/*" style="display:none;max-width:160px;">
         <img id="refListNewImagePreview" src="" alt="" style="display:none;width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--border);">
         <button type="button" class="btn btn-sm" id="refListNewImageRemove" style="display:none;">Remove</button>
-        <button class="btn btn-primary btn-sm page-new" id="btnRefListAdd">${icon('plus', 14)} Add</button>
+        <button class="btn btn-primary btn-sm page-new" id="btnRefListAdd">${icon('plus', 14)} New</button>
       </div>
       <div class="reflist-add-row" id="refListSimpleFields" style="display:none;">
         <input type="text" id="refListNewInput" aria-label="New entry" placeholder="Add a new entry…">
@@ -779,7 +779,7 @@ export function renderRefListItems(){
         <input type="text" aria-label="Name" class="reflist-item-name-input" value="${escapeHtml(item.name)}${isCustomers && !isEditing && (item.abbr || '').trim() ? ' (' + escapeHtml(item.abbr.trim()) + ')' : ''}" ${isEditing ? '' : 'readonly tabindex="-1"'}${isContacts ? ' style="display:none;"' : ''}>
         ${isCustomers && isEditing ? `<input type="text" aria-label="Abbreviation" class="reflist-item-abbr-input" placeholder="Abbreviation (e.g. UHQ)" maxlength="20" value="${escapeHtml(item.abbr || '')}" ${isEditing ? '' : 'readonly'} title="Short name of the company -- offered in Projects as the Initiated by choices">` : ''}
         ${isCustomers && isEditing ? '</div>' : ''}
-        ${isCustomers ? `<input type="text" aria-label="Country of ${escapeHtml(item.name)}" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly tabindex="-1"'}>` : ''}
+        ${isCustomers && !isEditing && !(item.country || '').trim() ? `<button type="button" class="project-add reflist-add-country" data-role="edit" data-focus="country">+ Add country</button>` : isCustomers ? `<input type="text" aria-label="Country of ${escapeHtml(item.name)}" class="reflist-item-country-input" list="destinationDatalist" placeholder="Country (optional)" value="${escapeHtml(item.country || '')}" ${isEditing ? '' : 'readonly tabindex="-1"'}>` : ''}
         ${isCustomers && isEditing ? `
           <div class="reflist-locations-edit">
             <label class="reflist-locations-label">Locations (optional)</label>
@@ -911,7 +911,9 @@ export function renderRefListItems(){
 
   container.querySelectorAll('[data-role="edit"]').forEach(btn => {
     btn.addEventListener('click', () => {
+      const focusCountry = btn.dataset.focus === 'country';
       refListEditingId = btn.closest('.reflist-item').dataset.id;
+      if(focusCountry) setTimeout(() => document.querySelector('.rce .reflist-item-country-input')?.focus(), 0);
       const editingItem = metaLists[refListActiveTab].find(x => x.id === refListEditingId);
       refListEditingCustomerImage = editingItem ? (editingItem.image || '') : '';
       refListEditingLocations = editingItem ? [...(editingItem.locations || [])] : [];

@@ -2,7 +2,7 @@
 // grid views, per-pane Who filtering, and the multi-pane layout. Split
 // out of app-dashboard.js -- see that file's own top-of-file comment for
 // the overall file split.
-import { escapeHtml, icon, isMyActivity } from './app.js';
+import { formatYmd, escapeHtml, icon, isMyActivity } from './app.js';
 import { inScopeTask, allCalendarWindows } from './home-layout.js';
 import { projects, migrateMonthlyUpdate, muPlanSummaryLine, englishOnly, getTaskStatus } from './projects.js';
 // Circular import back to core app-dashboard.js -- safe, same pattern
@@ -70,20 +70,12 @@ export function calStepView(date, mode, dir){
   return d;
 }
 function calHeaderLabel(viewDate, mode){
-  if(mode === 'day') return viewDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  if(mode === 'day') return `${viewDate.toLocaleDateString('en-US', { weekday: 'long' })}, ${formatYmd(viewDate)}`;
   if(mode === 'year') return String(viewDate.getFullYear());
   if(mode === 'week'){
     const start = calWeekStart(viewDate);
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    const sameMonth = start.getMonth() === end.getMonth();
-    const startLabel = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    // toLocaleDateString with {day, year} but no month isn't a reliably
-    // supported Intl combination (some ICU builds return garbled output
-    // for it) -- build the same-month "22, 2026" tail by hand instead.
-    const endLabel = sameMonth
-      ? `${end.getDate()}, ${end.getFullYear()}`
-      : end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    return `${startLabel} – ${endLabel}`;
+    return `${formatYmd(start)} – ${start.getMonth() === end.getMonth() ? end.getDate() : formatYmd(end)}`;
   }
   return viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }

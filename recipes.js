@@ -18,7 +18,7 @@
 // circularity the files above use.
 import { wireSuggestKeys } from './suggest-keys.js';
 import { datedFileName } from './file-names.js';
-import {
+import { EMPTY, formatDateShort,
   escapeHtml, icon, uid, currentUser, mainFeatureView, setMainFeatureView,
   logActivityEvent, diffMainFields, showCloudError, isCurrentUserAdmin, playContentTransition,
   renderSidebar, formatActivityDateTime, formatDateLong, recipesCol, projects, metaLists,
@@ -167,7 +167,7 @@ export function linkedProjectInfoHtml(link){
   const factsLine2 = [
     project.responsiblePerson ? `<b>PD:</b> ${escapeHtml(project.responsiblePerson)}` : '',
     project.factoryName ? `<b>Factory:</b> ${escapeHtml(project.factoryName)}` : '',
-    `<b>Stage:</b> ${escapeHtml(product.stage || '-')}`
+    `<b>Stage:</b> ${escapeHtml(product.stage) || EMPTY}`
   ].filter(Boolean);
 
   // Everything under the Project's own "Requirements" box -- Portion/
@@ -181,7 +181,7 @@ export function linkedProjectInfoHtml(link){
   // Note) get their own labeled block.
   const req = getRequirements(project);
   const flavors = project.flavors || [];
-  const formatFlavorPrice = (f, price) => price ? `${escapeHtml(price)} ${escapeHtml(f.priceCurrency || 'THB')} / ${escapeHtml(f.priceUnit || 'kg')}` : '-';
+  const formatFlavorPrice = (f, price) => price ? `${escapeHtml(price)} ${escapeHtml(f.priceCurrency || 'THB')} / ${escapeHtml(f.priceUnit || 'kg')}` : '—';
   const productTableHtml = flavors.length ? `
     <div style="grid-column:1/-1;">
     <div class="material-detail-notes-label">Product</div>
@@ -191,12 +191,12 @@ export function linkedProjectInfoHtml(link){
       <tbody>${flavors.map(f => `
         <tr>
           <td>${escapeHtml(f.name || 'Untitled product')}</td>
-          <td>${f.sampleQty ? `${escapeHtml(f.sampleQty)}${f.sampleQtyUnit ? ' ' + escapeHtml(f.sampleQtyUnit) : ''}` : '-'}</td>
-          <td>${escapeHtml(f.sampleRequestDate || '-')}</td>
+          <td>${f.sampleQty ? `${escapeHtml(f.sampleQty)}${f.sampleQtyUnit ? ' ' + escapeHtml(f.sampleQtyUnit) : ''}` : EMPTY}</td>
+          <td>${escapeHtml(formatDateShort(f.sampleRequestDate) || '—')}</td>
           <td>${formatFlavorPrice(f, f.targetPrice)}</td>
           <td>${formatFlavorPrice(f, f.actualPrice)}</td>
-          <td>${escapeHtml(f.formulaRefCode || '-')}</td>
-          <td>${escapeHtml(f.note || '-')}</td>
+          <td>${escapeHtml(f.formulaRefCode) || EMPTY}</td>
+          <td>${escapeHtml(f.note) || EMPTY}</td>
         </tr>
       `).join('')}</tbody>
     </table>
@@ -569,11 +569,11 @@ function ingSubIngredientsHtml(ing, matched){
       <thead><tr><th>Type</th><th>Size</th><th>Unit</th><th>Cooking</th><th>% Yield</th></tr></thead>
       <tbody>${subs.map((si, idx) => `
         <tr data-sub-idx="${idx}" title="Click to use this in the Note field">
-          <td>${escapeHtml(si.type || '-')}</td>
-          <td>${escapeHtml(si.size || '-')}</td>
-          <td>${escapeHtml(si.sizeUnit || '-')}</td>
-          <td>${escapeHtml(si.cooking || '-')}</td>
-          <td>${si.yieldPct !== '' && si.yieldPct != null ? escapeHtml(si.yieldPct) + '%' : '-'}</td>
+          <td>${escapeHtml(si.type) || EMPTY}</td>
+          <td>${escapeHtml(si.size) || EMPTY}</td>
+          <td>${escapeHtml(si.sizeUnit) || EMPTY}</td>
+          <td>${escapeHtml(si.cooking) || EMPTY}</td>
+          <td>${si.yieldPct !== '' && si.yieldPct != null ? escapeHtml(si.yieldPct) + '%' : EMPTY}</td>
         </tr>
       `).join('')}</tbody>
     </table>
@@ -726,10 +726,10 @@ export function renderRecipeEditor(r){
             <div class="code-row">
               <span class="code-prefix" id="codeCountryDisplay" style="display:none;" title="Country code auto-filled from the linked Project's Destination Country"></span>
               <span class="code-prefix" id="codeYearDisplay">YY</span>
-              <span class="code-sep">-</span>
+              <span class="code-sep">—</span>
               <span class="code-prefix" id="codeProductTypeDisplay" title="From the Product Type field">TTT</span>
               <span class="code-prefix" id="codeRecipeSeqDisplay" title="Recipe sequence number for this product type — assigned automatically">NN</span>
-              <span class="code-sep">-</span>
+              <span class="code-sep">—</span>
               <span class="code-prefix">T</span>
               ${r.seriesId
                 ? `<span class="code-prefix code-trial-display" id="codeTrialDisplay" title="Trial number — assigned automatically by New Trial, part of this recipe's Series">${escapeHtml(trialNoDisplay(r.trialNo))}</span>`

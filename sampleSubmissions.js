@@ -1,4 +1,4 @@
-import {
+import { EMPTY, formatDateShort,
   escapeHtml, icon, logActivityEvent,
   playContentTransition, mainFeatureView, diffMainFields, requestAuthConfirm,
   formatActivityDateTime, sampleSubmissionsCol, showCloudError,
@@ -101,7 +101,7 @@ export function mountSampleSubmissionsView(){
         <div class="ssub-filters" id="ssubFilters"></div>
         <div id="ssubSideList"></div>
         <div class="ssub-side-foot">
-          <button type="button" class="btn" id="btnExportSubmissionsExcel">${icon('download', 14)} Export all to Excel</button>
+          <button type="button" class="btn" id="btnExportSubmissionsExcel">${icon('download', 14)} Export Excel</button>
           ${renumberBtnHtml}
         </div>
       </aside>
@@ -400,7 +400,7 @@ export function renderSubmissionsList(){
             <thead><tr><th>No.</th><th>Sample ID</th><th>Product</th><th>Qty (bags)</th><th>Unit value for customs (per bag)</th></tr></thead>
             <tbody>${ms.samples.map((row, idx) => `
               <tr data-sample-id="${escapeHtml(row.id)}">
-                <td>${idx + 1}</td><td>${escapeHtml(sampleIdFor(ms, row))}</td><td>${escapeHtml(sampleProductName(row) || '-')}</td>
+                <td>${idx + 1}</td><td>${escapeHtml(sampleIdFor(ms, row))}</td><td>${escapeHtml(sampleProductName(row)) || EMPTY}</td>
                 <td>${escapeHtml(String(row.actualQtySent !== '' && row.actualQtySent != null ? row.actualQtySent : (row.requestedQty || '')))}</td>
                 <td><input type="number" class="ssample-field" data-field="unitValue" value="${escapeHtml(row.unitValue || '')}" min="0" step="0.01" ${isEditing ? '' : 'readonly'}></td>
               </tr>`).join('') || '<tr><td colspan="5"><div class="overview-empty">No samples added yet</div></td></tr>'}</tbody>
@@ -439,7 +439,7 @@ export function renderSubmissionsList(){
       // a free-text cell that wraps onto more lines
       const wrapInp = field => `<textarea class="ssample-field ssub-wrap" data-field="${field}" rows="1" ${ro}>${escapeHtml(row[field])}</textarea>`;
       const img = row.photo || (p && (p.rmImage || p.ideaMenuImage));
-      const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" tabindex="0" title="${isEditing ? 'Click to see it large, change or remove it' : 'Click to see it large'}">` : (isEditing ? '' : '-')}${isEditing
+      const imgCell = `${img ? `<img class="ssub-spec-img ssub-photo" src="${escapeHtml(img)}" alt="" tabindex="0" title="${isEditing ? 'Click to see it large, change or remove it' : 'Click to see it large'}">` : (isEditing ? '' : '—')}${isEditing
         ? `<div class="ssub-photo-actions"><label class="ssub-photo-btn" title="${img ? 'Replace the photo' : 'Upload a photo'}">${img ? 'Change' : '+ Photo'}<input type="file" class="ssub-photo-input" accept="image/*" hidden></label>${row.photo ? `<button type="button" class="ssub-photo-btn" data-role="remove-photo" title="Remove the uploaded photo">${icon('x')}</button>` : ''}</div>`
         : ''}`;
       // Cooking Instruction: while editing, a dropdown of the Cooking Methods (Reference Lists) fills the box with that method's steps
@@ -456,8 +456,8 @@ export function renderSubmissionsList(){
           <td>${wrapInp('certification')}</td>
           ${spec('packingStyle')}${spec('size')}
           <td>${isEditing
-            ? `<select class="ssample-field" data-field="developmentStatus"><option value="">-</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
-            : `<input type="text" value="${escapeHtml(row.developmentStatus || '-')}" readonly>`}</td>
+            ? `<select class="ssample-field" data-field="developmentStatus"><option value="">—</option>${SUBMISSION_DEV_STATUS_OPTIONS.map(o => `<option value="${o}" ${row.developmentStatus === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
+            : `<input type="text" value="${escapeHtml(row.developmentStatus || '—')}" readonly>`}</td>
           <td>${inp('requestedQty', 'number')}</td>
           <td>${inp('actualQtySent', 'number')}</td>
           <td>${wrapInp('netWtPerBag')}</td>
@@ -477,7 +477,7 @@ export function renderSubmissionsList(){
         <div class="part-header" style="margin-bottom:12px;">
           <button type="button" class="part-toggle-btn${isExpanded ? ' open' : ''}" title="Expand / collapse this submission">${icon('chevron-right')}</button>
           <span style="font-weight:700;font-size:14px;color:var(--primary-dark);">${escapeHtml(submissionLabel(s))}</span>
-          <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${s.presentDate.slice(8, 10)}/${s.presentDate.slice(5, 7)}/${s.presentDate.slice(0, 4)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'} ${statusChipHtml(s)}</span>
+          <span class="part-header-summary">${/^(\d{4})-(\d{2})-(\d{2})/.test(s.presentDate || '') ? `Presented ${formatDateShort(s.presentDate)} · ` : ''}${ms.samples.length} sample${ms.samples.length === 1 ? '' : 's'} ${statusChipHtml(s)}</span>
           ${headActionsHtml({ isEditing, shipOn, size: ' btn-sm' })}
         </div>`;
     const samplesTable = `

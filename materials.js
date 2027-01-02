@@ -1,4 +1,4 @@
-import {
+import { EMPTY,
   escapeHtml, icon, formatMoq, materialLabel, extractMoqNumber, requestAuthConfirm,
   DELETE_APPROVER_EMAIL, approverMaterialsCol, logActivityEvent, currentUser, uid,
   diffMainFields, snapshotMainFields, playContentTransition, resizeImageFile,
@@ -192,11 +192,11 @@ export function renderMaterialTable(){
       <td>${m.image ? `<img src="${escapeHtml(m.image)}" class="material-thumb" alt="${escapeHtml(m.nameEn)}">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
       <td>${escapeHtml(m.nameEn)}${getAllergens(m.allergens).length ? '' : '<span class="alg-badge">Allergen not checked</span>'}</td>
       <td>${escapeHtml(m.nameTh)}</td>
-      <td${m.vendorCode ? '' : ' class="no-code"'}>${escapeHtml(m.vendorCode || '-')}</td>
-      <td>${escapeHtml(m.vendorName || '-')}</td>
-      <td>${escapeHtml(m.manufacturer || '-')}</td>
-      <td>${m.price !== '' && m.price != null ? '฿' + escapeHtml(String(m.price)) + (m.priceIsIdea ? ' <span class="mu-badge" title="Estimated price, not yet confirmed with the vendor">IDEA</span>' : '') : '-'}</td>
-      <td>${escapeHtml(formatMoq(m.moq) || '-')}</td>
+      <td${m.vendorCode ? '' : ' class="no-code"'}>${escapeHtml(m.vendorCode) || EMPTY}</td>
+      <td>${escapeHtml(m.vendorName) || EMPTY}</td>
+      <td>${escapeHtml(m.manufacturer) || EMPTY}</td>
+      <td>${m.price !== '' && m.price != null ? '฿' + escapeHtml(String(m.price)) + (m.priceIsIdea ? ' <span class="mu-badge" title="Estimated price, not yet confirmed with the vendor">IDEA</span>' : '') : EMPTY}</td>
+      <td>${escapeHtml(formatMoq(m.moq)) || EMPTY}</td>
       <td>
         <button class="icon-btn" data-edit-material="${escapeHtml(m.id)}" title="Edit this ingredient">${icon('pencil')}</button>
       </td>
@@ -237,14 +237,14 @@ export function mountMaterialsView(){
   main.innerHTML = `
     <div class="card lib-page page-flat" id="libPage">
       <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
-        <h1 class="page-title">Ingredient Library</h1>
+        <h1 class="page-title">Ingredients</h1>
         <input type="text" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes…" style="flex:1;">
         <button type="button" class="btn btn-sm" id="btnMaterialDataCheck">Incomplete data</button>
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
-        <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddMaterial">${icon('plus', 14)} <span class="page-new-long">Add Ingredient</span><span class="page-new-short">New</span></button>
+        <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddMaterial">${icon('plus', 14)} <span class="page-new-long">New Ingredient</span><span class="page-new-short">New</span></button>
       </div>
       <div class="material-add-form" id="materialAddForm" style="display:none;">
-        <div class="card-title" id="materialFormTitle" style="font-size:13px;margin-bottom:10px;">+ Add New Ingredient</div>
+        <div class="card-title" id="materialFormTitle" style="font-size:13px;margin-bottom:10px;">New Ingredient</div>
         <div class="grid-3">
           <div class="field">
             <label>1. Ingredient Name (English)*</label>
@@ -462,11 +462,11 @@ function subIngredientsHtml(m){
         <thead><tr><th>Type</th><th>Size</th><th>Unit</th><th>Cooking</th><th>% Yield</th><th title="Price/kg divided by the % Yield">Price/kg (after yield)</th></tr></thead>
         <tbody>${m.subIngredients.map(si => `
           <tr>
-            <td>${escapeHtml(si.type || '-')}</td>
-            <td>${escapeHtml(si.size || '-')}</td>
-            <td>${escapeHtml(si.sizeUnit || '-')}</td>
-            <td>${escapeHtml(si.cooking || '-')}</td>
-            <td>${si.yieldPct !== '' && si.yieldPct != null ? escapeHtml(si.yieldPct) + '%' : '-'}</td>
+            <td>${escapeHtml(si.type) || EMPTY}</td>
+            <td>${escapeHtml(si.size) || EMPTY}</td>
+            <td>${escapeHtml(si.sizeUnit) || EMPTY}</td>
+            <td>${escapeHtml(si.cooking) || EMPTY}</td>
+            <td>${si.yieldPct !== '' && si.yieldPct != null ? escapeHtml(si.yieldPct) + '%' : EMPTY}</td>
             <td>${escapeHtml(subIngredientPrice(m, si))}</td>
           </tr>
         `).join('')}</tbody>
@@ -487,7 +487,7 @@ export function openMaterialDetail(m){
     ['E-Number', m.insNumber]
   ].map(([label, value]) => `
     <dt>${escapeHtml(label)}</dt>
-    <dd>${escapeHtml(value || '-')}</dd>
+    <dd>${escapeHtml(value) || EMPTY}</dd>
   `).join('');
 
   body.innerHTML = `
@@ -709,7 +709,7 @@ function cancelEditMaterial(){
   allergensEditing = [];
   renderAllergenChips();
   closeAllergenPopover();
-  document.getElementById('materialFormTitle').textContent = '+ Add New Ingredient';
+  document.getElementById('materialFormTitle').textContent = 'New Ingredient';
   document.getElementById('btnAddMaterial').textContent = '+ Add to Library';
   document.getElementById('btnCancelEditMaterial').style.display = 'none';
   document.getElementById('materialFormError').textContent = '';

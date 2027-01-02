@@ -1,4 +1,4 @@
-import {
+import { EMPTY, formatDateShort,
   escapeHtml, icon, resizeImageFile, requestAuthConfirm, playContentTransition,
   formatActivityDateTime, formatDateLong, formatTimeOnly, currentUser, uid,
   mainFeatureView, setMainFeatureView, recipesLoaded, currentId, renderMain, renderSidebar,
@@ -1061,6 +1061,7 @@ const PROJ_COL_VALUE = {
   factoryName: p => p.factoryName || ''
 };
 function projColValueLabel(colKey, v){
+  if(colKey === 'requestDate' && v) return formatDateShort(String(v).split('/').reverse().join('-'));
   if(colKey === 'category') return v ? (PROJECT_CATEGORIES.find(c => c.key === v)?.label || v) : 'Not set';
   if(colKey === 'priority') return v ? (PROJECT_PRIORITIES.find(x => x.key === v)?.label || v) : 'Not set';
   return v || '(Blank)';
@@ -1736,7 +1737,7 @@ function renderNewProjectPanel(){
           </div>
           <div class="field" style="margin-bottom:0;">
             <label>Cooked</label>
-            <select id="newProjCooked"><option value="">-</option><option value="done">&#9675; Cooked</option><option value="partial">&#9651; Partly</option><option value="none">&ndash; Not yet</option></select>
+            <select id="newProjCooked"><option value="">—</option><option value="done">&#9675; Cooked</option><option value="partial">&#9651; Partly</option><option value="none">&ndash; Not yet</option></select>
           </div>
           <div class="field" style="margin-bottom:0;">
             <label>Category</label>
@@ -2414,7 +2415,7 @@ function renderProjectGanttChart(){
   const showToday = now >= rangeStart && now <= rangeEnd;
   const gridlinesHtml = months.map(m => `<div class="gantt-gridline" style="left:${xOf(m.getTime())}px"></div>`).join('')
     + (showToday ? `<div class="gantt-today-line" style="left:${xOf(now)}px" title="Today"></div>` : '');
-  const monthLabelsHtml = months.map(m => `<div class="gantt-month-label" style="left:${xOf(m.getTime())}px">${escapeHtml(m.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }))}</div>`).join('');
+  const monthLabelsHtml = months.map(m => `<div class="gantt-month-label" style="left:${xOf(m.getTime())}px">${escapeHtml(`${m.getFullYear()} ${m.toLocaleDateString('en-US', { month: 'short' })}`)}</div>`).join('');
 
   const barsHtml = withDates.map((p, i) => {
     const left = xOf(toTime(p.startDate));
@@ -2585,7 +2586,7 @@ export function renderProjectsList(){
                 ${projMuAllCols ? '<p class="proj-menu-note">Double-click a cell to edit it. Your password is asked to confirm.</p>' : ''}
               </div>
             </div>
-            <button type="button" class="btn" id="btnExportProjectsStatusExcel" title="Download the projects of this tab as an Excel file">${icon('download', 14)} Excel</button>
+            <button type="button" class="btn" id="btnExportProjectsStatusExcel" title="Download the projects of this tab as an Excel file">${icon('download', 14)} Export Excel</button>
           </div>
           <div class="proj-mu-hscroll" tabindex="0" role="group" aria-label="Projects table. Arrow keys move between cells, Enter edits"><div class="proj-mu-hscroll-inner" style="min-width:${projMuListMinWidth()};">
           <div class="proj-gallery-list-header proj-xl-header" style="grid-template-columns:${escapeHtml(projMuListGridColumns())};">
@@ -2732,7 +2733,7 @@ export function renderProjectsList(){
             return `
               <tr data-product-id="${escapeHtml(prod.id)}">
                 ${nameCell}
-                <td>${escapeHtml(prod.salesRep || '-')}</td>
+                <td>${escapeHtml(prod.salesRep) || EMPTY}</td>
                 <td>${escapeHtml(prod.stage || PROJECT_STAGES[0])}</td>
                 <td style="font-size:12px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(formatActivityDateTime(prod.updatedAt) || '')}</td>
                 <td style="white-space:nowrap;">
@@ -2953,7 +2954,7 @@ export function renderProjectsList(){
             <td data-col="ownerSalesRep">${missingCell(p.ownerSalesRep)}</td>
             <td data-col="factoryName">${missingCell(p.factoryName)}</td>
             <td data-col="factorySalesRep">${missingCell(p.factorySalesRep)}</td>
-            <td data-col="requestDate" class="proj-date">${missingCell(p.requestDate)}</td>
+            <td data-col="requestDate" class="proj-date">${missingCell(formatDateShort(p.requestDate))}</td>
             <td data-col="requirements">${Object.entries(req).some(([k, v]) => {
               if(k === 'cookingCondition') return v.some(g => g.method || g.steps.length);
               if(k === 'referenceImages' || k === 'recipeAttachments') return v.length > 0;
@@ -2972,7 +2973,7 @@ export function renderProjectsList(){
         // instead of a long column of dashes.
         const detailRowsHtml = rows => rows.map(([label, value]) => `
           <dt>${escapeHtml(label)}</dt>
-          <dd>${escapeHtml(value || '-')}</dd>
+          <dd>${escapeHtml(value) || EMPTY}</dd>
         `).join('');
         const flavors = p.flavors || [];
         // [label, value, the edit form's own input -- where "Still missing" puts the cursor]
@@ -2983,8 +2984,8 @@ export function renderProjectsList(){
           ]],
           ['Factory and dates', [
             ['Factory', p.factoryName, '.proj-factory'],
-            ['Requested', p.requestDate, '.proj-request-date'],
-            ['Start date', p.startDate, '.proj-start-date']
+            ['Requested', formatDateShort(p.requestDate), '.proj-request-date'],
+            ['Start date', formatDateShort(p.startDate), '.proj-start-date']
           ]],
           ['Product', [
             ['Portion weight', p.portionWeightQty ? formatPortionWeight(p) : '', '.proj-portion-qty'],
@@ -2994,10 +2995,10 @@ export function renderProjectsList(){
           ]]
         ];
         const certificateText = certificateSummaryText(req.certificate);
-        const certificateMissing = !certificateText || certificateText === '-';
+        const certificateMissing = !certificateText || certificateText === '-' || certificateText === '—';
         // The panel on the right: every field, and "Add" where one is still empty (it opens the form with the cursor in that field)
-        const addBtn = (label, selector) => `<button type="button" class="project-add" data-role="fill-missing" data-target="${selector}" aria-label="Add ${escapeHtml(label)}">Add</button>`;
-        const addFile = (label, key) => `<label class="project-add" title="One file: a PDF under 700 KB, or a photo">Add file<input type="file" class="project-doc-slot-input" data-doc-slot="${key}" data-attach-noted="1" accept=".pdf,image/*" aria-label="Add ${label}"></label>`;
+        const addBtn = (label, selector) => `<button type="button" class="project-add" data-role="fill-missing" data-target="${selector}" aria-label="Add ${escapeHtml(label)}">+ Add</button>`;
+        const addFile = (label, key) => `<label class="project-add" title="One file: a PDF under 700 KB, or a photo">+ Add file<input type="file" class="project-doc-slot-input" data-doc-slot="${key}" data-attach-noted="1" accept=".pdf,image/*" aria-label="Add ${label}"></label>`;
         const sideGroups = [
           ...detailGroups.map(([title, fields]) => [title, [
             ...(title === 'Product' ? [['Product', p.products.length ? `${p.products.length} linked` : '', addBtn('Product', '.add-product-select')]] : []),
@@ -3017,7 +3018,7 @@ export function renderProjectsList(){
               <h3>${title}</h3>
               <dl>${rows.map(([label, value, add]) => `<div${value ? '' : ' class="not-filled"'}><dt>${escapeHtml(label)}</dt><dd>${value ? escapeHtml(value) : add}</dd></div>`).join('')}</dl>
             </section>`).join('');
-        const formatFlavorPrice = (f, price) => price ? `${escapeHtml(price)} ${escapeHtml(f.priceCurrency || 'THB')} / ${escapeHtml(f.priceUnit || 'kg')}` : '-';
+        const formatFlavorPrice = (f, price) => price ? `${escapeHtml(price)} ${escapeHtml(f.priceCurrency || 'THB')} / ${escapeHtml(f.priceUnit || 'kg')}` : '—';
         const readOnlyFlavorsHtml = flavors.length ? `
           <div class="flavor-table-scroll">
           <table class="flavor-table">
@@ -3025,12 +3026,12 @@ export function renderProjectsList(){
             <tbody>${flavors.map(f => `
               <tr>
                 <td>${escapeHtml(f.name || 'Untitled product')}</td>
-                <td>${f.sampleQty ? `${escapeHtml(f.sampleQty)}${f.sampleQtyUnit ? ' ' + escapeHtml(f.sampleQtyUnit) : ''}` : '-'}</td>
-                <td>${escapeHtml(f.sampleRequestDate || '-')}</td>
+                <td>${f.sampleQty ? `${escapeHtml(f.sampleQty)}${f.sampleQtyUnit ? ' ' + escapeHtml(f.sampleQtyUnit) : ''}` : EMPTY}</td>
+                <td>${escapeHtml(formatDateShort(f.sampleRequestDate) || '—')}</td>
                 <td>${formatFlavorPrice(f, f.targetPrice)}</td>
                 <td>${formatFlavorPrice(f, f.actualPrice)}</td>
-                <td>${escapeHtml(f.formulaRefCode || '-')}</td>
-                <td>${escapeHtml(f.note || '-')}</td>
+                <td>${escapeHtml(f.formulaRefCode) || EMPTY}</td>
+                <td>${escapeHtml(f.note) || EMPTY}</td>
               </tr>
             `).join('')}</tbody>
           </table>
@@ -4537,7 +4538,8 @@ function projPasteValue(field, cfg, raw){
   if(cfg.kind === 'text') return text.replace(/\s*\n\s*/g, ' ');
   if(cfg.kind === 'date'){
     if(!text) return '';
-    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text), dmy = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(text);
+    const named = /^(\d{4}) ([A-Za-z]{3}) (\d{1,2})$/.exec(text), mon = named ? 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(named[2].toLowerCase()) / 3 + 1 : 0;
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(mon ? `${named[1]}-${mon}-${named[3]}` : text), dmy = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(text);
     if(!iso && !dmy) return undefined;
     let [y, m, day] = iso ? [+iso[1], +iso[2], +iso[3]] : [+dmy[3], +dmy[2], +dmy[1]];
     if(y > 2400) y -= 543;   // a Buddhist-era year from a Thai spreadsheet
@@ -4545,7 +4547,7 @@ function projPasteValue(field, cfg, raw){
     return date.getUTCMonth() === m - 1 && date.getUTCDate() === day ? date.toISOString().slice(0, 10) : undefined;
   }
   const options = cfg.options(), plain = s => String(s).toLowerCase().replace(/^[\u25CB\u25B3\u2013-]\s+/, '').trim();
-  if(!text || text === '-') return options.some(o => o[0] === '') ? '' : undefined;
+  if(!text || text === '-' || text === '—') return options.some(o => o[0] === '') ? '' : undefined;
   if(field === 'cookedStatus'){ const k = Object.keys(COOKED_LABELS).find(x => COOKED_LABELS[x].symbol === text); if(k) return k; }
   const hit = options.find(o => o[0] && (plain(o[0]) === plain(text) || plain(o[1]) === plain(text)))
     || (field === 'priority' && options.find(o => PROJECT_PRIORITIES.find(x => x.key === o[0])?.short.toLowerCase() === plain(text)));
@@ -4829,7 +4831,7 @@ function projectMonthUpdateInfo(p, monthStr){
   return {
     // the Monthly Update cells (and their Excel export) show the English version only; Thai / Japanese stay in the
     // project's own Monthly Updates and the quick-edit window
-    text: (monthlyLangsOf(latest).En || '').trim() || '-',
+    text: (monthlyLangsOf(latest).En || '').trim() || '—',
     recordedAt: latest.updatedAt || latest.createdAt,
     createdBy: latest.updatedBy || latest.createdBy || '',
     photos: latest.photos || []
@@ -4863,7 +4865,7 @@ function openProjMuQuickEdit(projectId, month){
   // blank for a month with no entry yet. An entry that was never edited
   // reads the same on both lines (updatedBy only fills in on an edit).
   const metaEl = document.getElementById('projMuQuickEditMeta');
-  const metaLine = (label, who, when) => `<div>${label} <b>${escapeHtml(who || '-')}</b>${when ? ' · ' + escapeHtml(formatActivityDateTime(when)) : ''}</div>`;
+  const metaLine = (label, who, when) => `<div>${label} <b>${escapeHtml(who) || EMPTY}</b>${when ? ' · ' + escapeHtml(formatActivityDateTime(when)) : ''}</div>`;
   metaEl.innerHTML = existing
     ? metaLine('First entered by', existing.createdBy, existing.createdAt) + metaLine('Last edited by', existing.updatedBy || existing.createdBy, existing.updatedAt || existing.createdAt)
     : '';
@@ -5120,7 +5122,7 @@ function monthlyUpdatesSectionHtml(p, isEditing){
                 <button type="button" class="icon-btn" title="Delete" data-role="delete-monthly-summary">${icon('x', 12)}</button>
               ` : ''}
             </div>
-            <div class="proj-mu-summary-entry-text" title="${escapeHtml(ms.text)}">${escapeHtml((monthlyLangsOf(ms).En || '').trim() || ms.text || '-')}</div>
+            <div class="proj-mu-summary-entry-text" title="${escapeHtml(ms.text)}">${escapeHtml((monthlyLangsOf(ms).En || '').trim() || ms.text) || EMPTY}</div>
             ${ms.photos && ms.photos.length ? `<div class="mu-attachments-chiplist proj-mu-photos-grid" data-role="proj-mu-summary-photos">${muAttachmentChipsHtml(ms.photos, false)}</div>` : ''}
           </div>
         `;
@@ -5178,7 +5180,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
             ${(() => { const c = projectCategoryOf(p); return `<span class="pl-cell pl-center pl-hide-sm pl-editable${c.auto ? ' pl-cat-auto' : ''}" data-edit-field="category" data-project-id="${escapeHtml(p.id)}" title="${c.auto && c.label ? 'Worked out from Target Market -- pick a Category on the project to set it yourself' : ''}">${escapeHtml(c.label)}</span>`; })()}
             <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="ownerSalesRep" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.ownerSalesRep || '')}</span>
             <span class="pl-cell pl-center pl-editable" data-edit-field="responsiblePerson" data-label="PD owner" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.responsiblePerson || 'Unassigned PD')}</span>
-            <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="requestDate" data-project-id="${escapeHtml(p.id)}">${escapeHtml(formatXlDate(p.requestDate))}</span>
+            <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="requestDate" data-project-id="${escapeHtml(p.id)}">${escapeHtml(formatDateShort(p.requestDate))}</span>
             <span class="pl-cell pl-center pl-hide-sm pl-cooked pl-editable" data-edit-field="cookedStatus" data-project-id="${escapeHtml(p.id)}" title="${escapeHtml(COOKED_LABELS[p.cookedStatus]?.title || '')}">${COOKED_LABELS[p.cookedStatus]?.symbol || ''}</span>
             <span class="pl-cell pl-center pl-hide-sm pl-editable" data-edit-field="factoryName" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.factoryName || '')}</span>
             <span class="pl-cell pl-overview pl-hide-sm pl-editable" data-edit-field="overview" data-project-id="${escapeHtml(p.id)}">${escapeHtml(p.overview || '')}</span>

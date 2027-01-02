@@ -1,7 +1,7 @@
 // Version History -- snapshot & restore a recipe's formulation. Split out
 // of recipes.js (which grew past 5,200 lines) -- see recipes.js's own
 // top-of-file comment for the overall file split.
-import {
+import { EMPTY, formatDateShort,
   escapeHtml, icon, uid, wireModalOverlayClose, renderMain,
   readOnlyIngredientTreeHtml, readOnlyProcessesHtml, showCloudError
 } from './app.js';
@@ -150,8 +150,8 @@ export async function openVersionPreview(r, v){
     <div class="reflist-item-meta" style="margin-bottom:12px;">Saved ${escapeHtml(new Date(v.savedAt).toLocaleString())}</div>
     <div class="compare-info-col">
       <div class="ci-name">${escapeHtml(snap.name || 'Untitled recipe')}</div>
-      <div class="ci-row"><b>Code:</b> ${escapeHtml(snap.code || '-')}</div>
-      <div class="ci-row"><b>Date:</b> ${escapeHtml(snap.date || '-')}</div>
+      <div class="ci-row"><b>Code:</b> ${escapeHtml(snap.code) || EMPTY}</div>
+      <div class="ci-row"><b>Date:</b> ${escapeHtml(formatDateShort(snap.date) || '—')}</div>
       <div class="ci-row"><b>Total weight:</b> ${formatWeight(totalWt)}</div>
       ${descriptionListHtml(snap)}
       ${cookingGuidelineHtml(snap)}

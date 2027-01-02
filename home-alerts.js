@@ -1,6 +1,6 @@
 // Home page reminders worked out from data Forge already has. Drawn into #homeFollowUp and #homeAlerts, and drawn again on their own when
 // that data arrives or changes (the rest of the Home page is left alone).
-import {
+import { formatYmd, formatDateShort,
   escapeHtml, icon, currentUser, hasModuleAccess, sampleSubmissionsCol, bangkokTodayStr,
   setMainFeatureView, renderMain, renderSidebar, ingredientMaster, findMaterialByLabel, materialLabel, openMaterialDetail,
   computeIngredientCost
@@ -20,7 +20,6 @@ const SHOWN = 6;
 let showAllFollowUps = false;
 
 const DATE = /^\d{4}-\d{2}-\d{2}/;
-const dmy = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 // Submissions whose samples went out a while ago with nothing from the customer written down: no comment on any sample
 // and not marked as followed up. Counted from Present. Date, or from Expected receipt when that is empty.
@@ -43,7 +42,7 @@ export function followUpCardHtml(){
     <div class="ha-row">
       <div class="ha-what">
         <div class="ha-title">${escapeHtml(s.customer || 'No customer')} <span class="ha-dim">${escapeHtml(s.formNo || '')}</span></div>
-        <div class="ha-dim">${presented ? 'Presented' : 'Expected'} ${dmy(since)} · <b>${days} days ago</b> · ${s.samples.length} sample${s.samples.length === 1 ? '' : 's'}</div>
+        <div class="ha-dim">${presented ? 'Presented' : 'Expected'} ${formatDateShort(since)} · <b>${days} days ago</b> · ${s.samples.length} sample${s.samples.length === 1 ? '' : 's'}</div>
       </div>
       <button type="button" class="btn btn-sm" data-ha-open-submission="${escapeHtml(s.id)}">Open</button>
       <button type="button" class="btn btn-sm" data-ha-followed="${escapeHtml(s.id)}" title="Stop reminding about this one">${icon('check', 12)} Followed up</button>
@@ -117,8 +116,7 @@ function priceCardHtml(){
     const hits = hasModuleAccess('recipes')
       ? recipes.map(r => recipeImpact(r, c)).filter(Boolean).sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before)) : [];
     const all = openPriceRows.has(c.m.id);
-    const d = new Date(c.at);
-    const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    const date = formatYmd(new Date(c.at));
     return `
     <div class="ha-price">
       <div class="ha-row ha-head">
