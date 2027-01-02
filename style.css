@@ -3961,19 +3961,19 @@
   .mu-entry-body{
     --status-color:#64748b;
     --status-soft:#f8fafc;
-    border-left:5px solid var(--status-color);
+    border:1px solid color-mix(in srgb, var(--status-color) 45%, #fff);
     border-radius:var(--radius);
-    padding:2px 12px 2px 14px;
-    background:linear-gradient(90deg, var(--status-soft) 0, transparent 140px);
+    padding:2px 12px;
+    background:var(--status-soft);
   }
   .mu-entry-body.mu-status-overdue{--status-color:#dc2626;--status-soft:#fef2f2;}
   .mu-entry-body.mu-status-today{--status-color:#f59e0b;--status-soft:#fffbeb;}
   .mu-entry-body.mu-status-upcoming{--status-color:#2563eb;--status-soft:#eff6ff;}
   .mu-entry-body.mu-status-nodate{--status-color:#64748b;--status-soft:#f8fafc;}
-  /* Completed rows drop the border/gradient (just a badge instead) so a
+  /* Completed rows drop the colour (just a badge instead) so a
      finished task reads as calm/done rather than competing for attention
      with what's actually still outstanding. */
-  .mu-entry-body.mu-status-completed{border-left-color:transparent;background:none;padding-left:14px;}
+  .mu-entry-body.mu-status-completed{border-color:transparent;background:none;}
   .mu-status-badge{
     display:inline-flex;
     align-items:center;
@@ -6426,7 +6426,7 @@
 
   /* Two people editing the same recipe (see recipes-conflict.js) */
   .recipe-conflict-bar{position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:1200;width:min(720px,calc(100vw - 24px));
-    background:#fff7e6;border:1px solid #f0b429;border-left:5px solid #e08a00;border-radius:var(--radius);box-shadow:0 8px 28px rgba(0,0,0,.2);
+    background:#fff7e6;border:1px solid #e08a00;border-radius:var(--radius);box-shadow:0 8px 28px rgba(0,0,0,.2);
     padding:12px 14px;font-size:13px;color:#4a3300;}
   .recipe-conflict-bar b{color:#3a2600;}
   .recipe-conflict-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
@@ -6675,7 +6675,7 @@
   @media screen and (min-width:1000px){
     .part-header > .trial-row-actions{justify-content:flex-end;}
   }
-  .trial-summary-attached{display:flex;align-items:flex-start;gap:8px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:var(--radius);background:var(--bg);font-size:13px;line-height:1.5;}
+  .trial-summary-attached{display:flex;align-items:flex-start;gap:8px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);font-size:13px;line-height:1.5;}
   .trial-summary-attached .lucide-icon{flex-shrink:0;margin-top:3px;}
   .trial-summary-attached b{overflow-wrap:anywhere;}
   /* Excel Sheets: editing a table in place */
@@ -8164,7 +8164,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .recipe-allergens .ra-list li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;}
 .recipe-allergens .ra-name{display:inline-block;min-width:150px;font-weight:600;background:var(--accent-light);border-radius:6px;padding:2px 8px;}
 .recipe-allergens .ra-from{color:var(--text-dim);overflow-wrap:anywhere;}
-.recipe-allergens .ra-warn{margin-top:8px;border-left:3px solid #e8a200;background:rgba(232,162,0,.09);border-radius:6px;padding:8px 10px;line-height:1.5;overflow-wrap:anywhere;}
+.recipe-allergens .ra-warn{margin-top:8px;border:1px solid #e8a200;background:rgba(232,162,0,.09);border-radius:6px;padding:8px 10px;line-height:1.5;overflow-wrap:anywhere;}
 
 /* Home: reminders (sample follow-up) */
 #homeAlerts:empty{display:none;}

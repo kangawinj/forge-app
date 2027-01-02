@@ -1162,4 +1162,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.7.0", date: "2027-01-02", note: "Projects table works more like a spreadsheet on a computer: drag (or Shift+click, Shift+arrows) to select a block of cells, Ctrl+C copies it into Excel, and Ctrl+V pastes into the editable columns (password once, with Undo)." },
   { version: "3.8.0", date: "2027-01-02", note: "Products and Ingredients lists work from the keyboard like a spreadsheet: click a cell, move with the arrow keys or Tab, Enter or F2 opens the record to edit, Ctrl+C copies the cell." },
   { version: "3.9.0", date: "2027-01-02", note: "Column widths can be dragged on a computer in Projects, Products and Ingredients: pull the right edge of a heading, double-click it to reset. Widths are remembered in this browser." },
+  { version: "3.10.0", date: "2027-01-02", note: "Ctrl+Z (Cmd+Z on a Mac) takes back your latest table edits on a computer: cells, pastes, pictures and review ticks in Projects, and drag-filled cells in Sample Submissions, newest first. It does not overwrite a later change, and while typing in a box it still undoes the typing." },
 ];

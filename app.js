@@ -946,7 +946,7 @@ function showPlace({ view, recipeId, projectId }){
   return true;
 }
 // what Back would otherwise leave hanging over the next page
-const POPUPS = '.modal-overlay.open, .proj-imgpop-overlay, .logo-lightbox, .memo-preview-overlay, .ssdoc-overlay, .eval-wizard-overlay, .trial-summary-lightbox, .phone-full-text, .ssub-full';
+const POPUPS = '.modal-overlay.open, .proj-imgpop-overlay, .logo-lightbox, .memo-preview-overlay, .ssdoc-overlay, .eval-wizard-overlay, .trial-summary-lightbox, .ssub-full';
 initRoute(() => ({ view: mainFeatureView, recipeId: currentId || '', projectId: [...projectExpandedIds].pop() || '' }), (place, stay) => {
   if([...document.querySelectorAll(POPUPS)].some(e => e.getClientRects().length)){
     // Back closes the pop-up (those that close on Esc) and the page stays

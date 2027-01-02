@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.10.0", date: "2027-01-02", note: "Ctrl+Z (Cmd+Z on a Mac) takes back your latest table edits on a computer: cells, pastes, pictures and review ticks in Projects, and drag-filled cells in Sample Submissions, newest first. It does not overwrite a later change, and while typing in a box it still undoes the typing." },
   { version: "3.11.0", date: "2027-01-02", note: "The Back button (browser or phone) now steps between Forge's own pages, and the address names the open page, so a link can open a project or recipe directly. A new page starts at the top, and BD Pricing no longer shows red warnings for fields that are simply not filled in yet." },
   { version: "3.12.0", date: "2027-01-02", note: "Ingredients with no allergen information now say \"Allergen not checked\", apart from \"None\" (checked), with a one-press \"No allergens\" button. The Home calendar opens as Week and remembers the view you last chose on this device. Sample Submissions shows where each one stands (Preparing, Sent, Waiting feedback, Feedback received), worked out from what is already filled in, with a \"Waiting feedback\" filter." },
   { version: "3.13.0", date: "2027-01-02", note: "Home: Needs Attention and Sample follow-up now sit at the top, side by side on a computer; \"Do first\" shows the first five with \"Show all\". The Active Projects card counts the same projects as the Active tab on the Projects page (everything not Completed or Cancelled), with the number In Progress underneath, and opens that tab." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.16.1", date: "2027-01-02", note: "Projects on a phone: the search box in the Table view has its own line again, so there is room to type" },
   { version: "3.17.0", date: "2027-01-02", note: "Projects: a project's page now shows its development stage (Request to Launch, press a step to set it), the next action, target date and people in charge at the top, with Folder, Print, Copy link and Delete under More. In the Table view, drag a column's edge to resize it and choose Comfortable or Compact rows." },
   { version: "3.17.1", date: "2027-01-02", note: "Projects: Compact rows in the Table view stay on one line, with long names cut short." },
+  { version: "3.17.2", date: "2027-01-02", note: "Phone: the Back button works again on pages showing a long read-only text. Activity entries and notice boxes have an even border all round." },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;
