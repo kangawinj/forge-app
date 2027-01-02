@@ -11,7 +11,6 @@ import { escapeHtml } from './app.js';
    end of app-changelog-history.js (kept as a record, never loaded by the app). */
 export const APP_NAME = "Forge";
 export const CHANGELOG = [
-  { version: "3.24.2", date: "2027-01-02", note: "Fixed: what you typed in a project you are editing no longer disappears when a Monthly Update, cooking step or other row is added" },
   { version: "3.24.3", date: "2027-01-02", note: "Filters and search: a search with no match now says so and offers to clear it on Recipes, Projects (Photos and Monthly updates), Ingredients and Products; the Ingredients and Products side panel no longer shows a record that is not in the list; the search boxes on Recipes, Ingredients and Products have a clear button and Esc; the PD filter shows Everyone or My projects when nothing is chosen." },
   { version: "3.24.4", date: "2027-01-02", note: "PD filter: people who only see their own projects now get My projects and the names, without a Select All row." },
   { version: "3.25.0", date: "2027-01-02", note: "Filters on Ingredients and Products are now groups that open and close, with several ticks per group and Apply filters / Clear buttons; long groups have their own search and Show all. Recipes has the same filters panel (product type, status, customer, destination, sales, allergen)." },
@@ -21,6 +20,7 @@ export const CHANGELOG = [
   { version: "3.26.1", date: "2027-01-02", note: "New Project: leaving the page now warns as soon as anything is filled in, not only the name. Adding a product row or a photo no longer clears what you typed or closes the open sections" },
   { version: "3.27.0", date: "2027-01-02", note: "Brand names: a company lists the brands it makes or distributes, and searching a brand shows who does. The ingredient Brand box offers brands already in use, warns about a near-miss spelling, and can add a new brand to its manufacturer and distributor. Data check has a Similar brands tab to merge spellings" },
   { version: "3.28.0", date: "2027-01-02", note: "Projects on a phone held sideways: the tools sit in one row and rows are shorter, so four projects are on screen. Computer, iPad and upright phone are unchanged" },
+  { version: "3.28.1", date: "2027-01-02", note: "Phone held sideways: rows with attached photos no longer stand taller; the photos show with See more or Expand all" },
 ];
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;
 export const APP_UPDATED = CHANGELOG[CHANGELOG.length - 1].date;

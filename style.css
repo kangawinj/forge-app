@@ -9235,5 +9235,6 @@ small{font-size:max(12px,.83em);}   /* the browser would go down to 10px */
   #projPage .proj-xl-row > .proj-mu-cell:not(.expanded, .proj-mu-cell-empty){padding-right:76px;}
   #projPage .proj-xl-row > .proj-mu-cell:not(.expanded) .proj-mu-cell-meta{display:flex;position:absolute;right:10px;top:4px;bottom:auto;margin:0;}
   #projPage .proj-xl-row > .proj-mu-cell:not(.expanded) .proj-mu-cell-meta > span{display:none;}
+  #projPage .proj-xl-row > .proj-mu-cell:not(.expanded) .proj-mu-photos-grid{display:none;}   /* attached photos show with See more / Expand all */
   .proj-mu-scrollbar-proxy{display:none !important;}   /* swipe to scroll: the bar covered a row */
 }
