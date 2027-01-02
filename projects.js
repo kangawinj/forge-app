@@ -357,6 +357,9 @@ let applyProjectWidths = null;   // set each time the table is drawn
 const PROJ_VIEW_KEY = 'forgeProjView';
 let projView = 'table';
 try{ const v = localStorage.getItem(PROJ_VIEW_KEY); if(PROJ_VIEWS.some(x => x[0] === v)) projView = v; }catch(e){ /* storage blocked: start with the table */ }
+// A short, wide screen (a phone held sideways): one row of tools, so the list keeps the height
+const projShortMQ = window.matchMedia('(min-width:701px) and (max-height:500px)');
+projShortMQ.addEventListener('change', () => { if(document.getElementById('projPage')) renderProjectsList(); });
 function setProjView(v){
   projView = v;
   try{ localStorage.setItem(PROJ_VIEW_KEY, v); }catch(e){ /* only lasts until reload */ }
@@ -394,6 +397,9 @@ function clearProjectFilters(){
 }
 function wireProjectToolbar(main){
   main.querySelectorAll('[data-proj-view]').forEach(btn => btn.addEventListener('click', () => { setProjView(btn.dataset.projView); renderProjectsList(); }));
+  main.querySelector('#projViewPick').addEventListener('change', e => { setProjView(e.target.value); renderProjectsList(); });
+  main.querySelector('#projStatusPick').addEventListener('change', e => { projStatusTab = e.target.value; renderProjectsList(); });
+  main.querySelector('#btnAddProjectShort').addEventListener('click', () => document.getElementById('btnAddProject').click());
   main.querySelector('#projTabs').addEventListener('click', e => {
     const tab = e.target.closest('[data-proj-tab]');
     if(!tab) return;
@@ -467,6 +473,8 @@ function placeProjListTools(){
   const card = document.querySelector('#projectsDashboard > .dash-card');
   if(projView !== 'list' || !tools){ slot.replaceChildren(); return; }
   if(projListFull) card.prepend(tools); else slot.replaceChildren(tools);
+  // on a short screen only More stays in the bar; the other tools move inside it
+  if(projShortMQ.matches) tools.querySelector('#projViewMenu .proj-menu-panel')?.prepend(...tools.querySelectorAll(':scope > .proj-mu-progress, :scope > #projMuGoTo, :scope > .proj-views, :scope > #btnExportProjectsStatusExcel'));
 }
 // Everything above the list that depends on the data: the chosen view, tab counts, the two pick lists
 function syncProjectToolbar(visible, openId){
@@ -477,6 +485,9 @@ function syncProjectToolbar(visible, openId){
   page.querySelectorAll('[data-proj-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.projView === projView)));
   page.querySelectorAll('#projectsToolbar [data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(projView); });
   const tabs = ['Active', ...PROJECT_STATUSES.filter(s => s === projStatusTab || visible.some(p => projStatusOf(p) === s)), 'All'];
+  page.querySelector('#projViewPick').value = projView;
+  page.querySelector('#projStatusPick').innerHTML = tabs.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)} ${visible.filter(p => projInTab(p, t)).length}</option>`).join('');
+  page.querySelector('#projStatusPick').value = projStatusTab;
   document.getElementById('projTabs').innerHTML = tabs.map(t => `<button type="button" role="tab" data-proj-tab="${escapeHtml(t)}" aria-selected="${t === projStatusTab}">${escapeHtml(t)} <span>${visible.filter(p => projInTab(p, t)).length}</span></button>`).join('');
   const pick = (id, key, all, options, valueOf) => {
     const set = projColFilters.get(key), counts = new Map();
@@ -519,6 +530,8 @@ export function mountProjectsView(){
       <div id="newProjectPanel"></div>
       <div class="proj-tabs" id="projTabs" role="tablist" aria-label="Status"></div>
       <div id="projectsToolbar">
+        <select class="proj-pick active proj-short" id="projViewPick" aria-label="View">${PROJ_VIEWS.map(([key, label]) => `<option value="${key}">${key === 'list' ? 'Monthly' : label}</option>`).join('')}</select>
+        <select class="proj-pick proj-short" id="projStatusPick" aria-label="Status" data-for="table list"></select>
         <div class="search-box proj-search-box" data-for="table grid list">
           <input type="text" id="projectSearchInput" placeholder="Search projects" title="Code, name, customer, destination, owner, PD or factory" aria-label="Search projects">
           <button type="button" class="search-clear-btn" id="btnClearProjectSearch" title="Clear search" style="display:none;">${icon('x', 14)}</button>
@@ -547,7 +560,8 @@ export function mountProjectsView(){
             `).join('')}
           </div>
         </div>
-        <button type="button" class="btn btn-sm" id="btnExportProjectsExcel" data-for="table">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-sm" id="btnExportProjectsExcel" data-for="table" title="Export Excel">${icon('download', 14)} Export Excel</button>
+        <button type="button" class="btn btn-primary proj-short" id="btnAddProjectShort">${icon('plus', 14)} New</button>
       </div>
       <div class="proj-chips" id="projChips" hidden></div>
       <div id="projectsDashboard"></div>
@@ -4448,7 +4462,7 @@ const PROJ_MU_MONTHS_KEY = 'forgeProjMonthsOnly';
 let projMuAllCols = true;
 try{
   const saved = localStorage.getItem(PROJ_MU_MONTHS_KEY);
-  projMuAllCols = saved === null ? !window.matchMedia('(max-width:700px)').matches : saved !== '1';   // a phone has no room for 18 columns
+  projMuAllCols = saved === null ? !window.matchMedia('(max-width:700px), (max-height:500px)').matches : saved !== '1';   // a phone has no room for 18 columns
 }catch(e){ /* storage blocked: every column */ }
 let projMuOnlyMissing = false;   // only the projects with nothing written for this month yet
 // with the widths dragged on this computer (col-resize.js); the Excel export keeps its own
@@ -4497,6 +4511,8 @@ function projMuRenderedCount(){
 const PROJ_MU_LATEST_COL_PX = 420;
 const PROJ_MU_OLD_COL_PX = 200;
 function projMuLatestColWidth(){
+  // short screen, Months only: the newest month takes exactly what is left, so its button is on screen
+  if(projShortMQ.matches && !projMuAllCols) return `max(240px, calc(100cqw - ${projXlFixedPx()}px))`;
   const own = colWidth('projects', 'latest');
   if(own) return `${own}px`;
   const v = Math.max(1, Math.min(projMuAllCols ? projectsByStatusMonthColumnCount : 3, projMuMonths(projectsByStatusMonth).length));

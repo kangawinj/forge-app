@@ -1192,4 +1192,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.23.1", date: "2027-01-02", note: "Project priority is shown as a coloured word (Critical, High, Normal) instead of the numbers 1-3: Projects table, Photos, By PD, project page, filter and Home." },
   { version: "3.23.2", date: "2027-01-02", note: "Screen readers can now name the boxes in Sample Submissions (by column and row) and the recipe pickers on Compare Recipes" },
   { version: "3.24.0", date: "2027-01-02", note: "Home has a + Update button that opens the Monthly Update box directly (a Monthly Update now counts for this month); Ingredients shows the mostly used columns with a Columns menu; smallest text is 12px; Ctrl K shown beside Search" },
+  { version: "3.24.1", date: "2027-01-02", note: "The last small notes on BD Pricing are 12px too" },
 ];

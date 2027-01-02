@@ -9200,3 +9200,40 @@ small{font-size:max(12px,.83em);}   /* the browser would go down to 10px */
   .brand-pick input{margin:0;}
 }
 .dc-used[hidden]{display:none;}
+
+/* ===== Projects on a short, wide screen (a phone held sideways): one row of tools, compact rows ===== */
+.proj-short{display:none;}
+@media screen and (min-width:701px) and (max-height:500px){
+  #projPage .proj-actions-row{margin:0;}
+  #projPage .proj-actions-row > .page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  #projPage .proj-actions-row > :is(.proj-views, .page-new), #projPage .proj-tabs{display:none;}
+  .main > #projPage.page-flat{padding:0 12px 60px;}
+  #projectsToolbar{padding:4px 0;}
+  #projectsToolbar .proj-short:not([hidden]){display:inline-flex;}
+  #projPage #projectsToolbar :is(.btn, select, .search-box input, .proj-menu > .btn){box-sizing:border-box;height:44px;min-height:44px;}
+  #projectsToolbar select.proj-short{width:auto;max-width:150px;}
+  #projPage #projectsToolbar .proj-search-box{flex:1 1 0;min-width:120px;}
+  #projListTools{flex:0 0 auto;}
+  #projectsToolbar .proj-density button{padding:0 8px;}
+  #projPage #projectsToolbar > :is(.col-toggle-wrap .btn, #btnExportProjectsExcel), #projPage #projectsToolbar .col-toggle-wrap > .btn{width:44px;padding:0;gap:0;font-size:0;justify-content:center;}
+  /* inside More: one full-width control a line */
+  #projPage #projViewMenu .proj-menu-panel > :is(.btn, select, .proj-views){flex:none;width:100%;justify-content:center;}
+  #projPage #projViewMenu .proj-menu-panel > #btnExportProjectsStatusExcel{width:100%;padding:0 12px;gap:6px;font-size:13px;}
+  #projViewMenu .proj-menu-panel .proj-views button{flex:1 1 0;justify-content:center;}
+  /* rows: no photo, code / PD / status on one line, two lines of the update */
+  .proj-xl-row > .pl-name .proj-gallery-list-thumb{display:none;}
+  .proj-xl-row > .pl-name .proj-gallery-list-name-wrap{display:block;}
+  .proj-xl-row > .pl-name .proj-gallery-list-name{display:block;}
+  .proj-xl-row > .pl-name .pl-name-info{display:inline;}
+  .proj-xl-row > .pl-name .pl-name-info + .pl-name-info::before{content:' · ';}
+  #projPage .proj-mu-hscroll .proj-xl-row > :is(.pl-cell, .proj-mu-cell){padding-top:3px;padding-bottom:3px;min-height:50px;}
+  #projPage .proj-mu-hscroll .proj-xl-header > *{padding-top:4px;padding-bottom:4px;min-height:0;}
+  #projPage .proj-cat-heading{padding-top:4px;padding-bottom:4px;}
+  #projPage .proj-xl-row > .proj-mu-cell{position:relative;}
+  #projPage .proj-xl-row .proj-mu-edit{min-height:44px;}
+  #projPage .proj-xl-row > .proj-mu-cell:not(.expanded) .proj-mu-cell-text{-webkit-line-clamp:2;}
+  #projPage .proj-xl-row > .proj-mu-cell:not(.expanded, .proj-mu-cell-empty){padding-right:76px;}
+  #projPage .proj-xl-row > .proj-mu-cell:not(.expanded) .proj-mu-cell-meta{display:flex;position:absolute;right:10px;top:4px;bottom:auto;margin:0;}
+  #projPage .proj-xl-row > .proj-mu-cell:not(.expanded) .proj-mu-cell-meta > span{display:none;}
+  .proj-mu-scrollbar-proxy{display:none !important;}   /* swipe to scroll: the bar covered a row */
+}
