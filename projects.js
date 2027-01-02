@@ -2474,7 +2474,44 @@ function renderProjectGanttChart(){
   });
 }
 
+// Redrawing the open edit form would wipe what was typed but not saved yet, so carry those fields over.
+// Editors that keep their own state (cooking steps, attachments, month picker, location picker) are left alone.
+const OWN_STATE = '.cooking-guidelines-editor, .mu-attachments-editor, .proj-mu-summary-browse, [class*="where-location"]';
+function editFormFields(){
+  const form = document.querySelector(`#projectsList tbody[data-project-id="${CSS.escape(projectEditingId || '')}"]`);
+  if(!form?.querySelector('[data-role="save-project"]')) return new Map();
+  const seen = new Map();
+  return new Map([...form.querySelectorAll('input:not([type="file"]), textarea, select')]
+    .filter(el => !el.closest(OWN_STATE))
+    .map(el => {
+      const path = [];
+      for(let n = el; n !== form; n = n.parentElement) path.push(JSON.stringify(n.dataset));   // which row it sits in
+      const key = el.className + path.join('');
+      const nth = seen.get(key) || 0;
+      seen.set(key, nth + 1);
+      return [key + nth, el];
+    }));
+}
+function isTyped(el){
+  if(el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+  if(el.tagName === 'SELECT') return el.value !== ([...el.options].find(o => o.defaultSelected) || el.options[0])?.value;
+  return el.value !== el.defaultValue;
+}
 export function renderProjectsList(){
+  const typed = [...editFormFields()].filter(([, el]) => isTyped(el));
+  drawProjectsList();
+  if(!typed.length) return;
+  const now = editFormFields();
+  typed.forEach(([key, old]) => {
+    const el = now.get(key);
+    if(!el) return;
+    if(el.type === 'checkbox' || el.type === 'radio'){
+      el.checked = old.checked;
+      if(el.matches('.proj-cert-other-check')) el.dispatchEvent(new Event('change'));   // shows its text box
+    }else el.value = old.value;
+  });
+}
+function drawProjectsList(){
   syncRoute();   // the list or one project's own page
   const container = document.getElementById('projectsList');
   const dashboardContainer = document.getElementById('projectsDashboard');
