@@ -145,6 +145,35 @@ function showMaterialSide(){
   if(m) wireRecordPanel(panel, { edit: () => startEditMaterial(m), copy: () => { fillMaterialForm(m); startCopyMaterial(m); } });
   panel.querySelector('[data-allergen-none]')?.addEventListener('click', () => markNoAllergens(m.id));
 }
+// ---- Columns: the ones that are mostly empty start hidden; the choice is kept in this browser ----
+const OPTIONAL_COLS = { 'Code': 4, 'Vendor': 5, 'Manufacturer': 6, 'Price/kg (฿)': 7, 'MOQ': 8 };   // heading -> column number
+const COLS_KEY = 'forgeIngredientCols';
+function wireColumnPicker(table, pick){
+  let shown = ['Price/kg (฿)'];
+  try{ const saved = JSON.parse(localStorage.getItem(COLS_KEY)); if(Array.isArray(saved)) shown = saved; }catch(e){ /* unreadable: the usual columns */ }
+  const heads = [...table.tHead.rows[0].cells];
+  const show = () => Object.entries(OPTIONAL_COLS).forEach(([name, n]) => {
+    heads[n - 1].style.display = shown.includes(name) ? '' : 'none';
+    table.classList.toggle('mc-no-' + n, !shown.includes(name));
+  });
+  show();
+  const resize = wireTableColumns(table, 'materials', {
+    name: th => th.textContent.trim(),
+    fixed: th => th === heads[0] ? '64px' : th === heads[heads.length - 1] ? '56px' : null
+  });
+  const menu = pick.querySelector('.col-pick-menu');
+  menu.innerHTML = Object.keys(OPTIONAL_COLS).map(name =>
+    `<label><input type="checkbox" value="${name}"${shown.includes(name) ? ' checked' : ''}> ${name}</label>`).join('');
+  menu.addEventListener('change', () => {
+    shown = [...menu.querySelectorAll('input:checked')].map(i => i.value);
+    try{ localStorage.setItem(COLS_KEY, JSON.stringify(shown)); }catch(e){ /* storage blocked: lasts until reload */ }
+    show();
+    resize();
+  });
+}
+document.addEventListener('click', e => { document.querySelectorAll('.col-pick[open]').forEach(d => { if(!d.contains(e.target)) d.open = false; }); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.col-pick[open]').forEach(d => { d.open = false; }); });
+
 // ---- Filters (the panel on the left): Vendor, Manufacturer, Brand, Allergen, Used by and Missing info ----
 const trimmed = v => String(v || '').trim();
 const materialFilters = recordFilters({
@@ -239,6 +268,7 @@ export function mountMaterialsView(){
       <div class="material-search page-bar" style="display:flex;gap:8px;align-items:center;">
         <h1 class="page-title">Ingredients</h1>
         <input type="text" id="materialSearchInput" aria-label="Search ingredients" placeholder="Search name, code, vendor, usage notes…" style="flex:1;">
+        <details class="col-pick" id="materialColPick"><summary class="btn btn-sm">Columns ${icon('chevron-down', 12)}</summary><div class="col-pick-menu"></div></details>
         <button type="button" class="btn btn-sm" id="btnMaterialDataCheck">Incomplete data</button>
         <button type="button" class="btn btn-sm" id="btnExportMaterialsExcel">${icon('download', 14)} Export Excel</button>
         <button type="button" class="btn btn-primary btn-sm page-new" id="btnShowAddMaterial">${icon('plus', 14)} <span class="page-new-long">New Ingredient</span><span class="page-new-short">New</span></button>
@@ -361,7 +391,7 @@ export function mountMaterialsView(){
     </div>
   `;
 
-  wireTableColumns(document.getElementById('materialTableBody').closest('table'), 'materials');
+  wireColumnPicker(document.getElementById('materialTableBody').closest('table'), document.getElementById('materialColPick'));
   document.getElementById('materialSearchInput').addEventListener('input', renderMaterialTable);
   document.getElementById('btnExportMaterialsExcel').addEventListener('click', () => exportMaterialsToExcel(ingredientMaster));
   document.getElementById('btnCancelEditMaterial').addEventListener('click', cancelEditMaterial);

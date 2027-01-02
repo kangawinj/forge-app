@@ -1724,6 +1724,8 @@ function applyStaticIcons(){
   Object.entries({ btnNavHome: 'home', btnNavSearch: 'search', btnOpenProjects: 'folder', btnRecipesTab: 'file-text', btnOpenTrials: 'flask-conical', btnOpenSampleSubmissionsTab: 'clipboard-check',
     btnOpenMaterialLibSidebar: 'book-open', btnOpenProductsTab: 'package', btnOpenRefLists: 'list', btnOpenBdPricing: 'bar-chart', btnOpenMemos: 'pencil' })
     .forEach(([id, name]) => { const el = document.getElementById(id); el.innerHTML = `${icon(name, 17)}<span>${el.textContent.trim()}</span>`; });
+  // the shortcut beside Search (shown only where there is a keyboard and a full sidebar)
+  document.getElementById('btnNavSearch').insertAdjacentHTML('beforeend', `<kbd class="nav-key" aria-hidden="true">${/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>`);
   const versionsTitle = document.querySelector('#versionsModalOverlay .modal-title');
   if(versionsTitle) versionsTitle.innerHTML = icon('clock') + ' ' + versionsTitle.textContent.trim();
   const productLogTitle = document.querySelector('#productLogModalOverlay .modal-title');

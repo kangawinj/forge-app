@@ -145,6 +145,9 @@ export function projectProgressPct(p){
 }
 export function projectHasUpdateThisMonth(p){
   const now = new Date();
+  // a Monthly Update counts too, not only an Activities Update
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  if((p.monthlySummaries || []).some(ms => ms.month === month)) return true;
   return (p.monthlyUpdates || []).some(mu => {
     if(!mu.date) return false;
     const d = new Date(mu.date);

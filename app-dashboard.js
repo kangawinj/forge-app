@@ -540,7 +540,7 @@ export function renderDashboardHome(){
                 <div class="action-item-title">${escapeHtml(item.title)}</div>
                 ${item.subject ? `<div class="action-item-subject">${escapeHtml(item.subject)}</div>` : ''}
               </div>
-              <button class="btn btn-sm action-go-btn" data-item-type="${escapeHtml(item.itemType)}" data-item-id="${escapeHtml(item.itemId)}">Open</button>
+              <button class="btn btn-sm action-go-btn${g.key === 'monthly' ? ' action-quick-btn' : ''}" data-item-type="${escapeHtml(item.itemType)}" data-item-id="${escapeHtml(item.itemId)}">${g.key === 'monthly' ? '+ Update' : 'Open'}</button>
             </div>`).join('')}${g.key === 'first' && g.items.length > DO_FIRST_SHOWN ? `
             <button type="button" class="btn btn-sm attn-more" data-attn-all data-total="${g.items.length}">${showAllDoFirst ? 'Show fewer' : `Show all ${g.items.length}`}</button>` : ''}
           </div>
@@ -898,7 +898,11 @@ export function wireDashboardHome(){
   main.querySelectorAll('.action-go-btn').forEach(el => {
     el.addEventListener('click', () => {
       const type = el.dataset.itemType, id = el.dataset.itemId;
-      if(type === 'project') openProjectFromDashboard(id, el.dataset.focusSection);
+      if(type === 'project'){
+        openProjectFromDashboard(id, el.dataset.focusSection);
+        // "+ Update": straight into the Monthly Update box
+        if(el.classList.contains('action-quick-btn')) document.querySelector(`#projectsList tbody[data-project-id="${CSS.escape(id)}"] [data-role="quick-monthly-update"]`)?.click();
+      }
       else if(type === 'trial') openTrialFromDashboard(id);
       else if(type === 'material') openMaterialFromDashboard(id);
       else if(type === 'recipe') openRecipeFromDashboard(id);

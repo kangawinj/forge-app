@@ -680,6 +680,26 @@ let monthlyUpdateAddOpen = false;
 let monthlySummaryBrowseMonth = null;
 let monthlySummaryAddOpen = false;
 let monthlySummaryDraftMonth = null;
+// the project opened by "+ Add Monthly Update" from read view: saving the update then closes the edit form too.
+// Touching anything else in the form turns it back into an ordinary edit.
+let quickUpdateId = null;
+// Adds the Monthly Update typed in the open form, if there is one
+function captureMonthlySummaryDraft(p, block){
+  const form = block.querySelector('.proj-mu-summary-add');
+  if(!form || !monthlySummaryAddOpen) return false;   // already added by this click's other button
+  const month = form.querySelector('.proj-mu-summary-draft-month').value;
+  const langs = readMonthlyLangs(form, 'proj-mu-summary-draft');
+  const text = composeMonthlyText(langs);
+  if(!/^\d{4}-\d{2}$/.test(month) || !text) return false;
+  if(!Array.isArray(p.monthlySummaries)) p.monthlySummaries = [];
+  p.monthlySummaries.push(blankMonthlySummary(month, text, langs));
+  monthlySummaryAddOpen = false;
+  monthlySummaryBrowseMonth = month;
+  logActivityEvent('updated', 'project', p.name || 'Untitled project', [{
+    field: 'Monthly Updates', before: '(no entry)', after: `Added for ${formatMonthYear(month)}: "${text}"`
+  }]);
+  return true;
+}
 let monthlySummaryEditingId = null;
 let monthlySummaryEditDraft = '';
 // Staged attachments for whichever Activities Updates inline form (add or
@@ -3198,7 +3218,7 @@ export function renderProjectsList(){
                   <div class="field" style="margin-bottom:0;">
                     <label>Project folder (OneDrive)</label>
                     <input type="text" class="proj-folder-url" ${ro} value="${escapeHtml(p.folderUrl || '')}" placeholder="Paste the link of the project folder in OneDrive (https://…)">
-                    <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">The Folder button opens this link in a new tab, for everyone. Use a link from the browser's address bar or a share link.</div>
+                    <div style="font-size:12px;color:var(--text-dim);margin-top:3px;">The Folder button opens this link in a new tab, for everyone. Use a link from the browser's address bar or a share link.</div>
                   </div>
                   <div class="field" style="margin-bottom:0;">
                     <label>Initiated by</label>
@@ -3728,6 +3748,9 @@ export function renderProjectsList(){
         });
       });
 
+      ['input', 'click'].forEach(type => block.addEventListener(type, e => {
+        if(quickUpdateId && !e.target.closest('.proj-mu-summary-section') && (type === 'input' || e.target.closest('button, label'))) quickUpdateId = null;
+      }, true));
       block.querySelector('[data-role="save-project"]').addEventListener('click', () => {
         p.name = block.querySelector('.proj-name').value.trim();
         p.image = editingProjectImage;
@@ -3787,6 +3810,9 @@ export function renderProjectsList(){
         // actually commit it.
         const newMuFromSave = captureMonthlyUpdateDraft(p, block);
         const autoCreateOk = newMuFromSave ? maybeAutoCreateNextPlan(p, newMuFromSave) : true;
+        captureMonthlySummaryDraft(p, block);   // typed but not saved with its own button
+        monthlySummaryAddOpen = false;
+        quickUpdateId = null;
         projectEditingId = null;
         monthlyUpdateEditingId = null;
         monthlyUpdateAddOpen = false;
@@ -3952,6 +3978,8 @@ export function renderProjectsList(){
     }else{
       const startEdit = async () => {
         if(!await mayTakeOver('project', p.id)) return false;
+        quickUpdateId = null;
+        monthlySummaryAddOpen = false;
         const latest = projects.find(x => x.id === p.id) || p;   // the other person may have saved while the pop-up was open
         projectEditingId = p.id;
         monthlyUpdateEditingId = null;
@@ -3972,6 +4000,13 @@ export function renderProjectsList(){
         btn.addEventListener('click', async () => {
           if(await startEdit()) goTo(formBlock()?.querySelector(btn.dataset.target));
         });
+      });
+      block.querySelector('[data-role="quick-monthly-update"]')?.addEventListener('click', async () => {
+        monthlySummaryBrowseMonth = bangkokMonthStr();
+        if(!await startEdit()) return;
+        formBlock()?.querySelector('[data-role="open-add-monthly-summary"]')?.click();
+        quickUpdateId = p.id;
+        goTo(formBlock()?.querySelector('.proj-mu-summary-add textarea'));
       });
       block.querySelector('[data-role="add-next-action"]')?.addEventListener('click', async () => {
         if(!await startEdit()) return;
@@ -4091,26 +4126,16 @@ export function renderProjectsList(){
         });
         block.querySelector('[data-role="cancel-add-monthly-summary"]')?.addEventListener('click', () => {
           monthlySummaryAddOpen = false;
+          if(quickUpdateId === p.id){ quickUpdateId = null; block.querySelector('[data-role="cancel-project"]').click(); return; }
           renderProjectsList();
         });
         block.querySelector('[data-role="save-monthly-summary"]')?.addEventListener('click', () => {
-          const section = block.querySelector('.proj-mu-summary-section');
-          const month = section.querySelector('.proj-mu-summary-draft-month').value;
-          const langs = readMonthlyLangs(section, 'proj-mu-summary-draft');
-          const text = composeMonthlyText(langs);
-          if(!/^\d{4}-\d{2}$/.test(month) || !text){
+          if(!captureMonthlySummaryDraft(p, block)){
             tell('Please pick a month and type an update (in at least one language).');
             return;
           }
-          const ms = blankMonthlySummary(month, text, langs);
-          if(!Array.isArray(p.monthlySummaries)) p.monthlySummaries = [];
-          p.monthlySummaries.push(ms);
-          monthlySummaryAddOpen = false;
-          monthlySummaryBrowseMonth = month;
+          if(quickUpdateId === p.id){ block.querySelector('[data-role="save-project"]').click(); return; }
           scheduleProjectSave(p);
-          logActivityEvent('updated', 'project', p.name || 'Untitled project', [{
-            field: 'Monthly Updates', before: '(no entry)', after: `Added for ${formatMonthYear(month)}: "${text}"`
-          }]);
           renderProjectsList();
         });
         block.querySelectorAll('[data-role="edit-monthly-summary"]').forEach(btn => {
@@ -5084,7 +5109,7 @@ function monthlyUpdatesSectionHtml(p, isEditing){
         <label style="margin-bottom:0;">Monthly Updates</label>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <input type="month" class="proj-mu-summary-browse" value="${escapeHtml(browseMonth)}" max="${escapeHtml(bangkokTodayStr().slice(0,7))}">
-          ${(isEditing && !monthlySummaryAddOpen) ? `<button type="button" class="btn btn-sm" data-role="open-add-monthly-summary">+ Add Monthly Update</button>` : ''}
+          ${!isEditing ? `<button type="button" class="btn btn-sm" data-role="quick-monthly-update">+ Add Monthly Update</button>` : !monthlySummaryAddOpen ? `<button type="button" class="btn btn-sm" data-role="open-add-monthly-summary">+ Add Monthly Update</button>` : ''}
         </div>
       </div>
       ${isEditing && monthlySummaryAddOpen ? `
