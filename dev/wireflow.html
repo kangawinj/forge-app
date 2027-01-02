@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge — Wireflow</title>
+<style>
+  body { margin: 0; background: #eef3fa; font-family: "Segoe UI", "Leelawadee UI", sans-serif; }
+  svg { display: block; width: 100%; height: auto; min-width: 1100px; }
+  @page { size: A3 landscape; margin: 8mm; }
+  @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } svg { min-width: 0; } }
+</style>
+<body>
+<script>
+// ───── แก้ตรงนี้: หน้าจอ (เรียงตามลำดับ) และเส้นเชื่อม ─────
+// body = แบบโครงหน้าจอ: login, home, list, priority, trials, rating, grid, sheet, chart, memo
+const SCREENS = [
+  { id: 'login',    label: 'เข้าสู่ระบบ',           title: 'Log In',            body: 'login',    button: 'Log In' },
+  { id: 'home',     label: 'ดูงานของฉัน',           title: 'Home',              body: 'home',     button: 'Open' },
+  { id: 'materials',label: 'เตรียมวัตถุดิบ',         title: 'Ingredients',       body: 'list',     button: 'Use' },
+  { id: 'projects', label: 'เปิดโปรเจกต์',           title: 'Projects',          body: 'priority', button: 'Recipe' },
+  { id: 'recipes',  label: 'สร้างสูตร / Trial',      title: 'Recipes',           body: 'trials',   button: 'Evaluate' },
+  { id: 'eval',     label: 'ชิมและให้คะแนน',         title: 'Sample Evaluation', body: 'rating',   button: 'Approve' },
+  { id: 'products', label: 'บันทึกสินค้า',           title: 'Products',          body: 'grid',     button: 'Sample' },
+  { id: 'subs',     label: 'ส่งตัวอย่าง',             title: 'Submissions',       body: 'sheet',    button: 'Send' },
+  { id: 'pricing',  label: 'คิดราคา (ผู้มีสิทธิ์)',    title: 'BD Pricing',        body: 'chart',    button: 'Memo' },
+  { id: 'memo',     label: 'บันทึกประชุม',           title: 'Memo',              body: 'memo',     button: 'Save Word' }
+];
+const LINKS = [
+  ['login', 'home'], ['home', 'materials'], ['materials', 'projects'], ['projects', 'recipes'], ['recipes', 'eval'],
+  ['eval', 'products'], ['products', 'subs'], ['subs', 'pricing'], ['pricing', 'memo'],
+  ['eval', 'recipes', { back: true, text: 'ยังไม่ผ่าน → ทำ Trial ใหม่' }]
+];
+const COLS = 5; // จำนวนหน้าจอต่อแถว (เรียงแบบงูเลื้อย)
+
+// ───── โค้ดวาด ─────
+const NAVY = '#1b2a4a', BLUE = '#1e9be9', ORANGE = '#f26b1d', BAR = '#e4eaf3', MID = '#cdd5e3', DARK = '#9aa3b5';
+const W = 300, H = 540, GAP = 180, ROW = 810, X0 = 120, Y0 = 230;
+
+const rect = (x, y, w, h, fill = BAR, r = 4, stroke = 'none') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+const text = (x, y, s, size = 14, fill = NAVY, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${s}</text>`;
+const line = (x1, y1, x2, y2, stroke = MID) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="2"/>`;
+const dot = (cx, cy, r, fill = BAR) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
+const img = (x, y, w, h) => rect(x, y, w, h) + line(x, y, x + w, y + h) + line(x + w, y, x, y + h);
+const bars = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+
+// ทุกแบบวาดเทียบมุมซ้ายบนของการ์ด (0,0)
+const BODY = {
+  login: () => dot(150, 165, 45) + text(150, 248, 'Forge', 26, NAVY, 'text-anchor="middle" font-weight="bold"')
+    + rect(30, 286, 240, 44) + text(44, 314, 'Email', 14, DARK) + rect(30, 344, 240, 44) + text(44, 372, 'Password', 14, DARK),
+  home: () => bars(3, i => rect(24 + i * 88, 104, 76, 84) + rect(36 + i * 88, 166, 52, 7, MID))
+    + bars(2, i => rect(24, 208 + i * 64, 252, 52, BAR, 26) + dot(54, 234 + i * 64, 16, MID) + rect(82, 224 + i * 64, 140, 7, MID) + rect(82, 239 + i * 64, 90, 7, MID))
+    + img(24, 340, 120, 72) + img(156, 340, 120, 72),
+  list: () => rect(24, 100, 252, 36) + text(38, 123, 'Search', 14, DARK) + rect(24, 146, 252, 32, '#fff', 6, MID) + text(38, 167, 'Filters')
+    + bars(5, i => { const t = 196 + i * 44; return rect(24, t + 6, 130, 8, MID) + rect(24, t + 22, 80, 7) + rect(220, t + 6, 56, 8, DARK) + line(24, t + 38, 276, t + 38, BAR); }),
+  priority: () => [['High', '#d64545'], ['Medium', '#d98a1c'], ['Low', '#2e9e62'], ['High', '#d64545']].map(([p, c], i) => { const t = 104 + i * 74;
+    return rect(24, t, 252, 64, BAR, 8) + rect(38, t + 16, 140, 8, MID) + rect(38, t + 40, 90, 7, MID) + text(266, t + 36, p, 14, c, 'text-anchor="end" font-weight="bold"'); }).join(''),
+  trials: () => bars(4, i => { const x = 24 + (i % 2) * 132, y = 104 + Math.floor(i / 2) * 72; return rect(x, y, 120, 62) + rect(x + 12, y + 20, 80, 7, DARK) + rect(x + 12, y + 38, 46, 7, MID); })
+    + bars(3, i => { const t = 260 + i * 46; return rect(24, t, 252, 36, '#fff', 6, MID) + text(38, t + 23, 'T0' + (i + 1), 14, BLUE, 'font-weight="bold"') + rect(96, t + 14, 120, 8, MID); }),
+  rating: () => img(24, 100, 252, 150) + rect(24, 270, 120, 9, DARK) + text(24, 313, '★★★★☆', 24, DARK) + rect(24, 340, 252, 8) + rect(24, 358, 230, 8) + rect(24, 376, 170, 8),
+  grid: () => bars(4, i => { const x = 24 + (i % 2) * 132, y = 104 + Math.floor(i / 2) * 152; return img(x, y, 120, 100) + rect(x + 20, y + 112, 80, 7, '#8b6ee8') + rect(x + 34, y + 128, 52, 7, MID); }),
+  sheet: () => rect(40, 100, 220, 300, '#fff', 4, MID) + rect(58, 118, 120, 10, DARK) + rect(58, 140, 184, 7)
+    + bars(6, i => line(58, 172 + i * 34, 242, 172 + i * 34)) + [58, 130, 190, 242].map(x => line(x, 172, x, 342)).join('') + text(58, 376, 'Excel · PDF', 14, DARK),
+  chart: () => [80, 130, 104, 160].map((h, i) => rect(44 + i * 58, 280 - h, 38, h, i === 3 ? BLUE : MID)).join('') + line(24, 282, 276, 282, DARK)
+    + bars(3, i => rect(24, 308 + i * 34, 120, 8) + rect(206, 308 + i * 34, 70, 8, DARK)),
+  memo: () => rect(24, 104, 180, 12, DARK) + bars(6, i => rect(24, 138 + i * 22, i % 3 === 2 ? 170 : 252, 8)) + img(24, 282, 120, 90) + img(156, 282, 120, 90)
+};
+
+// ตำแหน่ง: แถวคู่ซ้าย→ขวา แถวคี่ขวา→ซ้าย
+const at = {};
+SCREENS.forEach((s, i) => {
+  const row = Math.floor(i / COLS), col = row % 2 ? COLS - 1 - (i % COLS) : i % COLS;
+  at[s.id] = { x: X0 + col * (W + GAP), y: Y0 + row * ROW, row, side: row % 2 ? -1 : 1 };
+});
+LINKS.forEach(([a, b]) => { if (!at[a] || !at[b]) { document.body.textContent = `LINKS อ้างถึงหน้าจอที่ไม่มี: ${a} → ${b}`; throw new Error('unknown screen id'); } });
+
+// ปุ่มอยู่ฝั่งที่เส้นจะออกไป
+const buttonSide = s => {
+  const next = LINKS.find(([a, , o]) => a === s.id && !o?.back);
+  const a = at[s.id], b = next && at[next[1]];
+  return b && b.row === a.row ? Math.sign(b.x - a.x) : a.side;
+};
+
+const cards = SCREENS.map((s, i) => {
+  const { x, y } = at[s.id], bx = buttonSide(s) > 0 ? 150 : 30;
+  return text(x, y - 22, `${i + 1} · ${s.label}`, 22, NAVY, 'font-weight="bold"')
+    + `<g transform="translate(${x} ${y})">` + rect(0, 0, W, H, '#fff', 22, '#dbe3ef')
+    + text(22, 27, '9:00') + rect(244, 18, 14, 10, NAVY, 2) + rect(264, 18, 14, 10, NAVY, 2)
+    + dot(39, 63, 15, BLUE) + text(66, 70, s.title, 19, NAVY, 'font-weight="bold"')
+    + BODY[s.body]()
+    + rect(bx, 428, 120, 44, BLUE, 6) + text(bx + 60, 455, s.button, 15, '#fff', 'text-anchor="middle" font-weight="bold"')
+    + '</g>';
+}).join('');
+
+// shortcut: เส้นไม่หลบการ์ด, ถ้าเชื่อมข้ามหลายช่องในแถวเดียวกันต้องเพิ่มการอ้อม
+const links = LINKS.map(([from, to, o = {}]) => {
+  const a = at[from], b = at[to];
+  let s, c1, c2, e, color = BLUE;
+  if (o.back) { // ย้อนกลับ: ออกและเข้าทางซ้ายของการ์ด
+    color = ORANGE;
+    s = [a.x + 30, a.y + 120]; e = [b.x - 4, b.y + 400];
+    c1 = [s[0] - 130, s[1]]; c2 = [e[0] - 96, e[1]];
+  } else if (a.row === b.row) {
+    const d = Math.sign(b.x - a.x);
+    s = [a.x + (d > 0 ? 270 : 30), a.y + 450]; e = [b.x + (d > 0 ? -4 : W + 4), b.y + 63];
+    c1 = [s[0] + d * 130, s[1]]; c2 = [e[0] - d * 120, e[1]];
+  } else { // ขึ้นแถวใหม่: โค้งออกด้านข้าง
+    const d = a.side;
+    s = [a.x + (d > 0 ? 270 : 30), a.y + 450]; e = [b.x + (d > 0 ? W + 4 : -4), b.y + 63];
+    c1 = [s[0] + d * 120, s[1]]; c2 = [e[0] + d * 110, e[1]];
+  }
+  const label = o.text ? text(Math.min(s[0], e[0]) - 110, (s[1] + e[1]) / 2 + 40, o.text, 20, color, 'text-anchor="end" font-weight="bold"') : '';
+  return `<path d="M${s}C${c1} ${c2} ${e}" fill="none" stroke="${color}" stroke-width="6" marker-end="url(#a-${color.slice(1)})"/>`
+    + `<circle cx="${s[0]}" cy="${s[1]}" r="11" fill="#fff" stroke="${color}" stroke-width="5"/>` + label;
+}).join('');
+
+const width = X0 * 2 + COLS * W + (COLS - 1) * GAP;
+const height = Y0 + Math.ceil(SCREENS.length / COLS) * ROW - 150;
+const marker = c => `<marker id="a-${c.slice(1)}" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="30" refX="18" refY="15" orient="auto"><path d="M0 0L22 15L0 30Z" fill="${c}"/></marker>`;
+document.body.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Forge wireflow">
+  <defs>${marker(BLUE)}${marker(ORANGE)}</defs>
+  ${text(X0, 92, 'Forge — Wireflow', 48, NAVY, 'font-weight="bold"')}
+  ${text(X0, 140, 'ลำดับการทำงานและการเชื่อมโยงระหว่างหน้าจอ', 22, '#5b6478')}
+  ${cards}${links}
+</svg>`;
+</script>
+</body>
+</html>
