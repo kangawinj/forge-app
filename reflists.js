@@ -1,10 +1,10 @@
 import {
   escapeHtml, icon, resizeImageFile, requestAuthConfirm, playContentTransition,
   formatActivityDateTime, trialStringListHtml, currentUser, uid, mainFeatureView,
-  countryFlagBadgeHtml, metaListsDoc, logActivityEvent, db
+  countryFlagBadgeHtml, metaListsDoc, logActivityEvent, db, canAccessBdPricing, bdProposalsCol
 } from './app.js';
 import {
-  onSnapshot, setDoc, collection, doc, deleteDoc
+  onSnapshot, setDoc, collection, doc, deleteDoc, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { renderTrialCodeGuide, renderFoodAllergensChart, renderProjectPriorityGuide, FOOD_ALLERGEN_COLUMNS } from './reflists-charts.js';
 import { exportRefListsToExcel } from './reflists-excel.js';
@@ -15,6 +15,13 @@ import {
 import { askConfirm, tell } from './dialogs.js';
 import { refListUsage } from './reflists-usage.js';
 import { contactPersonLabel } from './sampleSubmissions-data.js';
+
+// BD Pricing proposals are only loaded on their own page, so the "used in" warning reads them when it needs them.
+async function bdProposalRecords(listKey){
+  if(listKey !== 'customers' || !canAccessBdPricing()) return [];
+  try{ return (await getDocs(bdProposalsCol)).docs.map(d => d.data()); }
+  catch(err){ console.error('Forge: could not read BD Pricing proposals', err); return []; }
+}
 
 /* ---------- Reference Lists modal (Customers / Sales Reps / Destination Countries) ---------- */
 let refListActiveTab = 'customers';
@@ -1131,7 +1138,7 @@ export function renderRefListItems(){
       refListEditingId = null; refListEditingCustomerImage = null; refListEditingLocations = []; refListEditingSteps = []; refListEditingSubs = []; refListEditingNote = ''; refListEditingNoteAdded = false; renderRefListItems(); return;
     }
     const taken = metaLists[refListActiveTab].some(x => x.id !== id && metaItemName(x) === newVal);
-    const usedIn = newVal !== item.name && !taken ? refListUsage(refListActiveTab, item, metaLists) : '';
+    const usedIn = newVal !== item.name && !taken ? refListUsage(refListActiveTab, item, metaLists, await bdProposalRecords(refListActiveTab)) : '';
     if(usedIn && !await askConfirm(`"${item.name}" is used in ${usedIn}. Renaming does not change them: they keep the old name.`, { title: 'Rename anyway?', ok: 'Rename' })) return;
     if(!renameMetaListItem(refListActiveTab, id, newVal, extra)){
       tell(`"${newVal}" is already in this list.`);
@@ -1254,7 +1261,7 @@ export function renderRefListItems(){
       const id = btn.closest('.reflist-item').dataset.id;
       const item = metaLists[refListActiveTab].find(x => x.id === id);
       if(!item) return;
-      const usedIn = refListUsage(refListActiveTab, item, metaLists);
+      const usedIn = refListUsage(refListActiveTab, item, metaLists, await bdProposalRecords(refListActiveTab));
       if(!await askConfirm(`Delete "${item.name}"?${usedIn ? ` It is used in ${usedIn}; they keep the name.` : ''} This cannot be undone.`, { title: 'Delete from the list?', ok: 'Delete', danger: true })) return;
       requestAuthConfirm(
         'Confirm Identity to Delete',

@@ -31,7 +31,7 @@ function hasValue(value, field, wanted, key = '', splitPeople = false){
 }
 
 // "3 projects, 1 contact", or '' when nothing loaded uses it
-export function refListUsage(listKey, item, lists){
+export function refListUsage(listKey, item, lists, proposals = []){
   const name = String(item.name || '').trim();
   const names = [name];
   if(listKey === 'salesReps') names.push(contactPersonLabel(item), [item.firstName, item.lastName].filter(Boolean).join(' '), item.nickname);
@@ -55,6 +55,7 @@ export function refListUsage(listKey, item, lists){
   const memoCount = (memos || []).filter(inMemo).length;
   const sources = [
     ['project', projects], ['test', trials], ['sample submission', submissions], ['recipe', recipes],
+    ['BD Pricing proposal', proposals],
     ['product', productList], ['ingredient', ingredientMaster],
     ['company', (lists.customers || []).filter(c => c.id !== item.id), 'companies'],
     ['contact', (lists.salesReps || []).filter(c => c.id !== item.id)]

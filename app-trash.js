@@ -19,7 +19,7 @@ import {
   escapeHtml, uid, currentUser, logActivityEvent, formatActivityDateTime, wireModalOverlayClose
 } from './app.js';
 import {
-  setDoc, doc, deleteDoc, getDocs
+  setDoc, doc, deleteDoc, getDocs, getDoc, collection
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { tell } from './dialogs.js';
 
@@ -52,10 +52,21 @@ export async function restoreFromTrash(trashDoc){
 // a timer, so it just runs whenever the Trash screen is opened (see
 // initTrashModal below), which is exactly when stale entries would
 // otherwise be seen anyway.
+// A deleted recipe's Version History sits in recipes/{id}/versions, which Firestore does not remove with the recipe.
+// It stays while the recipe can still be restored, and goes when the Trash entry expires.
+async function deleteRecipeVersions(recipeId){
+  const recipe = doc(TRASH_COLLECTION_MAP.recipes.col, recipeId);
+  if((await getDoc(recipe)).exists()) return;   // restored, or the delete never went through
+  const versions = await getDocs(collection(recipe, 'versions'));
+  await Promise.all(versions.docs.map(v => deleteDoc(v.ref)));
+}
 export async function purgeExpiredTrash(items){
   const cutoff = Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
   const expired = items.filter(t => (t.deletedAt || 0) < cutoff);
-  await Promise.all(expired.map(t => deleteDoc(doc(trashCol, t.id))));
+  await Promise.all(expired.map(async t => {
+    if(t.sourceCollection === 'recipes') await deleteRecipeVersions(t.originalId);   // first, so a failure is retried next time
+    await deleteDoc(doc(trashCol, t.id));
+  }));
   return expired.map(t => t.id);
 }
 
