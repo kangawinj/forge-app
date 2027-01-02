@@ -6,6 +6,7 @@ import { trials } from './trials.js';
 import { submissions } from './sampleSubmissions.js';
 import { productList } from './products.js';
 import { ingredientMaster } from './materials.js';
+import { memos } from './memos.js';
 import { contactPersonLabel } from './sampleSubmissions-data.js';
 
 const FIELDS = {
@@ -43,6 +44,15 @@ export function refListUsage(listKey, item, lists){
     if(abbr && String(record.initiatedBy || '').trim().toLowerCase() === abbr) return true;
     return hasValue(record, field, wanted, '', listKey === 'salesReps');
   };
+  // a memo keeps people as { name } inside company groups, so it is read field by field
+  const text = v => String(v || '').trim().toLowerCase();
+  const inMemo = m => {
+    const groups = m.participantGroups || [];
+    if(listKey === 'customers') return wanted.has(text(m.companyName)) || groups.some(g => wanted.has(text(g.company)));
+    if(listKey === 'salesReps') return wanted.has(text(m.author)) || groups.some(g => (g.people || []).some(p => wanted.has(text(p.name)) || wanted.has(text(`${p.prefix || ''} ${p.name || ''}`))));
+    return false;
+  };
+  const memoCount = (memos || []).filter(inMemo).length;
   const sources = [
     ['project', projects], ['test', trials], ['sample submission', submissions], ['recipe', recipes],
     ['product', productList], ['ingredient', ingredientMaster],
@@ -52,5 +62,5 @@ export function refListUsage(listKey, item, lists){
   return sources.map(([label, records, plural]) => {
     const n = (records || []).filter(uses).length;
     return n ? `${n} ${n === 1 ? label : plural || label + 's'}` : '';
-  }).filter(Boolean).join(', ');
+  }).concat(memoCount ? `${memoCount} ${memoCount === 1 ? 'memo' : 'memos'}` : '').filter(Boolean).join(', ');
 }

@@ -1171,4 +1171,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.16.0", date: "2027-01-02", note: "Projects: the table now remembers your columns, filters and sorting with your account, and they follow you to another computer; PD, Owner and factory sales rep names no longer break in the middle of a word" },
   { version: "3.16.1", date: "2027-01-02", note: "Projects on a phone: the search box in the Table view has its own line again, so there is room to type" },
   { version: "3.17.0", date: "2027-01-02", note: "Projects: a project's page now shows its development stage (Request to Launch, press a step to set it), the next action, target date and people in charge at the top, with Folder, Print, Copy link and Delete under More. In the Table view, drag a column's edge to resize it and choose Comfortable or Compact rows." },
+  { version: "3.17.1", date: "2027-01-02", note: "Projects: Compact rows in the Table view stay on one line, with long names cut short." },
 ];

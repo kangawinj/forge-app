@@ -19,7 +19,7 @@ import { askConfirm, askText, tell } from './dialogs.js';
 // made on first use: this module is loaded while app.js (which owns `db`) is still starting, so `db` cannot be read yet here
 const memosCol = () => collection(db, 'memos');
 const memoPhotosCol = () => collection(db, 'memoPhotos');
-let memos = [];
+export let memos = [];
 let memosLoaded = false;
 export let unsubscribeMemos = null;
 let editing = null;          // the memo being written / edited (a copy), or null
