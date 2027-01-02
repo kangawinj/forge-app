@@ -66,6 +66,8 @@ export function priorityPillHtml(key){
   return x ? `<span class="prio-badge prio-${x.key}" title="${x.label} -- ${x.hint}">${x.short}</span>` : '';
 }
 
+// The development stage bar on a project's page; '' until someone picks one
+export const PROJECT_DEV_STAGES = ['Request', 'Development', 'Trial', 'Evaluation', 'Approval', 'Launch'];
 export const PROJECT_STATUSES = ['Not Started','In Progress','Blocked / On Hold','Paused','In Review','Completed','Cancelled'];
 export const PROJECT_STATUS_LABELS = {
   'Not Started': 'Not Started',
@@ -254,6 +256,7 @@ export function blankProject(){
     ideaImages: [],            // up to 3 idea / reference pictures of the product (Projects by Status > Idea Image)
     productImages: [],         // up to 3 pictures of the actual product (Projects by Status > Product Image)
     status: PROJECT_STATUSES[0],
+    devStage: "",              // one of PROJECT_DEV_STAGES, picked on the project's page
     requestDate: new Date().toISOString().slice(0,10),
     startDate: "",
     targetEndDate: "",
@@ -488,6 +491,7 @@ export function duplicateProject(p){
     projectCode: '',
     name: (p.name || 'Untitled project').trim() + ' (Copy)',
     status: PROJECT_STATUSES[0],
+    devStage: "",
     requestDate: new Date().toISOString().slice(0,10),
     startDate: "",
     targetEndDate: "",
@@ -593,7 +597,7 @@ export function scheduleProjectSave(p){
 }
 
 export const PROJECT_DIFF_FIELDS = {
-  name: 'Project Name', status: 'Status', requestDate: 'Request Date', startDate: 'Start Date', targetEndDate: 'Target / End Date',
+  name: 'Project Name', status: 'Status', devStage: 'Development stage', requestDate: 'Request Date', startDate: 'Start Date', targetEndDate: 'Target / End Date',
   customerName: 'Customer Name', destinationCountry: 'Destination Country', ownerSalesRep: 'Project Owner', factorySalesRep: 'Factory Sales Rep',
   responsiblePerson: 'Responsible Person (PD)', factoryName: 'Factory', folderUrl: 'OneDrive folder link',
   projectCode: 'Project Code', initiatedBy: 'Initiated by', cookedStatus: 'Cooked', overview: 'Overview', category: 'Category', reviewed: 'Review completed', priority: 'Priority',

@@ -11,7 +11,8 @@ import {
 } from './app.js';
 import { mayEdit, mayTakeOver, syncEditLocks, lockedByOther } from './edit-locks.js';
 import { wireProjRange, paintProjRange, clearProjRange } from './projects-range.js';
-import { addGrip, colWidth, setColWidth, clampWidth } from './col-resize.js';
+import { addGrip, colWidth, setColWidth, clampWidth, wireTableColumns } from './col-resize.js';
+import { devStageBarHtml, projectSummaryHtml, projectMoreHtml, wireProjectMore } from './project-page.js';
 import { bindProjectPrefs, saveProjectPrefs } from './projects-prefs.js';
 import { rememberUndo } from './undo-keys.js';
 import { syncRoute, copyPlaceLink } from './route.js';
@@ -346,6 +347,11 @@ async function importSubmission(){
 
 // The page shows one view at a time (remembered on this browser); opening a project replaces the view with that project's own page.
 const PROJ_VIEWS = [['table', 'Table', 'list'], ['grid', 'Photos', 'grid'], ['list', 'Monthly updates', 'clock'], ['people', 'By PD', 'users'], ['timeline', 'Timeline', 'sliders-horizontal']];
+// Row height of the Table view and widths dragged by a column's edge stay on this device: screens differ
+const PROJ_DENSITY_KEY = 'forgeProjDensity';
+let projCompact = false;
+try{ projCompact = localStorage.getItem(PROJ_DENSITY_KEY) === 'compact'; }catch(e){ /* storage blocked: comfortable rows */ }
+let applyProjectWidths = null;   // set each time the table is drawn
 const PROJ_VIEW_KEY = 'forgeProjView';
 let projView = 'table';
 try{ const v = localStorage.getItem(PROJ_VIEW_KEY); if(PROJ_VIEWS.some(x => x[0] === v)) projView = v; }catch(e){ /* storage blocked: start with the table */ }
@@ -524,6 +530,10 @@ export function mountProjectsView(){
           </div>
         </div>
         <div id="projListTools" data-for="list"></div>
+        <div class="proj-density" data-for="table" role="group" aria-label="Row height">
+          <button type="button" data-proj-density="comfortable" aria-pressed="${!projCompact}">Comfortable</button>
+          <button type="button" data-proj-density="compact" aria-pressed="${projCompact}">Compact</button>
+        </div>
         <div class="col-toggle-wrap" data-for="table">
           <button type="button" class="btn btn-sm" id="btnProjectColumns">${icon('sliders-horizontal', 14)} Columns</button>
           <div class="col-toggle-menu" id="projectColumnsMenu">
@@ -609,6 +619,14 @@ export function mountProjectsView(){
     columnsMenu.classList.toggle('open');
   });
   columnsMenu.addEventListener('click', e => e.stopPropagation());
+  document.querySelectorAll('[data-proj-density]').forEach(btn => btn.addEventListener('click', () => {
+    projCompact = btn.dataset.projDensity === 'compact';
+    try{ localStorage.setItem(PROJ_DENSITY_KEY, projCompact ? 'compact' : ''); }catch(e){ /* only lasts until reload */ }
+    document.querySelectorAll('[data-proj-density]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.projDensity === 'compact') === projCompact)));
+    document.querySelector('.proj-overview-table')?.classList.toggle('compact', projCompact);
+    applyProjectWidths?.();
+    activeProjScrollbarProxySync?.();
+  }));
   columnsMenu.querySelectorAll('[data-col-key]').forEach(cb => {
     cb.addEventListener('change', () => {
       const key = cb.dataset.colKey;
@@ -617,6 +635,7 @@ export function mountProjectsView(){
       localStorage.setItem(PROJECT_HIDDEN_COLUMNS_KEY, JSON.stringify(Array.from(projectHiddenColumns)));
       saveProjectPrefs();
       applyProjectColumnVisibility();
+      applyProjectWidths?.();
       activeProjScrollbarProxySync?.();
     });
   });
@@ -2664,7 +2683,7 @@ export function renderProjectsList(){
   container.innerHTML = `
     ${openId ? `<nav class="proj-crumbs" aria-label="Breadcrumb"><button type="button" id="btnBackToProjects">${icon('chevron-left', 14)} Projects</button><span>/</span><span>${escapeHtml(sorted[0].projectCode || projectNameParts(sorted[0]).product)}</span></nav>` : ''}
     <div class="proj-table-scroll">
-    <table class="proj-overview-table">
+    <table class="proj-overview-table${projCompact ? ' compact' : ''}">
       <thead${openId ? ' hidden' : ''}>
         <tr>
           ${sortableProjectHeader('Priority', 'priority')}
@@ -2962,16 +2981,10 @@ export function renderProjectsList(){
             ['Name', p.customerName, '.proj-customer'],
             ['Destination', p.destinationCountry, '.proj-destination']
           ]],
-          ['People', [
-            ['Responsible (PD)', p.responsiblePerson, '.proj-responsible'],
-            ['Project owner', p.ownerSalesRep, '.proj-owner'],
-            ['Factory sales rep', p.factorySalesRep, '.proj-factory-rep']
-          ]],
           ['Factory and dates', [
             ['Factory', p.factoryName, '.proj-factory'],
             ['Requested', p.requestDate, '.proj-request-date'],
-            ['Start date', p.startDate, '.proj-start-date'],
-            ['Target / end date', p.targetEndDate, '.proj-target-end-date']
+            ['Start date', p.startDate, '.proj-start-date']
           ]],
           ['Product', [
             ['Portion weight', p.portionWeightQty ? formatPortionWeight(p) : '', '.proj-portion-qty'],
@@ -2996,7 +3009,9 @@ export function renderProjectsList(){
             ['Certificate', certificateMissing ? '' : certificateText, addBtn('Certificate', '.proj-certificate-field input')]
           ]]
         ];
-        const missingCount = sideGroups.reduce((n, [, rows]) => n + rows.filter(([, value]) => !value).length, 0);
+        // the target date and the three people are in the boxes above the page, so they are counted here
+        const missingCount = sideGroups.reduce((n, [, rows]) => n + rows.filter(([, value]) => !value).length, 0)
+          + (p.isUnassignedBucket ? 0 : [p.targetEndDate, p.responsiblePerson, p.ownerSalesRep, p.factorySalesRep].filter(v => !v).length);
         const detailGroupsHtml = sideGroups.map(([title, rows]) => `
             <section class="project-detail-group${rows.some(([, value]) => value) ? '' : ' none-filled'}">
               <h3>${title}</h3>
@@ -3081,12 +3096,15 @@ export function renderProjectsList(){
             </div>
             <div class="project-detail-actions">
               <button class="btn btn-primary" data-role="edit-project">${icon('pencil')} Edit</button>
-              <button class="btn" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button>
-              <button class="btn" data-role="print-project" title="Print this project">${icon('printer')} Print</button>
-              <button class="btn" data-role="copy-project-link" title="Copy a link to this project">${icon('link')} Copy link</button>
-              ${p.isUnassignedBucket ? '' : `<button class="project-delete-btn" data-role="delete-project">Delete</button>`}
+              ${projectMoreHtml(`
+                <button type="button" class="row-menu-item" data-role="open-project-folder" title="${projectFolderTarget(p.folderUrl) ? 'Open this project\'s OneDrive folder' : 'No folder linked yet -- click to paste the OneDrive folder link'}">${icon('folder')} Folder</button>
+                <button type="button" class="row-menu-item" data-role="print-project">${icon('printer')} Print</button>
+                <button type="button" class="row-menu-item" data-role="copy-project-link">${icon('link')} Copy link</button>
+                ${p.isUnassignedBucket ? '' : `<div class="row-menu-sep"></div><button type="button" class="row-menu-item danger" data-role="delete-project">${icon('trash-2')} Delete</button>`}
+              `)}
             </div>
           </div>
+          ${p.isUnassignedBucket ? '' : devStageBarHtml(p) + projectSummaryHtml(p, addBtn)}
           <div class="project-detail-columns">
             <div class="project-detail-main">
               ${monthlyUpdatesSectionHtml(p, false)}
@@ -3460,6 +3478,11 @@ export function renderProjectsList(){
     <div class="proj-scrollbar-proxy" id="projScrollbarProxy"><div id="projScrollbarProxyInner"></div></div>
   `;
   applyProjectColumnVisibility();
+  const overview = container.querySelector('.proj-overview-table');
+  applyProjectWidths = openId || !overview ? null : wireTableColumns(overview, 'projectsTable', {
+    name: th => th.dataset.col || '',
+    fixed: th => ({ priority: '92px', photo: projCompact ? '40px' : '52px' })[th.dataset.col] ?? (th.dataset.col ? null : '44px')
+  });
   document.getElementById('btnBackToProjects')?.addEventListener('click', () => guardNavigation(closeProjectPage));
 
   // The table scrolls sideways within the page now (no bounded vertical
@@ -3571,6 +3594,7 @@ export function renderProjectsList(){
     });
 
     wireProjectDocSlots(block, p);
+    wireProjectMore(block);
 
     // Prints the whole expanded project detail (fields, Requirements,
     // Flavor/Filling table, Products, Activities Updates) as a one-off
@@ -3923,8 +3947,8 @@ export function renderProjectsList(){
         renderProjectsList();
       });
     }else{
-      block.querySelector('[data-role="edit-project"]')?.addEventListener('click', async () => {
-        if(!await mayTakeOver('project', p.id)) return;
+      const startEdit = async () => {
+        if(!await mayTakeOver('project', p.id)) return false;
         const latest = projects.find(x => x.id === p.id) || p;   // the other person may have saved while the pop-up was open
         projectEditingId = p.id;
         monthlyUpdateEditingId = null;
@@ -3935,16 +3959,34 @@ export function renderProjectsList(){
         recipeAttachmentsEditing = getRequirements(latest).recipeAttachments.map(a => ({...a}));
         renderProjectsList();
         syncEditLocks();
-      });
-      // "Still missing": opens the edit form with the cursor already in that field
+        return true;
+      };
+      block.querySelector('[data-role="edit-project"]')?.addEventListener('click', startEdit);
+      // "Add": opens the edit form with the cursor already in that field
+      const formBlock = () => document.querySelector(`#projectsList tbody[data-project-id="${CSS.escape(id)}"]`);
+      const goTo = field => { field?.scrollIntoView({ block: 'center' }); field?.focus({ preventScroll: true }); };
       block.querySelectorAll('[data-role="fill-missing"]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          block.querySelector('[data-role="edit-project"]').click();
-          const field = document.querySelector(`#projectsList tbody[data-project-id="${CSS.escape(id)}"]`)?.querySelector(btn.dataset.target);
-          field?.scrollIntoView({ block: 'center' });
-          field?.focus({ preventScroll: true });
+        btn.addEventListener('click', async () => {
+          if(await startEdit()) goTo(formBlock()?.querySelector(btn.dataset.target));
         });
       });
+      block.querySelector('[data-role="add-next-action"]')?.addEventListener('click', async () => {
+        if(!await startEdit()) return;
+        formBlock()?.querySelector('[data-role="open-add-monthly-update"]')?.click();
+        goTo(formBlock()?.querySelector('.proj-mu-nextaction'));
+      });
+      block.querySelectorAll('[data-role="set-dev-stage"]').forEach(btn => btn.addEventListener('click', async () => {
+        if(!await mayTakeOver('project', id)) return;
+        const latest = projects.find(x => x.id === id);
+        if(!latest) return;
+        const before = snapshotMainFields(latest, PROJECT_DIFF_FIELDS);
+        const stage = btn.dataset.stage;
+        latest.devStage = latest.devStage === stage ? '' : stage;
+        scheduleProjectSave(latest);
+        logActivityEvent('updated', 'project', latest.name || 'Untitled project', diffMainFields(before, latest, PROJECT_DIFF_FIELDS));
+        renderProjectsList();
+        document.querySelector(`#projectsList [data-role="set-dev-stage"][data-stage="${stage}"]`)?.focus({ preventScroll: true });
+      }));
     }
 
     // Everything below only exists in the DOM when the detail row is

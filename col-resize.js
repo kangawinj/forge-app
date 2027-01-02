@@ -51,17 +51,37 @@ export function addGrip(cell, { start, reset }){
 
 // An ordinary <table> that fills its place: dragging moves the border between two columns, so the table stays as wide as before.
 // The first column (the photo) and the last two (nothing to their right to give or take from) keep their edges.
-export function wireTableColumns(table, key){
+// A table that hides columns passes its own names and says which headings have a fixed width: { name(th), fixed(th) -> '52px' or null }.
+// Returns apply(), to be called again after a column is shown or hidden.
+export function wireTableColumns(table, key, own){
   const heads = [...table.tHead.rows[0].cells];
-  const name = th => th.textContent.trim();
+  const name = own?.name || (th => th.textContent.trim());
+  const fixed = own?.fixed || (th => th === heads[0] ? '64px' : null);
   const wide = window.matchMedia('(min-width:1101px)');   // narrower screens lay these lists out their own way
   const apply = () => {
     const widths = wide.matches && saved[key];
     table.style.tableLayout = widths ? 'fixed' : '';
     table.classList.toggle('cols-set', !!widths);   // a narrowed cell is cut off with "...", as in a spreadsheet
-    heads.forEach((th, i) => { th.style.width = !widths ? '' : i === 0 ? '64px' : widths[name(th)] ? `${widths[name(th)]}%` : ''; });
+    // Where columns can be hidden, the shown ones are scaled to fill the table exactly, so the fixed ones do not stretch.
+    // A column shown after the widths were set has none of its own yet: it gets a fair share (8), not nothing.
+    let scale = 1;
+    if(widths && own && table.offsetWidth){
+      const on = heads.filter(th => th.style.display !== 'none');
+      const fixedPx = on.reduce((s, th) => s + (parseFloat(fixed(th)) || 0), 0);
+      const share = on.reduce((s, th) => s + (fixed(th) == null ? widths[name(th)] ?? 8 : 0), 0);
+      if(share) scale = (100 - fixedPx / table.offsetWidth * 100) / share;
+    }
+    const pct = th => widths[name(th)] ?? (own ? 8 : null);
+    heads.forEach(th => { th.style.width = !widths ? '' : fixed(th) ?? (pct(th) == null ? '' : `${pct(th) * scale}%`); });
+    if(!own) return;
+    // no edge to drag where the next column on screen cannot give or take width
+    const shown = heads.filter(th => th.style.display !== 'none');
+    shown.forEach((th, i) => {
+      const grip = th.querySelector(':scope > .col-grip');
+      if(grip) grip.style.display = shown[i + 1] && fixed(shown[i + 1]) == null ? '' : 'none';
+    });
   };
-  heads.slice(1, -2).forEach(th => addGrip(th, {
+  (own ? heads.filter(th => fixed(th) == null) : heads.slice(1, -2)).forEach(th => addGrip(th, {
     start: () => {
       const shown = heads.filter(h => h.offsetWidth > 0), i = shown.indexOf(th);
       const px = shown.map(h => h.offsetWidth), total = table.offsetWidth, pair = px[i] + px[i + 1];
@@ -69,7 +89,7 @@ export function wireTableColumns(table, key){
         const now = [...px];
         now[i] = clampWidth(px[i] + dx, 48, pair - 48);
         now[i + 1] = pair - now[i];
-        shown.forEach((h, n) => { if(h !== heads[0] && name(h)) setColWidth(key, name(h), +(now[n] / total * 100).toFixed(3)); });
+        shown.forEach((h, n) => { if(fixed(h) == null && name(h)) setColWidth(key, name(h), +(now[n] / total * 100).toFixed(3)); });
         apply();
       };
     },
@@ -77,4 +97,5 @@ export function wireTableColumns(table, key){
   }));
   wide.addEventListener('change', () => { if(table.isConnected) apply(); });
   apply();
+  return apply;
 }
