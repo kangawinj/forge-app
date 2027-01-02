@@ -6,6 +6,7 @@
 <style>
   body { margin: 0; background: #eef3fa; font-family: "Segoe UI", "Leelawadee UI", sans-serif; }
   svg { display: block; width: 100%; height: auto; min-width: 1100px; }
+  svg.narrow { min-width: 0; }
   @page { size: A3 landscape; margin: 8mm; }
   @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } svg { min-width: 0; } }
 </style>
@@ -30,11 +31,12 @@ const LINKS = [
   ['eval', 'products'], ['products', 'subs'], ['subs', 'pricing'], ['pricing', 'memo'],
   ['eval', 'recipes', { back: true, text: 'ยังไม่ผ่าน → ทำ Trial ใหม่' }]
 ];
-const COLS = 5; // จำนวนหน้าจอต่อแถว (เรียงแบบงูเลื้อย)
+const NARROW = innerWidth < 700; // มือถือ: เรียงแถวละ 1 หน้าจอ
+const COLS = NARROW ? 1 : 5; // จำนวนหน้าจอต่อแถว (เรียงแบบงูเลื้อย)
 
 // ───── โค้ดวาด ─────
 const NAVY = '#1b2a4a', BLUE = '#1e9be9', ORANGE = '#f26b1d', BAR = '#e4eaf3', MID = '#cdd5e3', DARK = '#9aa3b5';
-const W = 300, H = 540, GAP = 180, ROW = 810, X0 = 120, Y0 = 230;
+const W = 300, H = 540, GAP = 180, ROW = NARROW ? 660 : 810, X0 = 120, Y0 = 230;
 
 const rect = (x, y, w, h, fill = BAR, r = 4, stroke = 'none') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
 const text = (x, y, s, size = 14, fill = NAVY, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${s}</text>`;
@@ -91,35 +93,48 @@ const cards = SCREENS.map((s, i) => {
     + '</g>';
 }).join('');
 
-// shortcut: เส้นไม่หลบการ์ด, ถ้าเชื่อมข้ามหลายช่องในแถวเดียวกันต้องเพิ่มการอ้อม
+// เส้นอ้อมการ์ดเอง: ข้างเคียง = S-curve, ข้ามช่องหรือย้อนในแถว = อ้อมใต้แถว, ข้ามแถว = ลอดช่องว่างระหว่างแถว
+// shortcut: ข้ามมากกว่าหนึ่งแถวเส้นยังพาดการ์ดได้, ค่อยเพิ่มทางอ้อมเมื่อมีเส้นแบบนั้น
 const links = LINKS.map(([from, to, o = {}]) => {
   const a = at[from], b = at[to];
-  let s, c1, c2, e, color = BLUE;
-  if (o.back) { // ย้อนกลับ: ออกและเข้าทางซ้ายของการ์ด
-    color = ORANGE;
+  const color = o.back ? ORANGE : BLUE, sameCol = a.x === b.x, down = b.row - a.row;
+  const button = [a.x + (buttonSide(SCREENS.find(x => x.id === from)) > 0 ? 270 : 30), a.y + 450];
+  let s = button, c1, c2, e, mid;
+  if (o.back && sameCol) { // ย้อนในคอลัมน์เดียวกัน: ออกและเข้าทางซ้าย
     s = [a.x + 30, a.y + 120]; e = [b.x - 4, b.y + 400];
     c1 = [s[0] - 130, s[1]]; c2 = [e[0] - 96, e[1]];
-  } else if (a.row === b.row) {
+  } else if (!down && !o.back && Math.abs(b.x - a.x) === W + GAP) { // ข้างเคียง
     const d = Math.sign(b.x - a.x);
     s = [a.x + (d > 0 ? 270 : 30), a.y + 450]; e = [b.x + (d > 0 ? -4 : W + 4), b.y + 63];
     c1 = [s[0] + d * 130, s[1]]; c2 = [e[0] - d * 120, e[1]];
-  } else { // ขึ้นแถวใหม่: โค้งออกด้านข้าง
+  } else if (!down) { // ข้ามช่องหรือย้อน: อ้อมใต้แถว
+    e = [b.x + W / 2, b.y + H + 4];
+    c1 = [s[0], a.y + H + 130]; c2 = [e[0], a.y + H + 130];
+    mid = [(s[0] + e[0]) / 2, a.y + H + 135];
+  } else if (down === 1 && sameCol) { // ขึ้นแถวใหม่: โค้งออกด้านข้าง
     const d = a.side;
     s = [a.x + (d > 0 ? 270 : 30), a.y + 450]; e = [b.x + (d > 0 ? W + 4 : -4), b.y + 63];
     c1 = [s[0] + d * 120, s[1]]; c2 = [e[0] + d * 110, e[1]];
+  } else if (down > 0) { // ลงแถวล่าง: เข้าทางบน
+    e = [b.x + 270, b.y - 4];
+    c1 = [s[0], b.y - 170]; c2 = [e[0], b.y - 150];
+  } else { // ขึ้นแถวบน: ออกทางบน เข้าทางล่าง
+    s = [a.x + 270, a.y]; e = [b.x + W / 2, b.y + H + 4];
+    c1 = [s[0], s[1] - 150]; c2 = [e[0], e[1] + 150];
   }
-  const label = o.text ? text(Math.min(s[0], e[0]) - 110, (s[1] + e[1]) / 2 + 40, o.text, 20, color, 'text-anchor="end" font-weight="bold"') : '';
+  const label = !o.text ? '' : mid ? text(...mid, o.text, 20, color, 'text-anchor="middle" font-weight="bold"')
+    : NARROW ? text(a.x + W, a.y - 62, o.text, 18, color, 'text-anchor="end" font-weight="bold"') : text(Math.min(s[0], e[0]) - 110, (s[1] + e[1]) / 2 + 40, o.text, 20, color, 'text-anchor="end" font-weight="bold"');
   return `<path d="M${s}C${c1} ${c2} ${e}" fill="none" stroke="${color}" stroke-width="6" marker-end="url(#a-${color.slice(1)})"/>`
     + `<circle cx="${s[0]}" cy="${s[1]}" r="11" fill="#fff" stroke="${color}" stroke-width="5"/>` + label;
 }).join('');
 
 const width = X0 * 2 + COLS * W + (COLS - 1) * GAP;
-const height = Y0 + Math.ceil(SCREENS.length / COLS) * ROW - 150;
+const height = Y0 + (Math.ceil(SCREENS.length / COLS) - 1) * ROW + H + 120;
 const marker = c => `<marker id="a-${c.slice(1)}" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="30" refX="18" refY="15" orient="auto"><path d="M0 0L22 15L0 30Z" fill="${c}"/></marker>`;
-document.body.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Forge wireflow">
+document.body.innerHTML = `<svg class="${NARROW ? 'narrow' : ''}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Forge wireflow">
   <defs>${marker(BLUE)}${marker(ORANGE)}</defs>
-  ${text(X0, 92, 'Forge — Wireflow', 48, NAVY, 'font-weight="bold"')}
-  ${text(X0, 140, 'ลำดับการทำงานและการเชื่อมโยงระหว่างหน้าจอ', 22, '#5b6478')}
+  ${text(X0, 92, 'Forge — Wireflow', NARROW ? 32 : 48, NAVY, 'font-weight="bold"')}
+  ${text(X0, 140, 'ลำดับการทำงานและการเชื่อมโยงระหว่างหน้าจอ', NARROW ? 16 : 22, '#5b6478')}
   ${cards}${links}
 </svg>`;
 </script>
