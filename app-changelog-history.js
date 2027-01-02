@@ -1179,4 +1179,5 @@ export const OLDER_CHANGELOG = [
   { version: "3.19.0", date: "2027-01-02", note: "Dates now read year first (2027 Jan 2). Recipes lists the ten recipes edited last. Home: Incomplete data and Recent Activity sit under Sample follow-up. One look for what is selected, one mark for empty values, + Add and + Add country where something is missing, the same words on New and Export Excel buttons, and page titles that match the menu. Excel, Word and printed customer documents are unchanged." },
   { version: "3.19.1", date: "2027-01-02", note: "Month headings read year first too (2027 January). The Excel export keeps its month names as before." },
   { version: "3.19.2", date: "2027-01-02", note: "Sample Evaluation: each test shows only Edit and Export Excel. Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete are hidden for now." },
+  { version: "3.19.3", date: "2027-01-02", note: "Sample Evaluation: each test shows Edit, Export Excel and a \"...\" button that holds Perform Evaluation, Share External Evaluation, Summary Test, Print and Delete." },
 ];

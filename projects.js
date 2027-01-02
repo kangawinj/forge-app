@@ -37,7 +37,7 @@ import {
   assignProjectCode, needsProjectCode, planProjectCodes, applyProjectCodes, projectCodeHtml,
   scheduleProjectSave, PROJECT_DIFF_FIELDS, MU_DIFF_FIELDS, resolveMuCompletedDate,
   blankMonthlySummary, migrateMonthlySummary, composeMonthlyText, monthlyLangsOf, monthlyLangTextareasHtml, readMonthlyLangs,
-  PROJECT_CATEGORIES, projectCategoryOf, PROJECT_PRIORITIES, priorityRank, priorityPillHtml
+  PROJECT_CATEGORIES, projectCategoryOf, PROJECT_PRIORITIES, priorityRank, priorityPillHtml, priorityTextHtml
 } from './projects-data.js';
 import { exportProjectsToExcel, exportProjectsStatusTableToExcel } from './projects-excel.js';
 import {
@@ -488,7 +488,7 @@ function syncProjectToolbar(visible, openId){
     document.getElementById(id).value = now;
     document.getElementById(id).classList.toggle('active', !!set);
   };
-  pick('projPriorityPick', 'priority', 'All priorities', PROJECT_PRIORITIES.map((x, i) => [x.key, `${i + 1}. ${x.label}`]), p => p.priority || '');
+  pick('projPriorityPick', 'priority', 'All priorities', PROJECT_PRIORITIES.map(x => [x.key, x.label]), p => p.priority || '');
   pick('projCategoryPick', 'category', 'All categories', PROJECT_CATEGORIES.map(c => [c.key, c.label]), p => projectCategoryOf(p).key);
   if(projView !== 'list') document.getElementById('projListTools').replaceChildren();
   const active = projActiveFilters();
@@ -1378,7 +1378,7 @@ function projPriorityPhotosHtml(list){
   if(!groups.length) return '';
   return `<div class="proj-prio-photos">${groups.map(g => `
     <div class="proj-prio-group">
-      <div class="proj-prio-group-label"><span class="prio-dot prio-${g.x.key}"></span>${g.n}. ${escapeHtml(g.x.label)}</div>
+      <div class="proj-prio-group-label"><span class="prio-dot prio-${g.x.key}"></span>${escapeHtml(g.x.label)}</div>
       <div class="proj-gallery-grid">${g.items.map(p => `
         <button type="button" class="proj-gallery-item" data-gallery-project-id="${escapeHtml(p.id)}" title="${escapeHtml(p.name || 'Untitled project')} (${escapeHtml(p.status || PROJECT_STATUSES[0])})">
           ${p.image
@@ -2946,7 +2946,7 @@ export function renderProjectsList(){
         const rowPriority = PROJECT_PRIORITIES.findIndex(x => x.key === p.priority);
         const summaryRow = openId ? '' : `
           <tr class="proj-row">
-            <td data-col="priority">${rowPriority >= 0 ? `<span class="proj-prio prio-${p.priority}" title="${escapeHtml(PROJECT_PRIORITIES[rowPriority].label)}">${rowPriority + 1}</span>` : '<span class="proj-missing" title="No priority set">—</span>'}</td>
+            <td data-col="priority">${priorityTextHtml(p.priority) || '<span class="proj-missing" title="No priority set">—</span>'}</td>
             <td data-col="photo">${p.image ? `<img src="${escapeHtml(p.image)}" class="material-thumb" alt="">` : '<div class="material-thumb material-thumb-empty"></div>'}</td>
             <td><button type="button" class="proj-open" data-role="open-project" title="${escapeHtml(p.name || 'Untitled project')}">${escapeHtml(projectNameParts(p).product)}</button>${p.projectCode ? `<span class="proj-row-code">${escapeHtml(p.projectCode)}</span>` : ''}</td>
             <td data-col="status"><span class="proj-status"><span class="pd-status-dot" style="background:${PD_STATUS_COLORS[projStatusOf(p)] || '#b9c0cc'};"></span>${escapeHtml(projStatusOf(p))}</span></td>
@@ -3095,7 +3095,7 @@ export function renderProjectsList(){
             <div class="project-detail-info">
               ${projectCodeHtml(p)}
               <div class="project-detail-title">${escapeHtml(nameParts.product)}</div>
-              <div class="project-detail-pills">${statusPillHtml(p.status)}${priorityIndex >= 0 ? `<span class="project-prio-pill prio-${p.priority}">${priorityIndex + 1}. ${escapeHtml(PROJECT_PRIORITIES[priorityIndex].label)}</span>` : ''}</div>
+              <div class="project-detail-pills">${statusPillHtml(p.status)}${priorityIndex >= 0 ? `<span class="project-prio-pill prio-${p.priority}">${escapeHtml(PROJECT_PRIORITIES[priorityIndex].label)}</span>` : ''}</div>
             </div>
             <div class="project-detail-actions">
               <button class="btn btn-primary" data-role="edit-project">${icon('pencil')} Edit</button>
@@ -5171,7 +5171,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
               <span class="proj-gallery-list-name-wrap">
                 <span class="proj-gallery-list-name">${escapeHtml(p.name || 'Untitled project')}</span>
                 ${projMuAllCols ? '' : `<span class="pl-name-info">${escapeHtml([p.projectCode, p.responsiblePerson || 'No PD'].filter(Boolean).join(' · '))}</span>
-                <span class="pl-name-info"><span class="pd-status-dot" style="background:${PD_STATUS_COLORS[projStatusOf(p)] || '#b9c0cc'};"></span>${escapeHtml(projStatusOf(p))}${p.priority ? ` <b class="proj-prio prio-${p.priority}">${PROJECT_PRIORITIES.findIndex(x => x.key === p.priority) + 1}</b>` : ''}</span>`}
+                <span class="pl-name-info"><span class="pd-status-dot" style="background:${PD_STATUS_COLORS[projStatusOf(p)] || '#b9c0cc'};"></span>${escapeHtml(projStatusOf(p))}${p.priority ? ` ${priorityTextHtml(p.priority)}` : ''}</span>`}
               </span>
             </button>
             <span class="pl-cell pl-center pl-review" data-label="Reviewed"><input type="checkbox" class="pl-review-cb" data-project-id="${escapeHtml(p.id)}" ${p.reviewed ? 'checked' : ''} title="${p.reviewed ? `Reviewed${p.reviewedBy ? ' by ' + escapeHtml(p.reviewedBy) : ''}${p.reviewedAt ? ' · ' + escapeHtml(formatActivityDateTime(p.reviewedAt)) : ''} -- untick to undo` : 'Tick when this project\'s information has been checked and is complete'}"></span>
@@ -5204,7 +5204,7 @@ function renderStatusGroupItems(projectsForStatus, statusLabel, viewMode, select
           ${p.image
             ? `<img class="proj-gallery-thumb" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name || 'Project photo')}" style="border-color:${projectPhotoStatusColor(p.status)};box-shadow:0 0 10px ${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">`
             : `<span class="proj-gallery-thumb proj-gallery-thumb-empty" style="border-color:${projectPhotoStatusColor(p.status)};box-shadow:0 0 10px ${projectPhotoStatusColor(p.status)};${(p.status || PROJECT_STATUSES[0]) === 'Cancelled' ? 'filter:grayscale(100%);' : ''}">${icon('folder', 22)}</span>`}
-          ${p.priority ? `<span class="proj-prio-tag prio-${p.priority}" title="${escapeHtml(PROJECT_PRIORITIES.find(x => x.key === p.priority)?.label || '')}">${PROJECT_PRIORITIES.findIndex(x => x.key === p.priority) + 1}</span>` : ''}
+          ${p.priority ? `<span class="proj-prio-tag">${priorityTextHtml(p.priority)}</span>` : ''}
           ${projGalleryNameHtml(p)}
         </button>
       `).join('')}

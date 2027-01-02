@@ -66,6 +66,12 @@ export function priorityPillHtml(key){
   return x ? `<span class="prio-badge prio-${x.key}" title="${x.label} -- ${x.hint}">${x.short}</span>` : '';
 }
 
+// the priority as a coloured word (tables and lists)
+export function priorityTextHtml(key){
+  const x = PROJECT_PRIORITIES.find(p => p.key === key);
+  return x ? `<span class="prio-text prio-${x.key}" title="${x.label} -- ${x.hint}">${x.short}</span>` : '';
+}
+
 // The development stage bar on a project's page; '' until someone picks one
 export const PROJECT_DEV_STAGES = ['Request', 'Development', 'Trial', 'Evaluation', 'Approval', 'Launch'];
 export const PROJECT_STATUSES = ['Not Started','In Progress','Blocked / On Hold','Paused','In Review','Completed','Cancelled'];

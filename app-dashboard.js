@@ -20,7 +20,7 @@ import {
   projectProgressPct, statusPillHtml, projectNextAction, setProjectStatusFilter,
   quickAddCalendarPlan, projectHasUpdateThisMonth, projectsInTab
 } from './projects.js';
-import { priorityRank } from './projects-data.js';
+import { priorityRank, priorityTextHtml } from './projects-data.js';
 import { trials, trialExpandedIds, renderTrialsList } from './trials.js';
 // Circular import back from the Home Calendar split out below -- safe,
 // same pattern proven throughout this session's other splits.
@@ -535,7 +535,7 @@ export function renderDashboardHome(){
           </button>
           <div class="attn-list">${g.items.map((item, i) => `
             <div class="action-item${g.key === 'first' && i >= DO_FIRST_SHOWN ? ' attn-extra' : ''}">
-              ${g.key === 'first' ? `<span class="prio-num prio-${item.priority}" title="Priority ${priorityRank(item) + 1}">${priorityRank(item) + 1}</span>` : ''}
+              ${g.key === 'first' ? `<span class="attn-prio">${priorityTextHtml(item.priority)}</span>` : ''}
               <div class="action-item-body">
                 <div class="action-item-title">${escapeHtml(item.title)}</div>
                 ${item.subject ? `<div class="action-item-subject">${escapeHtml(item.subject)}</div>` : ''}
