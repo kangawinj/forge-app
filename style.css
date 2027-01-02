@@ -8096,7 +8096,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .proj-overview-table.cols-set .proj-row > td:is([data-col="responsiblePerson"], [data-col="ownerSalesRep"], [data-col="factorySalesRep"]){text-overflow:clip;}
 @media screen and (max-width:1100px){ .proj-overview-table .col-grip{display:none;} }
 #projPage[data-view="list"] .proj-search-box{flex:0 1 230px;min-width:150px;}
-#projPage .proj-mu-tools .btn, #projPage .proj-mu-tools .proj-pick{height:34px;padding:0 12px;font-size:13px;white-space:nowrap;}
+#projPage .proj-mu-tools .btn, #projPage .proj-mu-tools .proj-pick{height:36px;padding:0 12px;font-size:13px;white-space:nowrap;}
 #projPage .proj-mu-tools .proj-pick{width:92px;padding:0 4px 0 10px;}
 #projPage .proj-mu-tools .proj-views button{height:32px;padding:0 10px;}
 .proj-mu-progress{gap:8px;}
