@@ -6305,7 +6305,7 @@
 @media print{ .compare-picker-remove{display:none !important;} }
 .compare-saved-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:14px;padding:10px 12px;background:var(--bg);border-radius:var(--radius);}
 .compare-saved-bar label{margin:0;font-size:12px;font-weight:600;color:var(--text-dim);white-space:nowrap;}
-.compare-saved-bar select{flex:1 1 280px;max-width:520px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:#fff;}
+.compare-saved-bar select{flex:1 1 280px;min-width:0;max-width:min(520px,100%);padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:13px;background:#fff;}
 .compare-saved-bar .btn{display:inline-flex;align-items:center;gap:6px;}
 .compare-saved-bar .btn:disabled{opacity:.5;cursor:not-allowed;}
 @media print{ .compare-saved-bar{display:none !important;} }
@@ -8698,6 +8698,10 @@ button.cal-cell-date::after{inset:-5px 0 -3px;}
 .proj-mu-expand-all::after{inset:-4px 0;}
 .ssub-head-actions .btn::after{inset:-5px 0;}
 .rcp-filter-chip::after{inset:-2px 0;}
+.proj-th-filter-btn, .part-toggle-btn{position:relative;}
+.proj-th-filter-btn::after, .part-toggle-btn::after{content:'';position:absolute;inset:-4px -2px;}
+/* tablet: these sat as thin bars beside the "⋯" button */
+@media screen{.ssub-head-actions .btn{min-height:30px;}}
 
 
 /* ===== Layout by screen width: phones 360-430, tablets 768-1024, wide screens from 1600 ===== */
